@@ -46,7 +46,7 @@ import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
 import javax.inject.Inject
 
@@ -113,7 +113,7 @@ class FeedFragment :
 			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
 			val bottomDp = with(density) { bottomInsetPx.intValue.toDp() }
 
-			DropSauceTheme {
+			YomiraTheme {
 				FeedScreen(
 					host = binding.host,
 					listState = state,

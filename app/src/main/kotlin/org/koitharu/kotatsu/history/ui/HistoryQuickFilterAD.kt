@@ -17,7 +17,7 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.compose.measureFilterChipHeightPx
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.QuickFilter
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import kotlin.math.roundToInt
 
 /**
@@ -46,7 +46,7 @@ fun historyQuickFilterAD(
 	val chipHeightPx = itemView.tag as Int
 	var chips by mutableStateOf<List<ChipsView.ChipModel>>(emptyList())
 	(itemView as ComposeView).setContent {
-		DropSauceTheme {
+		YomiraTheme {
 			val outerPad = dimensionResource(R.dimen.grid_spacing_outer)
 			ExpressiveQuickFilterRow(
 				chips = chips,
