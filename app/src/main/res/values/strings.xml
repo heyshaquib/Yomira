@@ -1403,4 +1403,9 @@
 	<string name="deselect_all">Deselect all</string>
 	<string name="expand_all">Expand all</string>
 	<string name="collapse_all">Collapse all</string>
+    <string name="move_to_category">Move to %s</string>
+    <string name="add_to_category">Add to %s</string>
+    <string name="moved_to_category">Moved to %s</string>
+    <string name="added_to_category">Added to %s</string>
+    <string name="already_in_category">Already in %s</string>
 </resources>
