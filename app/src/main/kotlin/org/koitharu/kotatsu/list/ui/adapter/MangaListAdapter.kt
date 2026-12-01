@@ -1,17 +1,12 @@
 package org.koitharu.kotatsu.list.ui.adapter
 
 import org.koitharu.kotatsu.core.ui.BaseListAdapter
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.list.ui.model.ListModel
-import org.koitharu.kotatsu.list.ui.model.MangaListModel
-import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.list.ui.size.ItemSizeResolver
 
-open class MangaListAdapter(
+class MangaListAdapter(
 	listener: MangaListListener,
 	sizeResolver: ItemSizeResolver,
-	/** Required for a tip to show its close button at all — see [tipAD]. */
-	onTipClose: ((TipModel) -> Unit)? = null,
 ) : BaseListAdapter<ListModel>() {
 
 	init {
@@ -25,7 +20,7 @@ open class MangaListAdapter(
 		addDelegate(ListItemType.STATE_EMPTY, emptyStateListAD(listener))
 		addDelegate(ListItemType.HEADER, listHeaderAD(listener))
 		addDelegate(ListItemType.QUICK_FILTER, quickFilterAD(listener))
-		addDelegate(ListItemType.TIP, tipAD(listener, onTipClose))
+		addDelegate(ListItemType.TIP, tipAD(listener))
 		addDelegate(ListItemType.FOOTER_BUTTON, buttonFooterAD(listener))
 	}
 }
