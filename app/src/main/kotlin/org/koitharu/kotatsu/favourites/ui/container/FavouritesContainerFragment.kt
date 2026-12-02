@@ -433,7 +433,7 @@ class FavouritesContainerFragment :
 									host = binding.host,
 									gridState = gridState,
 									state = pageState,
-									listMode = listMode,
+									settingsListMode = listMode,
 									sortOrder = pageSortOrder,
 									gridScale = gridScale,
 									isTitleTapToReadEnabled = false,
@@ -629,8 +629,6 @@ class FavouritesContainerFragment :
 		override fun onClearFiltersClick() = pageController.clearFilter()
 
 		override fun onTogglePinnedCollapsed() = pageController.togglePinnedCollapsed()
-
-		override fun onTipDismiss() = pageController.dismissScalingTip()
 
 		override fun onDragStart(lead: MangaListModel, windowPosition: Offset, alreadySelected: Boolean): Boolean {
 			selectionCategoryId = categoryId

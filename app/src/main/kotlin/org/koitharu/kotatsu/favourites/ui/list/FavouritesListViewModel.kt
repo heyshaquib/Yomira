@@ -71,7 +71,6 @@ class FavouritesListViewModel @Inject constructor(
 	fun clearFilterOptions(options: Collection<ListFilterOption>) =
 		controller.clearFilterOptions(options)
 
-	fun dismissScalingTip() = controller.dismissScalingTip()
 
 	fun markAsRead(items: Set<Manga>, isRead: Boolean) = controller.markAsRead(items, isRead)
 
