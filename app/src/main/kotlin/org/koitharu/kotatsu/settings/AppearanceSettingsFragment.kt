@@ -135,7 +135,9 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 			mode = targetMode,
 			needsRecreate = amoledChanged,
 			onBeforeApply = applyPrefs,
-			onRecreate = { activityRecreationHandle.recreateAll() },
+			onRecreate = {
+				activityRecreationHandle.recreateAll(immediateTarget = host, fadeIn = false)
+			},
 		)
 	}
 
