@@ -1411,6 +1411,9 @@
     <string name="bulk_track">Link your library</string>
     <string name="bulk_track_summary">Link all your titles to your trackers in one go</string>
     <string name="bulk_track_information">How it works</string>
+    <string name="bulk_track_reset">Start over</string>
+    <string name="bulk_track_reset_title">Cancel setup?</string>
+    <string name="bulk_track_reset_message">This stops the current run and starts over from the beginning. Anything already linked will stay linked.</string>
     <string name="bulk_track_info">Pick a tracker and the categories to link, then scan. The scan only searches the tracker, so nothing changes on your list yet. Titles with the exact same name are ticked for you; everything else waits in Needs you, where you can tap a title to pick the right entry. When you\'re happy, link the ticked titles. Both steps keep going in the background, at the pace the tracker allows. You can link another tracker afterwards</string>
     <string name="bulk_track_no_trackers">Sign in to a tracker in the tracking settings first</string>
     <string name="bulk_track_all_linked">Everything is linked</string>
