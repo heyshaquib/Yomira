@@ -60,6 +60,7 @@
     <string name="sort_order">Sorting order</string>
     <string name="filter">Filter</string>
     <string name="extension_filters">Extension Filter</string>
+    <string name="category_filter">Category Filter</string>
     <string name="theme">Theme</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
@@ -252,6 +253,9 @@
     <string name="clear_feed">Clear feed</string>
     <string name="text_clear_updates_feed_prompt">Clear all update history permanently?</string>
     <string name="check_for_new_chapters">Check for new chapters</string>
+    <string name="checking_for_updates">Checking for new chapters</string>
+    <string name="checking_category_updates">Checking \"%1$s\" for new chapters</string>
+    <string name="updates_already_checking">Already checking for new chapters</string>
     <string name="reverse_list">Reverse List</string>
     <string name="chapters_grid_view">Grid view</string>
     <string name="sign_in">Sign in</string>
