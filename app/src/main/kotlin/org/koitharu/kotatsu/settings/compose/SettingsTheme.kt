@@ -31,16 +31,12 @@ private const val ROND_DISPLAY_TITLE = 25f
  * match the project-wide font bump.
  */
 @OptIn(ExperimentalTextApi::class)
-private val GoogleSansRounded: FontFamily
-	@Composable
-	get() = remember {
-		FontFamily(
-			Font(R.font.gflex_variable, weight = FontWeight.Normal, variationSettings = roundVariation(500)),
-			Font(R.font.gflex_variable, weight = FontWeight.Medium, variationSettings = roundVariation(600)),
-			Font(R.font.gflex_variable, weight = FontWeight.SemiBold, variationSettings = roundVariation(700)),
-			Font(R.font.gflex_variable, weight = FontWeight.Bold, variationSettings = roundVariation(800)),
-		)
-	}
+private val GoogleSansRounded: FontFamily = FontFamily(
+	Font(R.font.gflex_variable, weight = FontWeight.Normal, variationSettings = roundVariation(500)),
+	Font(R.font.gflex_variable, weight = FontWeight.Medium, variationSettings = roundVariation(600)),
+	Font(R.font.gflex_variable, weight = FontWeight.SemiBold, variationSettings = roundVariation(700)),
+	Font(R.font.gflex_variable, weight = FontWeight.Bold, variationSettings = roundVariation(800)),
+)
 
 /**
  * Sharper, wider, extra-heavy Google Sans Flex static instance (`wght` 900, `wdth` 112.5,
@@ -95,8 +91,8 @@ private fun roundVariation(weight: Int) = FontVariation.Settings(
 	FontVariation.Setting("ROND", ROND_ROUNDED),
 )
 
-@Composable
-private fun bumpedTypography(family: FontFamily): Typography = remember(family) {
+private val BumpedTypography: Typography = run {
+	val family = GoogleSansRounded
 	val noPadding = PlatformTextStyle(includeFontPadding = false)
 	Typography(
 		displayLarge = TextStyle(
@@ -209,13 +205,11 @@ fun YomiraTheme(content: @Composable () -> Unit) {
 	val isDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
 		Configuration.UI_MODE_NIGHT_YES
 	val scheme = remember(ctx, isDark) { composeColorSchemeFromTheme(ctx, isDark) }
-	val family = GoogleSansRounded
-	val typography = bumpedTypography(family)
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),
 		shapes = YomiraShapes,
-		typography = typography,
+		typography = BumpedTypography,
 		content = content,
 	)
 }
