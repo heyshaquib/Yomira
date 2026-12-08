@@ -49,6 +49,7 @@ import org.koitharu.kotatsu.parsers.util.mapNotNullToSet
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.reader.domain.ReaderColorFilter
+import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import java.io.File
 import java.net.Proxy
 import java.util.UUID
@@ -1125,6 +1126,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isScrobblingProgressSyncEnabled: Boolean
 		get() = prefs.getBoolean(KEY_SCROBBLING_PROGRESS_SYNC, true)
 
+	val trackerTitleLanguage: TrackerTitleLanguage
+		get() = prefs.getEnumValue(KEY_TRACKER_TITLE_LANGUAGE, TrackerTitleLanguage.ENGLISH)
+
 	val isWebtoonZoomEnabled: Boolean
 		get() = prefs.getBoolean(KEY_WEBTOON_ZOOM, true)
 
@@ -1540,6 +1544,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DISABLE_NSFW_LEGACY = "no_nsfw"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_SCROBBLING_PROGRESS_SYNC = "scrobbling_progress_sync"
+		const val KEY_TRACKER_TITLE_LANGUAGE = "tracker_title_language"
 		const val KEY_NAV_MAIN = "nav_main"
 		const val KEY_NAV_LABELS = "nav_labels"
 		const val KEY_NAV_PINNED = "nav_pinned"
