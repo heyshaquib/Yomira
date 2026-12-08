@@ -43,7 +43,7 @@ class GlobalSearchScopeTest {
 	fun `search filters default off and persist later user changes`() {
 		val settings = source("core/prefs/AppSettings.kt")
 		val search = source("search/ui/multi/SearchViewModel.kt")
-		val menu = source("search/ui/multi/SearchMenuProvider.kt")
+		val screen = source("search/ui/multi/SearchResultsScreen.kt")
 
 		assertTrue(settings.contains("varisSearchPinnedOnly:Boolean"))
 		assertTrue(settings.contains("varisSearchLocalOnly:Boolean"))
@@ -53,8 +53,10 @@ class GlobalSearchScopeTest {
 		assertTrue(settings.contains("putBoolean(KEY_SEARCH_LOCAL_ONLY,value)"))
 		assertTrue(search.contains("MutableStateFlow(settings.isSearchPinnedOnly)"))
 		assertTrue(search.contains("MutableStateFlow(settings.isSearchLocalOnly)"))
-		assertTrue(menu.contains("action_filter_pinned_only)?.run{isChecked=viewModel.isPinnedOnly"))
-		assertTrue(menu.contains("action_filter_local_only)?.isChecked=viewModel.isLocalOnly"))
+		assertTrue(search.contains("settings.isSearchPinnedOnly=value"))
+		assertTrue(search.contains("settings.isSearchLocalOnly=value"))
+		assertTrue(screen.contains("action_filter_pinned_only)?.run{isChecked=pinnedOnly"))
+		assertTrue(screen.contains("action_filter_local_only)?.isChecked=localOnly"))
 	}
 	private fun resource(relativePath: String): String {
 		return sequenceOf(
