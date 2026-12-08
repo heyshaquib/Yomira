@@ -1342,7 +1342,7 @@
     <string name="download_default_directory">Default directory for downloading manga</string>
     <string name="private_app_directory_warning">This directory with all data will be deleted if you uninstall the application</string>
     <string name="available_pattern">%1$s available</string>
-    <string name="manage_extensions">Manage extensions</string>
+    <string name="manage_extensions">Manage Extensions</string>
     <string name="manage_extensions_summary">Add, remove or update extensions</string>
     <string name="nsfw_filter">NSFW filter</string>
 	<string name="developer_testing_tools">Developer tools</string>

@@ -30,6 +30,8 @@ import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreRegistryState
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.ContentWarning
 import org.koitharu.kotatsu.core.model.ZoomMode
+import org.koitharu.kotatsu.core.model.isNsfw
+import org.koitharu.kotatsu.core.model.unwrap
 import org.koitharu.kotatsu.core.network.DoHProvider
 import org.koitharu.kotatsu.core.prefs.DetailsUiMode.COMPACT
 import org.koitharu.kotatsu.core.util.ext.connectivityManager
@@ -42,7 +44,11 @@ import org.koitharu.kotatsu.core.util.ext.toUriOrNull
 import org.koitharu.kotatsu.explore.data.ExtensionLayout
 import org.koitharu.kotatsu.explore.data.SourcesSortOrder
 import org.koitharu.kotatsu.favourites.domain.model.CategoriesOrder
+import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
+import org.koitharu.kotatsu.mihon.model.MihonMangaSource
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.util.find
 import org.koitharu.kotatsu.parsers.util.mapNotNullToSet
@@ -294,6 +300,49 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	/** Adult manga are hidden wherever 18+ extensions are. */
 	val isNsfwContentDisabled: Boolean
 		get() = contentFilter < ContentWarning.NSFW
+
+	/** True in "SFW only" mode, where Mixed extensions and all their titles are also hidden. */
+	val isMixedContentDisabled: Boolean
+		get() = contentFilter == ContentWarning.SAFE
+
+	/** Global SFW SQL filter options matching the active [contentFilter] level. */
+	fun effectiveContentFilterOptions(
+		filter: ContentWarning = contentFilter,
+		mixedSources: Set<String> = mixedSourceNames,
+	): Set<ListFilterOption> = when (filter) {
+		ContentWarning.NSFW -> emptySet()
+		ContentWarning.MIXED -> setOf(ListFilterOption.SFW)
+		ContentWarning.SAFE -> buildSet(2) {
+			add(ListFilterOption.SFW)
+			if (mixedSources.isNotEmpty()) {
+				add(ListFilterOption.ExcludeSources(mixedSources))
+			}
+		}
+	}
+
+	/** Whether [source] (and all titles from it) must stay hidden under the active [contentFilter]. */
+	fun isHiddenByContentFilter(
+		source: MangaSource,
+		filter: ContentWarning = contentFilter,
+		mixedSources: Set<String> = mixedSourceNames,
+	): Boolean = when (filter) {
+		ContentWarning.NSFW -> false
+		ContentWarning.MIXED -> source.isNsfw()
+		ContentWarning.SAFE -> source.isNsfw() ||
+			source.name in mixedSources ||
+			(source.unwrap() as? MihonMangaSource)?.contentWarning == ContentWarning.MIXED
+	}
+
+	/** Whether [manga] must stay hidden under the active [contentFilter]. */
+	fun isHiddenByContentFilter(
+		manga: Manga,
+		filter: ContentWarning = contentFilter,
+		mixedSources: Set<String> = mixedSourceNames,
+	): Boolean = when (filter) {
+		ContentWarning.NSFW -> false
+		ContentWarning.MIXED -> manga.isNsfw()
+		ContentWarning.SAFE -> manga.isNsfw() || isHiddenByContentFilter(manga.source, filter, mixedSources)
+	}
 
 	var appLocales: LocaleListCompat
 		get() {
@@ -727,6 +776,16 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			.mapNotNullToSet { it.toLongOrNull() }
 		set(value) = prefs.edit {
 			putStringSet(KEY_NOVEL_SOURCE_IDS, value.mapToSet { it.toString() })
+		}
+
+	/**
+	 * Source names (`MIHON_<id>`) of extensions tagged as [ContentWarning.MIXED], remembered across
+	 * launches and uninstalls so "SFW only" keeps hiding their untagged titles everywhere.
+	 */
+	var mixedSourceNames: Set<String>
+		get() = prefs.getStringSet(KEY_MIXED_SOURCE_NAMES, emptySet()).orEmpty().toSet()
+		set(value) = prefs.edit {
+			putStringSet(KEY_MIXED_SOURCE_NAMES, value)
 		}
 
 	var isGlobalSearchNovelScope: Boolean
@@ -1593,6 +1652,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_COLLAPSE_DESCRIPTION = "description_collapse"
 		const val KEY_MANGA_LIST_BADGES = "manga_list_badges"
 		const val KEY_NOVEL_SOURCE_IDS = "novel_source_ids"
+		const val KEY_MIXED_SOURCE_NAMES = "mixed_source_names"
 		const val KEY_GLOBAL_SEARCH_NOVEL_SCOPE = "global_search_novel_scope"
 		const val KEY_SEARCH_PINNED_ONLY = "search_pinned_only"
 		const val KEY_SEARCH_LOCAL_ONLY = "search_local_only"
@@ -1679,6 +1739,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_EXTENSION_STORE_REGISTRY, // synced store by store instead (SyncedStores)
 			KEY_EXTENSION_STORE_MIGRATED,
 			KEY_NOVEL_SOURCE_IDS,
+			KEY_MIXED_SOURCE_NAMES,
 			KEY_DETAILS_LAST_TAB,
 			KEY_APP_VERSION,
 			KEY_UPDATE_PROMPT_DISMISSED,
