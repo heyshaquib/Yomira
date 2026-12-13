@@ -517,7 +517,9 @@ class ReaderActivity :
             bubbleZoom = it
         }
         bubbleJob = lifecycleScope.launch {
-            if (zoom.show(rawX, rawY, showAt)) viewBinding.root.hapticFeedback(HapticEffect.LONG_PRESS)
+            if (zoom.show(rawX, rawY, showAt, settings.speechBubbleSize)) {
+                viewBinding.root.hapticFeedback(HapticEffect.LONG_PRESS)
+            }
         }
         // A miss must not fall through to a tap zone or its long-press action.
         return true
@@ -527,10 +529,10 @@ class ReaderActivity :
         dismissBubble()
     }
 
-    private fun dismissBubble(animate: Boolean = true): Boolean {
+    private fun dismissBubble(animate: Boolean = true) {
         bubbleJob?.cancel()
         bubbleJob = null
-        return bubbleZoom?.dismiss(animate) == true
+        bubbleZoom?.dismiss(animate)
     }
 
     override fun onGridTouch(area: TapGridArea, horizontalFraction: Float): Boolean {
@@ -566,7 +568,7 @@ class ReaderActivity :
     }
 
     override fun onProcessTouch(rawX: Int, rawY: Int): Boolean {
-        if (dismissBubble()) return false
+        dismissBubble()
         // the gesture insets are window-relative, raw coordinates are screen-relative (split-screen)
         val location = IntArray(2)
         viewBinding.root.getLocationOnScreen(location)
