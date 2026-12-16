@@ -34,7 +34,6 @@ import org.koitharu.kotatsu.extensions.install.ShizukuExtensionInstaller
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
-import org.koitharu.kotatsu.settings.compose.CategoryPalette
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
@@ -183,7 +182,6 @@ private fun ExtensionsScreen(
 	contentFilter: ContentWarning,
 ) {
 	val ctx = LocalContext.current
-	val colors = CategoryPalette.forKey("extensions")
 	val sortEntries = remember {
 		SourcesSortOrder.entries.map { ctx.getString(it.titleResId) }
 	}
