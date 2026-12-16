@@ -61,6 +61,7 @@ class AppUpdateRepository @Inject constructor(
 				apkSize = asset.getLong("size"),
 				apkUrl = asset.getString("browser_download_url"),
 				description = json.getString("body"),
+				publishedAt = json.optString("published_at"),
 			)
 		}
 	}
@@ -86,9 +87,7 @@ class AppUpdateRepository @Inject constructor(
 	}
 
 	@Suppress("KotlinConstantConditions")
-	suspend fun isUpdateSupported(): Boolean {
-		return true
-	}
+	fun isUpdateSupported(): Boolean = true
 
 	private inline fun JSONArray.find(predicate: (JSONObject) -> Boolean): JSONObject? {
 		val size = length()

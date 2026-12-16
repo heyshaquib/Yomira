@@ -137,7 +137,6 @@ class SettingsSearchHelper @Inject constructor(
 		section(R.string.extensions, ExtensionsSettingsFragment::class.java) { sectionCrumbs ->
 			group(sectionCrumbs, ctx.getString(R.string.auto_update)) { crumbs ->
 				addItem(AppSettings.KEY_SHIZUKU_INSTALLER, R.string.shizuku_title, R.string.shizuku_summary, crumbs, ExtensionsSettingsFragment::class.java)
-				addItem(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, R.string.ext_auto_update_title, R.string.ext_auto_update_summary, crumbs, ExtensionsSettingsFragment::class.java)
 				addItem(AppSettings.KEY_EXTENSION_UPDATE_NOTIFICATIONS, R.string.ext_update_notifications_title, R.string.ext_update_notifications_summary, crumbs, ExtensionsSettingsFragment::class.java)
 			}
 			group(sectionCrumbs, "Catalog") { crumbs ->
@@ -337,6 +336,7 @@ class SettingsSearchHelper @Inject constructor(
 		section(R.string.about, AboutSettingsFragment::class.java) { sectionCrumbs ->
 			group(sectionCrumbs, "Updates") { crumbs ->
 				addItem("app_version", R.string.check_for_updates, breadcrumbs = crumbs, fragmentClass = AboutSettingsFragment::class.java)
+				addItem(AppSettings.KEY_APP_AUTO_UPDATE, R.string.app_auto_update, R.string.app_auto_update_summary, crumbs, AboutSettingsFragment::class.java)
 				addItem("changelog", R.string.changelog, R.string.changelog_summary, crumbs, AboutSettingsFragment::class.java)
 			}
 			group(sectionCrumbs, "Links") { crumbs ->

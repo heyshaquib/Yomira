@@ -209,7 +209,6 @@ private fun ExtensionsScreen(
 	var incognitoNsfw by rememberStringPref(AppSettings.KEY_INCOGNITO_NSFW, "ASK")
 	val shizukuEnabled by rememberBooleanPref(AppSettings.KEY_SHIZUKU_INSTALLER, false)
 	var privateEnabled by rememberBooleanPref(AppSettings.KEY_PRIVATE_INSTALLER, false)
-	var autoUpdateExtensions by rememberBooleanPref(AppSettings.KEY_AUTO_UPDATE_EXTENSIONS, false)
 	var browseSort by remember { mutableStateOf(browseSortOrder) }
 	val browseSortOptions = remember { listOf(SortOrder.POPULARITY, SortOrder.UPDATED) }
 	// "Latest" rather than titleRes' "Updated": it is the name the extensions' own browse tab uses.
@@ -355,17 +354,6 @@ private fun ExtensionsScreen(
 						icon = R.drawable.ic_auth_key_large,
 						shape = pos.shape,
 						enabled = !privateEnabled,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.ext_auto_update_title),
-						subtitle = stringResource(R.string.ext_auto_update_summary),
-						checked = if (privateEnabled) true else autoUpdateExtensions,
-						onCheckedChange = { autoUpdateExtensions = it },
-						icon = R.drawable.ic_updated,
-						shape = pos.shape,
-						enabled = !privateEnabled && shizukuEnabled,
 					)
 				}
 				item { pos ->

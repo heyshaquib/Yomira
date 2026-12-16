@@ -318,6 +318,8 @@ class FavouritesListFragment :
 		menu.findItem(R.id.action_save)?.isVisible = hasNoLocal
 		menu.findItem(R.id.action_fix)?.isVisible = hasNoLocal
 		menu.findItem(R.id.action_edit_override)?.isVisible = isSingleSelection
+		menu.findItem(R.id.action_select_all)?.isVisible = !pendingSelectAll &&
+			(viewModel.state.value.canLoadMore || controller.count < viewModel.allLoadedMangaIds().size)
 		return super.onPrepareActionMode(controller, mode, menu)
 	}
 
@@ -399,9 +401,9 @@ class FavouritesListFragment :
 
 			R.id.action_select_all -> {
 				val loaded = viewModel.allLoadedMangaIds()
+				pendingSelectAll = viewModel.state.value.canLoadMore
 				controller.addAll(loaded)
-				if (viewModel.state.value.canLoadMore) {
-					pendingSelectAll = true
+				if (pendingSelectAll) {
 					pendingSelectAllSeen = loaded.toSet()
 					viewModel.requestAllItems()
 				}
