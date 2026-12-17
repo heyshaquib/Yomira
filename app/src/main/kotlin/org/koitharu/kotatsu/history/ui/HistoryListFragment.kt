@@ -54,6 +54,7 @@ import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.rowId
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
@@ -118,7 +119,6 @@ class HistoryListFragment :
 	override fun getBottomBlurFactor(screenBottomInContainer: Float, barOverlap: Float): Float {
 		val items = viewModel.content.value
 		if (items.none { it is MangaListModel || it is HistorySection }) return 0f
-		if (viewModel.canLoadMore.value) return 1f
 		return lazyGridState?.bottomBlurFactor(screenBottomInContainer, barOverlap) ?: 0f
 	}
 
@@ -139,7 +139,6 @@ class HistoryListFragment :
 				items = { viewModel.content.value },
 				hapticView = { viewBinding?.host },
 				button = (activity as? ListCheckpointOwner)?.listCheckpointButton,
-				onLoadMore = viewModel::requestMoreItems,
 				onDisableRequested = ::confirmDisableCheckpoint,
 				onRevealHidden = ::revealCheckpointRow,
 			)
@@ -149,7 +148,7 @@ class HistoryListFragment :
 			val items by viewModel.content.collectAsStateWithLifecycle()
 			val listMode by viewModel.listMode.collectAsStateWithLifecycle()
 			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
-			val canLoadMore by viewModel.canLoadMore.collectAsStateWithLifecycle()
+			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
 			val gridState = rememberLazyGridState().also { lazyGridState = it }
 			val scope = rememberCoroutineScope().also { composeScope = it }
 			DisposableEffect(scope) {
@@ -171,8 +170,7 @@ class HistoryListFragment :
 					items = items,
 					settingsListMode = listMode,
 					gridScale = gridScale,
-					isTitleTapToReadEnabled = false,
-					canLoadMore = canLoadMore,
+					isTitleTapToReadEnabled = titleTapToRead,
 					selectedIds = selectedIds.value,
 					startInset = if (isRtl) rightDp else leftDp,
 					endInset = if (isRtl) leftDp else rightDp,
@@ -186,15 +184,10 @@ class HistoryListFragment :
 		addMenuProvider(HistoryListMenuProvider(binding.root.context, router, settings, viewModel))
 		viewModel.isStatsEnabled.observe(viewLifecycleOwner, Lifecycle.State.STARTED, MenuInvalidator(requireActivity()))
 
-		var seenIds = emptySet<Long>()
 		viewModel.content.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { list ->
-			if (list.none { it is LoadingState }) {
-				val validIds = viewModel.allLoadedMangaIds().toSet()
-				val controller = selectionController
-				if (controller != null && controller.count > 0) {
-					controller.retainAll(validIds + controller.snapshot().filterNot { it in seenIds })
-				}
-				seenIds = seenIds + validIds
+			val controller = selectionController
+			if (controller != null && controller.count > 0 && list.none { it is LoadingState }) {
+				controller.retainAll(list.allIds())
 			}
 			onHistoryChanged(list)
 			checkpoint?.onContentChanged()
@@ -254,10 +247,16 @@ class HistoryListFragment :
 		}
 	}
 
+	/** Every title in the list, including unloaded and folded ones. */
+	private fun List<ListModel>.allIds(): Set<Long> = flatMapTo(HashSet()) { row ->
+		if (row is HistorySection) row.allIds else listOfNotNull(row.rowId)
+	}
+
 	private fun onHistoryChanged(list: List<ListModel>) {
 		val key = pendingSection ?: return
 		val section = list.firstNotNullOfOrNull { (it as? HistorySection)?.takeIf { s -> s.key == key } }
-		if (section == null || selectedIds.value.isEmpty()) {
+		if (section == null) {
+			viewModel.retainSelection(selectedIds.value)
 			pendingSection = null
 			pendingSectionIds = emptySet()
 			return
@@ -267,8 +266,7 @@ class HistoryListFragment :
 		if (section.isFullyLoaded) {
 			pendingSection = null
 			pendingSectionIds = emptySet()
-		} else {
-			viewModel.requestRestOf(section) // its size may be unknown (e.g. On device), so page by page
+			viewModel.retainSelection(selectedIds.value)
 		}
 	}
 
@@ -277,14 +275,14 @@ class HistoryListFragment :
 		if (!section.isFullyLoaded) {
 			pendingSection = section.key
 			pendingSectionIds = section.itemIds.toSet()
-			viewModel.requestRestOf(section)
+			viewModel.retainSelection(selectedIds.value, section)
 		}
 	}
 
 	/** The jump-back target may sit in a folded section: open it up. */
 	private fun revealCheckpointRow(mangaId: Long): Boolean {
 		val section = viewModel.content.value.firstNotNullOfOrNull { item ->
-			(item as? HistorySection)?.takeIf { it.isCollapsed && mangaId in it.itemIds }
+			(item as? HistorySection)?.takeIf { it.isCollapsed && mangaId in it.allIds }
 		} ?: return false
 		viewModel.setSectionCollapsed(section.key, false)
 		return true
@@ -392,10 +390,7 @@ class HistoryListFragment :
 
 	override fun onClearFiltersClick() = viewModel.clearFilter()
 
-
-	override fun onRequestMoreItems() = viewModel.requestMoreItems()
-
-	override fun onRequestAllItems() = viewModel.requestAllItems()
+	override fun onVisible(first: Int, last: Int) = viewModel.onVisible(first, last)
 
 	override fun onListScrolled(isUserDragging: Boolean) {
 		if (!isUserDragging && ignoreResetToTopScroll) {
@@ -418,6 +413,7 @@ class HistoryListFragment :
 			checkpoint?.hide()
 		}
 		selectedIds.value = if (count == 0) emptySet() else controller.peekCheckedIds().toSet()
+		if (pendingSection == null || count == 0) viewModel.retainSelection(selectedIds.value)
 		if (count == 0) {
 			pendingSection = null
 			pendingSectionIds = emptySet()
@@ -444,11 +440,6 @@ class HistoryListFragment :
 
 	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
 		return when (item.itemId) {
-			R.id.action_select_all -> {
-				selectionController?.addAll(viewModel.allLoadedMangaIds())
-				true
-			}
-
 			R.id.action_remove -> {
 				viewModel.removeFromHistory(selectedItemsIds)
 				mode?.finish()
