@@ -900,6 +900,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			0
 		}
 
+	var hasSeenReaderPillHint: Boolean
+		get() = prefs.getBoolean(KEY_READER_PILL_HINT, false)
+		set(value) = prefs.edit { putBoolean(KEY_READER_PILL_HINT, value) }
+
+	var lastEpubMenuTab: Int
+		get() = prefs.getInt(KEY_EPUB_LAST_TAB, 0).coerceIn(0, 2)
+		set(value) = prefs.edit { putInt(KEY_EPUB_LAST_TAB, value) }
+
 	var lastDetailsTab: Int
 		get() = prefs.getInt(KEY_DETAILS_LAST_TAB, 0)
 		set(value) = prefs.edit { putInt(KEY_DETAILS_LAST_TAB, value) }
@@ -1273,10 +1281,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getInt(KEY_READER_AUTOSCROLL_PAGE_DELAY, DEFAULT_AUTOSCROLL_PAGE_DELAY)
 			.coerceIn(1, 10)
 		set(value) = prefs.edit { putInt(KEY_READER_AUTOSCROLL_PAGE_DELAY, value.coerceIn(1, 10)) }
-
-	var isReaderAutoscrollFabVisible: Boolean
-		get() = prefs.getBoolean(KEY_READER_AUTOSCROLL_FAB, true)
-		set(value) = prefs.edit { putBoolean(KEY_READER_AUTOSCROLL_FAB, value) }
 
 	/**
 	 * Sticky "the reader wants text-to-speech" flag. Set when TTS is started, cleared only when it is
@@ -1688,7 +1692,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 		const val KEY_READER_AUTOSCROLL_SPEED = "as_speed"
 		const val KEY_READER_AUTOSCROLL_PAGE_DELAY = "as_page_delay"
-		const val KEY_READER_AUTOSCROLL_FAB = "as_fab"
 		const val KEY_READER_TTS_FAB = "tts_fab"
 		const val KEY_PROXY_TYPE = "proxy_type_2"
 		const val KEY_PROXY_ADDRESS = "proxy_address"
@@ -1727,6 +1730,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_CF_BOOK = "cf_book"
 		const val KEY_PAGES_TAB = "pages_tab"
 		const val KEY_DETAILS_TAB = "details_tab"
+		private const val KEY_READER_PILL_HINT = "reader_pill_swipe_preview"
+		private const val KEY_EPUB_LAST_TAB = "epub_last_tab"
 		const val KEY_DETAILS_LAST_TAB = "details_last_tab"
 		const val KEY_DETAILS_BACKDROP = "details_backdrop"
 		const val KEY_DETAILS_BACKDROP_BLUR_AMOUNT = "details_backdrop_blur_amount"
@@ -1807,6 +1812,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_APP_VERSION,
 			KEY_APP_UPDATE_PROMPTED,
 			KEY_LAST_SEEN_VERSION,
+			KEY_READER_PILL_HINT,
 		)
 
 		/**
@@ -1844,10 +1850,12 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 			KEY_NOVEL_SOURCE_IDS,
 			KEY_MIXED_SOURCE_NAMES,
 			KEY_DETAILS_LAST_TAB,
+			KEY_EPUB_LAST_TAB,
 			KEY_APP_VERSION,
 			KEY_UPDATE_PROMPT_DISMISSED,
 			KEY_APP_UPDATE_PROMPTED,
 			KEY_LAST_SEEN_VERSION,
+			KEY_READER_PILL_HINT,
 			KEY_PRELOAD_POLICIES_RESET,
 		)
 
