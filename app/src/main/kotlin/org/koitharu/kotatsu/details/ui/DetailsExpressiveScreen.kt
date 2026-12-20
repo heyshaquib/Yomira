@@ -92,6 +92,7 @@ fun DetailsExpressiveScreen(
 	backdropUrl: String?,
 	isBackdropEnabled: Boolean,
 	backdropBlurAmount: Int,
+	showBackdrop: Boolean = true,
 	style: DetailsUiMode,
 	topInset: Dp,
 	bottomContentPadding: Dp,
@@ -112,9 +113,9 @@ fun DetailsExpressiveScreen(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(scheme.surface),
+			.then(if (showBackdrop) Modifier.background(scheme.surface) else Modifier),
 	) {
-		if (isBackdropEnabled && backdropUrl != null) {
+		if (showBackdrop && isBackdropEnabled && backdropUrl != null) {
 			ExpressiveBackdrop(
 				url = backdropUrl,
 				coverRefreshes = coverRefreshes,
@@ -255,7 +256,7 @@ internal fun Modifier.dockGlow(surface: Color) = drawBehind {
 }
 
 @Composable
-private fun ExpressiveBackdrop(
+internal fun ExpressiveBackdrop(
 	url: String,
 	/** Changes when a pull-to-refresh saved a new copy of the cover, so it is loaded again. */
 	coverRefreshes: Int,
