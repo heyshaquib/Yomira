@@ -55,14 +55,6 @@ import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.sync.ui.SyncSettingsFragment
 import javax.inject.Inject
 
-/**
- * Redesigned settings landing screen — Compose-based, modeled after PixelPlayer's settings.
- * Uses M3 LargeTopAppBar (collapses on scroll) and a single rounded SettingsGroup with the
- * dynamic-corner-radius pattern for the 9 section cards.
- *
- * Hides the host SettingsActivity's MaterialToolbar while attached, since we draw our own
- * top bar inside Compose. Sub-screens still use the activity's toolbar.
- */
 @AndroidEntryPoint
 class RootSettingsFragment : BaseComposeSettingsFragment(R.string.settings) {
 
@@ -83,6 +75,7 @@ class RootSettingsFragment : BaseComposeSettingsFragment(R.string.settings) {
 				RootSettingsContent(
 					appVersion = BuildConfig.VERSION_NAME,
 					updateAvailable = update != null,
+					selected = (activity as? SettingsActivity)?.selectedSection?.value,
 					onSectionClick = { section -> openSection(section) },
 					onUpdateClick = { router.openAppUpdate() },
 				)
@@ -166,6 +159,7 @@ private enum class SettingsSection(
 private fun RootSettingsContent(
 	appVersion: String,
 	updateAvailable: Boolean,
+	selected: Class<out Fragment>?,
 	onSectionClick: (SettingsSection) -> Unit,
 	onUpdateClick: () -> Unit,
 ) {
@@ -194,6 +188,9 @@ private fun RootSettingsContent(
 							subtitle = subtitle,
 							icon = section.iconRes,
 							iconColors = CategoryPalette.forKey(section.paletteKey),
+							containerColor = if (selected != null && selected == section.fragmentClass) {
+								MaterialTheme.colorScheme.secondaryContainer
+							} else MaterialTheme.colorScheme.surfaceContainer,
 							shape = pos.shape,
 							onClick = { onSectionClick(section) },
 						)

@@ -1040,7 +1040,7 @@ class ReaderActivity :
 
     override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
         gestureInsets = insets.getInsets(WindowInsetsCompat.Type.systemGestures())
-        val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         val tappableInsets = insets.getInsets(WindowInsetsCompat.Type.tappableElement())
         val screenPadding = resources.getDimensionPixelSize(R.dimen.screen_padding)
         cornerBottomMargin = tappableInsets.bottom + screenPadding
@@ -1063,10 +1063,6 @@ class ReaderActivity :
             bottomMargin = tappableInsets.bottom + dockedMargin
             rightMargin = systemBars.right + dockedMargin
             leftMargin = systemBars.left + dockedMargin
-        } ?: viewBinding.actionsView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = tappableInsets.bottom
-            rightMargin = systemBars.right
-            leftMargin = systemBars.left
         }
         viewBinding.toolbarDocked?.let { docked ->
             dockedToolbarHeight = maxOf(dockedToolbarHeight, docked.height)
@@ -1500,7 +1496,8 @@ class ReaderActivity :
         WindowInfoTracker.getOrCreate(this)
             .windowLayoutInfo(this)
             .onEach { info ->
-                val fold = info.displayFeatures.filterIsInstance<FoldingFeature>().firstOrNull()
+                val fold = info.displayFeatures.filterIsInstance<FoldingFeature>()
+                    .firstOrNull { it.orientation == FoldingFeature.Orientation.VERTICAL }
                 val unfolded = when (fold?.state) {
                     FoldingFeature.State.HALF_OPENED, FoldingFeature.State.FLAT -> true
                     else -> false
