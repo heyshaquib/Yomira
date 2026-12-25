@@ -229,7 +229,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
     }
 
     private fun hasInstallPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
         return packageManager.canRequestPackageInstalls()
     }
 
@@ -247,7 +246,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
     }
 
     private fun requestInstallPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
             installPermissionLauncher.launch(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")),
