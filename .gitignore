@@ -52,6 +52,7 @@ CLAUDE.md
 *.log
 yomira_log_*.txt
 dropsauce_matches.txt
+!/app/src/main/assets/licenses/*.txt
 
 # Certificates and Signing
 *.jks
