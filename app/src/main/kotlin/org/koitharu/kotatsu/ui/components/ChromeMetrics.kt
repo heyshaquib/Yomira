@@ -13,8 +13,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koitharu.kotatsu.settings.compose.LocalAppSettings
+
+val PAGE_GUTTER: Dp = 16.dp
+val BAR_GUTTER: Dp = PAGE_GUTTER
+val FLOATING_BAR_MAX_WIDTH: Dp = 440.dp
+val SHELF_CARD_WIDTH: Dp = 150.dp
+private const val TRACK_COLUMN_FRACTION = 0.88f
+private val TRACK_COLUMN_MAX_WIDTH = 400.dp
+
+fun trackColumnWidth(available: Dp): Dp =
+	min(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
 
 /**
  * The top bar's own height above the status bar inset.
@@ -59,4 +70,11 @@ internal fun rememberReduceDynamicBlur(): Boolean {
 	val settings = LocalAppSettings.current ?: return false
 	val reduceDynamicBlur by settings.reduceDynamicBlur.collectAsStateWithLifecycle()
 	return reduceDynamicBlur
+}
+
+@Composable
+internal fun rememberGlassPerformance(): Boolean {
+	val settings = LocalAppSettings.current ?: return false
+	val glassPerformance by settings.glassPerformance.collectAsStateWithLifecycle()
+	return glassPerformance
 }

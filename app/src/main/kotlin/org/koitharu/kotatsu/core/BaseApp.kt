@@ -46,6 +46,7 @@ import org.koitharu.kotatsu.mihon.ExtensionCrashGuard
 import org.koitharu.kotatsu.parsers.util.suspendlazy.getOrNull
 import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import org.koitharu.kotatsu.settings.work.WorkScheduleManager
+import org.koitharu.kotatsu.ui.haptics.HapticsSettings
 import org.koitharu.kotatsu.widget.common.WidgetThemeWatcher
 import javax.inject.Inject
 import javax.inject.Provider
@@ -97,9 +98,13 @@ open class BaseApp : Application(), Configuration.Provider {
 	override fun onCreate() {
 		super.onCreate()
 		YomiraFonts.appFont = settings.appFont.value
+		HapticsSettings.enabled = settings.hapticsEnabledFlow.value
 		PlatformRegistry.applicationContext = this // TODO replace with OkHttp.initialize
 		if (ACRA.isACRASenderServiceProcess()) {
 			return
+		}
+		processLifecycleScope.launch(Dispatchers.Default) {
+			settings.hapticsEnabledFlow.collect { HapticsSettings.enabled = it }
 		}
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			// The system keeps it between launches; this only catches up after a restore or sync, off the main thread.
