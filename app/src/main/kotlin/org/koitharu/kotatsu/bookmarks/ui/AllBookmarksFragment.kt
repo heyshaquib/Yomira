@@ -50,7 +50,7 @@ import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.reader.ui.PageSaveHelper
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -111,7 +111,7 @@ class AllBookmarksFragment :
 			val leftDp = with(density) { leftInsetPx.intValue.toDp() }
 			val rightDp = with(density) { rightInsetPx.intValue.toDp() }
 
-			DropSauceTheme {
+			YomiraTheme {
 				AllBookmarksScreen(
 					host = binding.host,
 					gridState = gridState,

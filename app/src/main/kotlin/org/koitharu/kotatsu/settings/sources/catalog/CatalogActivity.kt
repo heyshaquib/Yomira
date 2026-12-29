@@ -14,7 +14,7 @@ import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.util.ext.listInsets
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 
 abstract class CatalogActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwner {
 
@@ -37,7 +37,7 @@ abstract class CatalogActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwn
 
 	protected fun setCatalogContent(content: @Composable (Dp) -> Unit) {
 		viewBinding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				content(with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() })
 			}
 		}

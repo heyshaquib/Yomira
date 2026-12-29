@@ -43,7 +43,7 @@ import org.koitharu.kotatsu.databinding.SheetSortOrderBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.ui.sort.SortRow
 import org.koitharu.kotatsu.parsers.model.SortOrder
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 
 /** The compact sort picker: the in-app listings (Popular/Latest) plus the source's own sort options. */
 @AndroidEntryPoint
@@ -66,7 +66,7 @@ class MihonSortSheet : BaseAdaptiveSheet<SheetSortOrderBinding>() {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		binding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				Content()
 			}
 		}

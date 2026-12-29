@@ -46,7 +46,7 @@ import org.koitharu.kotatsu.core.util.ext.toSet
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import java.util.UUID
 import javax.inject.Inject
 
@@ -97,7 +97,7 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 
 		viewBinding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		viewBinding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 				val bottom = with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() }
 				DownloadsScreen(
@@ -313,7 +313,7 @@ class DownloadsActivity : BaseActivity<ActivityStatsBinding>(),
 			error: CloudFlareProtectedException,
 		): Intent = Intent(context, DownloadsActivity::class.java).apply {
 			action = ACTION_SOLVE_CAPTCHA
-			data = "dropsauce://downloads/solve/$workId".toUri()
+			data = "yomira://downloads/solve/$workId".toUri()
 			putExtra(EXTRA_WORK_ID, workId.toString())
 			putExtra(EXTRA_CAPTCHA_URL, error.url)
 			putExtra(AppRouter.KEY_SOURCE, error.source.name)

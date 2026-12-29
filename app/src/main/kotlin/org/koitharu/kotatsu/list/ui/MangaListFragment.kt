@@ -89,7 +89,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.search.ui.MangaListActivity
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import java.util.Locale
 import javax.inject.Inject
 
@@ -147,7 +147,7 @@ abstract class MangaListFragment :
 			callback = this,
 		)
 		binding.host.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				Content(binding.host)
 			}
 		}
