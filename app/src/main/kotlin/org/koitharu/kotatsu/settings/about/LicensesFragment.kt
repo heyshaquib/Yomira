@@ -48,6 +48,7 @@ private val LICENSES = listOf(
 	License("Mihon, Tsundoku, Komikku", "Apache 2.0, MIT", "mihon.txt", "apache-2.0.txt"),
 	License("LNReader", "MIT", "lnreader.txt"),
 	License("cheerio, htmlparser2, parse5, Day.js, noble-ciphers", "MIT, BSD, ISC", "lnreader-libs.txt"),
+	License("libjxl, Highway, skcms, Brotli", "BSD, MIT", "libjxl.txt"),
 	License("Google Sans Flex", "OFL 1.1", "google-sans-flex.txt"),
 	License("Material Symbols, RecyclerView fast scroller", "Apache 2.0", "google.txt", "apache-2.0.txt"),
 )
