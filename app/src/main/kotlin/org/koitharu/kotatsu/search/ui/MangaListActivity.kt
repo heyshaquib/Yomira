@@ -58,7 +58,7 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
-import org.koitharu.kotatsu.settings.compose.DropSauceFonts
+import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import kotlin.math.roundToInt
 
 private const val SORT_BUTTON_MAX_WIDTH_FRACTION = 0.45f
@@ -157,7 +157,7 @@ class MangaListActivity :
 		val row = button.parent as View
 		val titlePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
 			// The toolbar loads its title font async (default font until the first frame), so measure with the real one.
-			typeface = if (DropSauceFonts.useSystemFont) {
+			typeface = if (YomiraFonts.useSystemFont) {
 				Typeface.DEFAULT_BOLD
 			} else {
 				ResourcesCompat.getFont(this@MangaListActivity, R.font.gflex_topbar)

@@ -45,7 +45,7 @@ import org.koitharu.kotatsu.parsers.util.toTitleCase
 import org.koitharu.kotatsu.settings.appearance.PreviewSettingsFragment
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ColorSchemePickerRow
-import org.koitharu.kotatsu.settings.compose.DropSauceFonts
+import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
@@ -97,7 +97,7 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 				activityRecreationHandle.recreateAll()
 			}
 			AppSettings.KEY_USE_SYSTEM_FONT -> {
-				DropSauceFonts.useSystemFont = settings.isSystemFontEnabled
+				YomiraFonts.useSystemFont = settings.isSystemFontEnabled
 				activityRecreationHandle.recreateAll()
 			}
 			AppSettings.KEY_APP_LOCALE -> {

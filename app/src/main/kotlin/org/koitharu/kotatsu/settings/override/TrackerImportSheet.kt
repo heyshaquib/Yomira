@@ -48,8 +48,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.sheet.SheetContentPadding
-import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
-import org.koitharu.kotatsu.list.ui.compose.dropSauceFilterChipShapes
+import org.koitharu.kotatsu.list.ui.compose.yomiraChipBorder
+import org.koitharu.kotatsu.list.ui.compose.yomiraFilterChipShapes
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
@@ -114,8 +114,8 @@ fun TrackerImportSheet(
 						FilterChip(
 							selected = info.scrobbler == tracker.scrobbler,
 							onClick = { selectedTracker = info.scrobbler },
-							shapes = dropSauceFilterChipShapes(),
-							border = dropSauceChipBorder(selected = info.scrobbler == tracker.scrobbler),
+							shapes = yomiraFilterChipShapes(),
+							border = yomiraChipBorder(selected = info.scrobbler == tracker.scrobbler),
 							label = { Text(stringResource(info.scrobbler.titleResId)) },
 							leadingIcon = {
 								Icon(

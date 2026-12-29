@@ -48,7 +48,7 @@ enum class ListSortOrder(
 
 	/**
 	 * Sortable columns, in the order they are shown to the user: Mihon's set first, then the ones
-	 * only DropSauce has.
+	 * only Yomira has.
 	 */
 	enum class Type(
 		@StringRes val titleResId: Int,

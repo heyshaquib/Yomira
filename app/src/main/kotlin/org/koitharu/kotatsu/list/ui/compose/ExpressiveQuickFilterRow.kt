@@ -132,17 +132,17 @@ private fun measureFilterChipHeightPx(context: Context): Int {
 
 /**
  * Official M3 Expressive [FilterChip] morphing shapes (`12dp` unselected -> `8dp` pressed -> pill selected)
- * matching M3E's `ChipsTokens`, unaffected by DropSauce's `16dp` `Shapes.medium`.
+ * matching M3E's `ChipsTokens`, unaffected by Yomira's `16dp` `Shapes.medium`.
  */
 @Composable
-fun dropSauceFilterChipShapes(): ChipShapes = FilterChipDefaults.shapes(
+fun yomiraFilterChipShapes(): ChipShapes = FilterChipDefaults.shapes(
 	shape = RoundedCornerShape(UnselectedCorner),
 	selectedShape = CircleShape,
 	pressedShape = RoundedCornerShape(PressedCorner),
 )
 
 @Composable
-fun dropSauceChipBorder(
+fun yomiraChipBorder(
 	selected: Boolean,
 	enabled: Boolean = true,
 ): BorderStroke = FilterChipDefaults.filterChipBorder(

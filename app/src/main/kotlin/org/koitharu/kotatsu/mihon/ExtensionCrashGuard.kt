@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * `getFilterList()`) that throw an uncaught [Exception].
  *
  * Only suppresses [Exception]s (never [Error]s, never main-thread crashes, and never exceptions
- * where DropSauce code sits below the extension on the call stack).
+ * where Yomira code sits below the extension on the call stack).
  */
 object ExtensionCrashGuard {
 
@@ -108,7 +108,7 @@ object ExtensionCrashGuard {
 				}
 			}
 			if (lowestExtensionIndex != -1) {
-				// Host code below the extension means DropSauce invoked it synchronously without catching.
+				// Host code below the extension means Yomira invoked it synchronously without catching.
 				return lowestAppIndex <= lowestExtensionIndex
 			}
 			if (lowestAppIndex != -1) {

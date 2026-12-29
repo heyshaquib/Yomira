@@ -6,7 +6,7 @@ import org.junit.Test
 
 class LogcatLineFilterTest {
 
-	private val filter = LogcatLineFilter(processTag = "ziffe.dropsauce")
+	private val filter = LogcatLineFilter(processTag = "yshaquib.yomira")
 
 	@Test
 	fun `app lines are kept in compact form`() {
@@ -25,8 +25,8 @@ class LogcatLineFilterTest {
 	fun `android noise is dropped`() {
 		assertNull(filter.compact("09-30 07:31:00.420 14284 14284 I AdrenoVK-0: Driver info"))
 		assertNull(filter.compact("09-30 07:31:00.420 14284 14284 W Paint   : The elegant text height cannot be turned off."))
-		assertNull(filter.compact("09-30 07:31:00.420 14284 14284 I ziffe.dropsauce: Background concurrent mark compact GC freed 1MB"))
-		assertNull(filter.compact("09-30 07:31:00.420 14284 14284 W ziffe.dropsauce: Unsupported class loader: java.lang.Class<X>"))
+		assertNull(filter.compact("09-30 07:31:00.420 14284 14284 I yshaquib.yomira: Background concurrent mark compact GC freed 1MB"))
+		assertNull(filter.compact("09-30 07:31:00.420 14284 14284 W yshaquib.yomira: Unsupported class loader: java.lang.Class<X>"))
 		assertNull(filter.compact("--------- beginning of main"))
 		assertNull(filter.compact("09-30 07:31:00.420 14284 14290 D CURL    : curl -X GET -H \"Cookie: session=abc\" \"https://x\""))
 	}
@@ -34,8 +34,8 @@ class LogcatLineFilterTest {
 	@Test
 	fun `runtime and framework warnings are kept`() {
 		assertEquals(
-			"07:31:00.420 W ziffe.dropsauce: Throwing OutOfMemoryError",
-			filter.compact("09-30 07:31:00.420 14284 14284 W ziffe.dropsauce: Throwing OutOfMemoryError"),
+			"07:31:00.420 W yshaquib.yomira: Throwing OutOfMemoryError",
+			filter.compact("09-30 07:31:00.420 14284 14284 W yshaquib.yomira: Throwing OutOfMemoryError"),
 		)
 		assertEquals(
 			"07:31:00.420 E System: Uncaught exception thrown by finalizer",

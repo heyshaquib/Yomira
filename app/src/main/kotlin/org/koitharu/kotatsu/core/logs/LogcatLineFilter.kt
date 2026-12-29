@@ -2,12 +2,12 @@ package org.koitharu.kotatsu.core.logs
 
 /**
  * Turns one `logcat -v threadtime` line into the compact form a recorded log keeps
- * ("07:31:28.202 W Tag: message"), or null to drop it. Kept: everything from DropSauce and its
+ * ("07:31:28.202 W Tag: message"), or null to drop it. Kept: everything from Yomira and its
  * extensions, plus warnings and errors from Android. Dropped: Android's own chatter that never explains
  * an app bug but used to fill most of the log (graphics driver, framework info, known-harmless warnings).
  *
  * @param processTag the tag ART logs this process's runtime messages under: the last 15 characters of
- * the process name (e.g. "ziffe.dropsauce").
+ * the process name (e.g. "yshaquib.yomira").
  */
 internal class LogcatLineFilter(private val processTag: String) {
 

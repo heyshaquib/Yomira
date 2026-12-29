@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">Lưu mục yêu thích và tiến độ đọc thành tệp sao lưu Mihon</string>
     <string name="export_to_mihon_done">Đã xuất %1$d truyện</string>
     <string name="export_to_mihon_done_partial">Đã xuất %1$d truyện, bỏ qua %2$d truyện không có tiện ích Mihon</string>
-    <string name="migrate_from_kotatsu">Chuyển thư viện Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Chuyển bản sao lưu Kotatsu đã khôi phục sang các tiện ích mở rộng đã cài</string>
-    <string name="migrate_from_kotatsu_confirm">Thao tác này sẽ chuyển thư viện Kotatsu đã khôi phục sang các tiện ích tương ứng đã cài, giữ nguyên yêu thích, lịch sử, dấu trang và theo dõi. Quá trình này diễn ra rất nhanh — danh sách chương của từng truyện sẽ được tải khi bạn mở lần đầu. Hãy cài sẵn các tiện ích tương ứng trước nhé. Tiếp tục?</string>
-    <string name="kotatsu_migration_running">Đang chuyển thư viện Kotatsu…</string>
-    <string name="kotatsu_migration_progress">Đang chuyển… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">Đã chuyển xong</string>
-    <string name="kotatsu_migration_result">Đã chuyển %1$d / %2$d truyện</string>
-    <string name="kotatsu_migration_missing_extensions">Hãy cài các tiện ích sau để đọc: %1$s</string>
     <string name="recommended_to_install">Đề xuất cho thư viện của bạn</string>
     <string name="recommended_extension_subtitle">Cần cho truyện trong thư viện của bạn</string>
-    <string name="kotatsu_migration_started">Đang chuyển thư viện của bạn…</string>
-    <string name="kotatsu_migration_done_all">Đã chuyển %1$d truyện sang các tiện ích đã cài.</string>
-    <string name="kotatsu_migration_done_pending">Đã chuyển %1$d / %2$d truyện. Hãy cài các tiện ích sau để đọc — chúng nằm trong mục \"Đề xuất cho thư viện của bạn\" ở kho tiện ích:\n\n%3$s</string>
     <string name="extensions_to_install_title">Cài tiện ích mở rộng</string>
     <string name="extensions_to_install_message">Bản sao lưu của bạn có dùng các nguồn sau. Hãy cài tiện ích của chúng — nằm trong mục \"Đề xuất cho thư viện của bạn\" ở kho tiện ích:\n\n%1$s</string>
     <string name="preparing_">Đang chuẩn bị…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Đã xóa dữ liệu đồng bộ khỏi Google Drive</string>
     <string name="sync_section_sync">Đồng bộ</string>
     <string name="sync_section_sync_info">Những mục bạn chọn ở trên sẽ được lưu trong Google Drive và đồng bộ trên mọi thiết bị. Đăng nhập trên thiết bị mới để lấy lại toàn bộ. Đồng bộ tự chạy mỗi khi bạn mở hoặc thoát ứng dụng.</string>
-    <string name="sync_legacy_device">Có thiết bị dùng phiên bản DropSauce cũ hơn vẫn đang đồng bộ. Hãy cập nhật thiết bị đó để nhận các thay đổi từ đây.</string>
+    <string name="sync_legacy_device">Có thiết bị dùng phiên bản Yomira cũ hơn vẫn đang đồng bộ. Hãy cập nhật thiết bị đó để nhận các thay đổi từ đây.</string>
     <string name="sync_content_favourites">Yêu thích &amp; danh mục</string>
     <string name="sync_content_history">Lịch sử &amp; tiến độ đọc</string>
     <string name="sync_content_bookmarks">Dấu trang</string>
@@ -527,7 +516,6 @@
     <string name="tts_sleep_timer_eoc">Hết chương này</string>
     <string name="app_icon_default">Thích ứng</string>
     <string name="app_icon_mono">Đơn sắc</string>
-    <string name="app_icon_static">Tĩnh</string>
     <string name="app_icon_themed">Theo chủ đề</string>
     <string name="color_theme">Bảng màu</string>
     <string name="extensions_per_row">Số tiện ích tối thiểu mỗi hàng</string>
@@ -800,14 +788,11 @@
     <string name="onboarding_permission_notifications">Cho phép thông báo</string>
     <string name="onboarding_permission_battery">Tắt tối ưu hóa pin</string>
     <string name="onboarding_finish_title">Đã sẵn sàng</string>
-    <string name="onboarding_finish_description">Tham gia cộng đồng DropSauce và ghé trang web của chúng tôi để cập nhật tin tức mới nhất.</string>
+    <string name="onboarding_finish_description">Tham gia cộng đồng Yomira và ghé trang web của chúng tôi để cập nhật tin tức mới nhất.</string>
     <string name="onboarding_sync_title">Đồng bộ &amp; Khôi phục</string>
     <string name="onboarding_sync_description">Đăng nhập Google để đồng bộ thư viện giữa các thiết bị, hoặc khôi phục bản sao lưu để đọc tiếp chỗ còn dở.</string>
-    <string name="onboarding_restore_description">Khôi phục bản sao lưu để đọc tiếp chỗ còn dở.</string>
-    <string name="onboarding_restore_dropsauce">Khôi phục bản sao lưu Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">Khôi phục Yêu thích Tachi</string>
     <string name="onboarding_visit_website">Mở trang web</string>
-    <string name="onboarding_discord">Tham gia Discord</string>
     <string name="onboarding_default_destination">Đang dùng bộ nhớ mặc định của ứng dụng</string>
     <string name="onboarding_full_black_oled">Đen tuyền cho OLED</string>
     <string name="backup_date_">Ngày sao lưu: %s</string>
@@ -944,7 +929,7 @@
     <string name="show_pages_thumbs">Hiện ảnh thu nhỏ trang</string>
     <string name="show_pages_thumbs_summary">Bật tab \"Trang\" trong màn hình chi tiết</string>
     <string name="error_no_data_received">Không nhận được dữ liệu từ máy chủ</string>
-    <string name="unsupported_backup_message">Vui lòng chọn tệp sao lưu DropSauce hoặc Mihon hợp lệ</string>
+    <string name="unsupported_backup_message">Vui lòng chọn tệp sao lưu Yomira hoặc Mihon hợp lệ</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d giờ</string>
     <!-- Short minutes format pattern -->
@@ -1162,11 +1147,11 @@
     <string name="shizuku_summary">Cấp quyền đặc biệt qua Shizuku để cài thầm lặng không cần hỏi</string>
     <string name="shizuku_not_installed">Chưa cài Shizuku. Hãy cài đặt, khởi chạy rồi thử lại.</string>
     <string name="shizuku_not_running">Shizuku chưa chạy. Hãy mở ứng dụng Shizuku trước.</string>
-    <string name="shizuku_permission_denied">Quyền Shizuku bị từ chối. Hãy cấp quyền cho DropSauce trong Shizuku rồi thử lại.</string>
+    <string name="shizuku_permission_denied">Quyền Shizuku bị từ chối. Hãy cấp quyền cho Yomira trong Shizuku rồi thử lại.</string>
     <string name="shizuku_install_failed">Cài thầm lặng thất bại. %1$s</string>
     <string name="shizuku_invalid_package">Tệp APK tiện ích vừa tải không hợp lệ hoặc sai tên gói.</string>
     <string name="ext_auto_update_title">Tự động cập nhật tiện ích</string>
-    <string name="ext_auto_update_summary">Cài bản cập nhật tiện ích thầm lặng ngay khi phát hiện, kiểm tra nền định kỳ. Các bản cập nhật này không qua kiểm tra của F-Droid.</string>
+    <string name="ext_auto_update_summary">Cài bản cập nhật tiện ích thầm lặng ngay khi phát hiện, kiểm tra nền định kỳ.</string>
     <string name="ext_update_notifications_title">Thông báo cập nhật tiện ích</string>
     <string name="ext_update_notifications_summary">Hiện thông báo khi các tiện ích đã cài có bản cập nhật mới.</string>
     <string name="extension_updates_available">Có bản cập nhật tiện ích</string>
@@ -1291,7 +1276,7 @@
     <string name="discord_app_outdated">Ứng dụng Discord của bạn quá cũ để dùng tính năng này. Chạm để cập nhật</string>
     <string name="discord_app_unavailable">Không thể kết nối với ứng dụng Discord. Hãy mở ứng dụng và kiểm tra bạn đã đăng nhập</string>
     <string name="discord_rpc_summary">Hiển thị trạng thái đọc của bạn trên Discord</string>
-    <string name="discord_rpc_description">Tải DropSauce trên GitHub</string>
+    <string name="discord_rpc_description">Tải Yomira trên GitHub</string>
     <string name="reading_s">Đang đọc %s</string>
     <string name="rpc_skip_nsfw_summary">Không dùng RPC cho nội dung 18+</string>
     <string name="unavailable">Không khả dụng</string>
@@ -1388,10 +1373,6 @@
     <string name="bulk_track_reset">Làm lại từ đầu</string>
     <string name="bulk_track_reset_title">Hủy thiết lập?</string>
     <string name="bulk_track_reset_message">Thao tác này sẽ dừng lượt chạy hiện tại và bắt đầu lại từ đầu. Những truyện đã liên kết xong vẫn được giữ nguyên.</string>
-    <string name="sync_fdroid_summary">Có trong bản phát hành trên GitHub</string>
-    <string name="sync_fdroid_title">Đồng bộ Google không có trong bản F-Droid</string>
-    <string name="sync_fdroid_message">Đăng nhập Google Drive cần Google Play Services, vốn không được chính sách của F-Droid cho phép. Hãy tải bản phát hành trên GitHub nếu bạn muốn dùng đồng bộ đám mây.</string>
-    <string name="sync_fdroid_action">Tải bản GitHub</string>
     <string name="bulk_track_info">Chọn một tracker và các danh mục muốn liên kết, rồi bắt đầu quét. Quá trình quét chỉ tìm trên tracker nên chưa thay đổi danh sách của bạn. Những truyện trùng khớp chính xác sẽ được đánh dấu sẵn; phần còn lại nằm ở mục Cần bạn xử lý để bạn chạm vào và chọn đúng bộ truyện. Khi đã ổn, hãy liên kết các mục đã đánh dấu. Cả hai bước đều chạy ngầm theo tốc độ cho phép của tracker. Sau đó bạn có thể liên kết tiếp tracker khác</string>
     <string name="bulk_track_no_trackers">Hãy đăng nhập vào một tracker trong cài đặt theo dõi trước</string>
     <string name="bulk_track_all_linked">Tất cả đã được liên kết</string>

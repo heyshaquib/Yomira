@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">즐겨찾기와 읽기 진행 상황을 Mihon 백업 파일로 저장해요</string>
     <string name="export_to_mihon_done">작품 %1$d편을 내보냈어요</string>
     <string name="export_to_mihon_done_partial">작품 %1$d편 내보냄, Mihon 확장 기능이 없는 %2$d편 건너뜀</string>
-    <string name="migrate_from_kotatsu">Kotatsu 서재 이전</string>
-    <string name="migrate_from_kotatsu_summary">복원한 Kotatsu 백업을 설치된 확장 기능으로 이전해요</string>
-    <string name="migrate_from_kotatsu_confirm">복원된 Kotatsu 서재를 일치하는 설치된 확장 기능으로 옮기고 즐겨찾기, 기록, 북마크, 추적 정보를 함께 가져와요. 작업은 금방 끝나며, 각 작품의 화 목록은 처음 열 때 불러와요. 먼저 일치하는 확장 기능을 설치해 주세요. 계속할까요?</string>
-    <string name="kotatsu_migration_running">Kotatsu 서재 이전 중…</string>
-    <string name="kotatsu_migration_progress">이전 중… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">이전이 끝났어요</string>
-    <string name="kotatsu_migration_result">%2$d편 중 %1$d편 변환됨</string>
-    <string name="kotatsu_migration_missing_extensions">이 작품들을 읽으려면 다음 확장 기능을 설치하세요: %1$s</string>
     <string name="recommended_to_install">내 서재에 추천</string>
     <string name="recommended_extension_subtitle">내 서재의 작품에 필요한 확장 기능</string>
-    <string name="kotatsu_migration_started">서재를 이전하는 중…</string>
-    <string name="kotatsu_migration_done_all">작품 %1$d편을 설치된 확장 기능으로 이전했어요.</string>
-    <string name="kotatsu_migration_done_pending">%2$d편 중 %1$d편을 변환했어요. 나머지 작품을 읽으려면 아래 확장 기능을 설치하세요. 확장 기능 스토어의 “내 서재에 추천” 목록에서 바로 찾을 수 있어요:\n\n%3$s</string>
     <string name="extensions_to_install_title">확장 기능 설치</string>
     <string name="extensions_to_install_message">백업에서 다음 소스를 사용하고 있어요. 해당 확장 기능을 설치해 주세요. 확장 기능 스토어의 “내 서재에 추천” 목록에 표시돼요:\n\n%1$s</string>
     <string name="preparing_">준비 중…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Google Drive에서 동기화 데이터를 삭제했어요</string>
     <string name="sync_section_sync">동기화</string>
     <string name="sync_section_sync_info">위에서 선택한 항목은 Google Drive에 저장되어 모든 기기에서 똑같이 유지돼요. 새 기기에서 로그인하면 그대로 불러올 수 있어요. 앱을 열거나 닫을 때마다 자동으로 동기화돼요.</string>
-    <string name="sync_legacy_device">구버전 DropSauce를 사용하는 기기가 아직 동기화 중이에요. 이 기기에서의 변경 사항도 반영되도록 앱을 업데이트해 주세요.</string>
+    <string name="sync_legacy_device">구버전 Yomira를 사용하는 기기가 아직 동기화 중이에요. 이 기기에서의 변경 사항도 반영되도록 앱을 업데이트해 주세요.</string>
     <string name="sync_content_favourites">즐겨찾기 및 카테고리</string>
     <string name="sync_content_history">기록 및 읽기 진행 상황</string>
     <string name="sync_content_bookmarks">북마크</string>
@@ -527,7 +516,6 @@
     <string name="tts_sleep_timer_eoc">현재 화 끝까지</string>
     <string name="app_icon_default">적응형</string>
     <string name="app_icon_mono">모노</string>
-    <string name="app_icon_static">고정</string>
     <string name="app_icon_themed">테마 맞춤</string>
     <string name="color_theme">색상 테마</string>
     <string name="extensions_per_row">한 줄당 최소 확장 기능 수</string>
@@ -800,14 +788,11 @@
     <string name="onboarding_permission_notifications">알림 허용</string>
     <string name="onboarding_permission_battery">배터리 최적화 끄기</string>
     <string name="onboarding_finish_title">준비 완료</string>
-    <string name="onboarding_finish_description">DropSauce 커뮤니티에 참여하고 웹사이트에서 최신 소식을 확인해 보세요.</string>
+    <string name="onboarding_finish_description">Yomira 커뮤니티에 참여하고 웹사이트에서 최신 소식을 확인해 보세요.</string>
     <string name="onboarding_sync_title">동기화 및 복원</string>
     <string name="onboarding_sync_description">Google로 로그인해 여러 기기에서 서재를 동기화하거나, 백업을 복원해 읽던 곳부터 이어 보세요.</string>
-    <string name="onboarding_restore_description">백업을 복원해 읽던 곳부터 이어 보세요.</string>
-    <string name="onboarding_restore_dropsauce">Kotatsu 백업 복원</string>
     <string name="onboarding_restore_tachiyomi">Tachiyomi 즐겨찾기 복원</string>
     <string name="onboarding_visit_website">웹사이트 방문</string>
-    <string name="onboarding_discord">Discord 참여</string>
     <string name="onboarding_default_destination">기본 앱 저장소 사용 중</string>
     <string name="onboarding_full_black_oled">OLED용 완전 블랙</string>
     <string name="backup_date_">백업 날짜: %s</string>
@@ -944,7 +929,7 @@
     <string name="show_pages_thumbs">페이지 썸네일 표시</string>
     <string name="show_pages_thumbs_summary">상세 화면에 “페이지” 탭을 표시해요</string>
     <string name="error_no_data_received">서버로부터 데이터를 받지 못했어요</string>
-    <string name="unsupported_backup_message">올바른 DropSauce 또는 Mihon 백업 파일을 선택해 주세요</string>
+    <string name="unsupported_backup_message">올바른 Yomira 또는 Mihon 백업 파일을 선택해 주세요</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d시간</string>
     <!-- Short minutes format pattern -->
@@ -1162,11 +1147,11 @@
     <string name="shizuku_summary">Shizuku 권한을 사용해 확인 창 없이 백그라운드에서 바로 설치해요</string>
     <string name="shizuku_not_installed">Shizuku가 설치되어 있지 않아요. 먼저 설치하고 실행한 뒤 다시 시도하세요.</string>
     <string name="shizuku_not_running">Shizuku가 실행 중이 아니에요. 먼저 Shizuku 앱을 시작해 주세요.</string>
-    <string name="shizuku_permission_denied">Shizuku 권한이 거부되었어요. Shizuku에서 DropSauce를 허용한 뒤 다시 시도하세요.</string>
+    <string name="shizuku_permission_denied">Shizuku 권한이 거부되었어요. Shizuku에서 Yomira를 허용한 뒤 다시 시도하세요.</string>
     <string name="shizuku_install_failed">자동 설치에 실패했어요. %1$s</string>
     <string name="shizuku_invalid_package">다운로드한 확장 기능 APK가 올바르지 않거나 패키지 이름이 일치하지 않아요.</string>
     <string name="ext_auto_update_title">확장 기능 자동 업데이트</string>
-    <string name="ext_auto_update_summary">주기적으로 백그라운드에서 확인해 새 버전이 감지되면 알림 창 없이 바로 설치해요. 이 업데이트는 F-Droid의 검사를 거치지 않아요.</string>
+    <string name="ext_auto_update_summary">주기적으로 백그라운드에서 확인해 새 버전이 감지되면 알림 창 없이 바로 설치해요.</string>
     <string name="ext_update_notifications_title">확장 기능 업데이트 알림</string>
     <string name="ext_update_notifications_summary">설치된 확장 기능의 업데이트가 있을 때 알림을 표시해요.</string>
     <string name="extension_updates_available">확장 기능 업데이트 가능</string>
@@ -1291,7 +1276,7 @@
     <string name="discord_app_outdated">Discord 앱 버전이 너무 오래되어 사용할 수 없어요. 탭하여 업데이트하세요</string>
     <string name="discord_app_unavailable">Discord 앱에 연결할 수 없어요. 앱을 열어 로그인되어 있는지 확인하세요</string>
     <string name="discord_rpc_summary">Discord에 현재 읽고 있는 작품을 표시해요</string>
-    <string name="discord_rpc_description">GitHub에서 DropSauce 받기</string>
+    <string name="discord_rpc_description">GitHub에서 Yomira 받기</string>
     <string name="reading_s">%s 읽는 중</string>
     <string name="rpc_skip_nsfw_summary">성인(18+) 콘텐츠에서는 RPC를 사용하지 않아요</string>
     <string name="unavailable">사용 불가</string>
@@ -1388,10 +1373,6 @@
     <string name="bulk_track_reset">처음부터 다시</string>
     <string name="bulk_track_reset_title">작업을 취소할까요?</string>
     <string name="bulk_track_reset_message">현재 진행 중인 작업을 멈추고 처음부터 다시 시작해요. 이미 연결된 작품은 그대로 유지돼요.</string>
-    <string name="sync_fdroid_summary">GitHub 릴리스에서 사용할 수 있어요</string>
-    <string name="sync_fdroid_title">F-Droid 빌드에서는 Google 동기화를 사용할 수 없어요</string>
-    <string name="sync_fdroid_message">Google Drive 로그인에는 Google Play 서비스가 필요하지만 F-Droid 정책상 포함할 수 없어요. 클라우드 동기화를 사용하려면 GitHub 릴리스 버전을 다운로드해 주세요.</string>
-    <string name="sync_fdroid_action">GitHub 릴리스 받기</string>
     <string name="bulk_track_info">트래커와 연결할 카테고리를 고른 뒤 스캔을 시작하세요. 스캔은 트래커를 검색만 하므로 아직 목록에는 아무런 변경이 생기지 않아요. 제목이 정확히 일치하는 작품은 자동으로 선택되며, 나머지는 “확인 필요” 탭에서 각 작품을 탭해 알맞은 항목을 고를 수 있어요. 확인이 끝나면 선택한 작품들을 연결하세요. 두 단계 모두 트래커가 허용하는 속도에 맞춰 백그라운드에서 계속 진행돼요. 완료 후 다른 트래커도 이어서 연결할 수 있어요</string>
     <string name="bulk_track_no_trackers">먼저 추적 설정에서 트래커에 로그인해 주세요</string>
     <string name="bulk_track_all_linked">모든 작품이 연결되었어요</string>

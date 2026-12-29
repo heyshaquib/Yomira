@@ -79,8 +79,8 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.list.ui.compose.dropSauceChipBorder
-import org.koitharu.kotatsu.list.ui.compose.dropSauceFilterChipShapes
+import org.koitharu.kotatsu.list.ui.compose.yomiraChipBorder
+import org.koitharu.kotatsu.list.ui.compose.yomiraFilterChipShapes
 import org.koitharu.kotatsu.alternatives.ui.AutoFixService
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.parser.favicon.faviconUri
@@ -495,8 +495,8 @@ private fun ScopeChips(isNovel: Boolean, enabled: Boolean, onChange: (Boolean) -
 				selected = isNovel == novel,
 				onClick = { onChange(novel) },
 				enabled = enabled,
-				shapes = dropSauceFilterChipShapes(),
-				border = dropSauceChipBorder(selected = isNovel == novel, enabled = enabled),
+				shapes = yomiraFilterChipShapes(),
+				border = yomiraChipBorder(selected = isNovel == novel, enabled = enabled),
 				label = { Text(stringResource(title)) },
 				leadingIcon = {
 					Icon(

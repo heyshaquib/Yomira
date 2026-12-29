@@ -215,19 +215,8 @@
     <string name="export_to_mihon_summary">ذخیرهٔ علاقه‌مندی‌ها و پیشرفت مطالعه به‌عنوان فایل پشتیبان Mihon</string>
     <string name="export_to_mihon_done">%1$d عنوان برون‌ریزی شد</string>
     <string name="export_to_mihon_done_partial">%1$d عنوان برون‌ریزی شد، %2$d مورد بدون افزونهٔ Mihon رد شد</string>
-    <string name="migrate_from_kotatsu">انتقال کتابخانهٔ Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">انتقال پشتیبان بازیابی‌شدهٔ Kotatsu به افزونه‌های نصب‌شده</string>
-    <string name="migrate_from_kotatsu_confirm">این کار کتابخانهٔ بازیابی‌شده از Kotatsu را همراه با علاقه‌مندی‌ها، تاریخچه، نشانک‌ها و وضعیت ردیابی به افزونه‌های هم‌خوان نصب‌شده منتقل می‌کند. فقط چند لحظه طول می‌کشد و فصل‌های هر مانگا در اولین باز کردن بارگذاری می‌شوند. ابتدا افزونه‌های لازم را نصب کنید. ادامه می‌دهید؟</string>
-    <string name="kotatsu_migration_running">در حال انتقال کتابخانهٔ Kotatsu…</string>
-    <string name="kotatsu_migration_progress">در حال انتقال… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">انتقال پایان یافت</string>
-    <string name="kotatsu_migration_result">%1$d از %2$d مانگا تبدیل شد</string>
-    <string name="kotatsu_migration_missing_extensions">برای خواندن این عنوان‌ها، این افزونه‌ها را نصب کنید: %1$s</string>
     <string name="recommended_to_install">پیشنهادی برای کتابخانهٔ شما</string>
     <string name="recommended_extension_subtitle">مورد نیاز برای مانگاهای کتابخانهٔ شما</string>
-    <string name="kotatsu_migration_started">در حال انتقال کتابخانهٔ شما…</string>
-    <string name="kotatsu_migration_done_all">%1$d مانگا به افزونه‌های نصب‌شدهٔ شما منتقل شد.</string>
-    <string name="kotatsu_migration_done_pending">%1$d از %2$d مانگا تبدیل شد. برای خواندن بقیه، این افزونه‌ها را نصب کنید (در فروشگاه افزونه زیر بخش «پیشنهادی برای کتابخانهٔ شما» قرار دارند):\n\n%3$s</string>
     <string name="extensions_to_install_title">نصب افزونه‌ها</string>
     <string name="extensions_to_install_message">فایل پشتیبان شما از این منابع استفاده می‌کند. افزونه‌های آن‌ها را نصب کنید (در فروشگاه افزونه زیر بخش «پیشنهادی برای کتابخانهٔ شما» قرار دارند):\n\n%1$s</string>
     <string name="preparing_">در حال آماده‌سازی…</string>
@@ -343,7 +332,7 @@
     <string name="sync_data_deleted">داده‌های همگام‌سازی از Google Drive حذف شدند</string>
     <string name="sync_section_sync">همگام‌سازی</string>
     <string name="sync_section_sync_info">موارد انتخاب‌شده در Google Drive شما ذخیره و در همهٔ دستگاه‌هایتان یکسان نگه داشته می‌شوند. روی دستگاه جدید وارد شوید تا همه‌چیز برگردد. همگام‌سازی به‌صورت خودکار هنگام باز یا بسته کردن برنامه انجام می‌شود.</string>
-    <string name="sync_legacy_device">دستگاهی با نسخهٔ قدیمی‌تر DropSauce هنوز در حال همگام‌سازی است. آن را به‌روز کنید تا تغییرات اینجا را هم دریافت کند.</string>
+    <string name="sync_legacy_device">دستگاهی با نسخهٔ قدیمی‌تر Yomira هنوز در حال همگام‌سازی است. آن را به‌روز کنید تا تغییرات اینجا را هم دریافت کند.</string>
     <string name="sync_content_favourites">علاقه‌مندی‌ها و دسته‌بندی‌ها</string>
     <string name="sync_content_history">تاریخچه و پیشرفت مطالعه</string>
     <string name="sync_content_bookmarks">نشانک‌ها</string>
@@ -527,7 +516,6 @@
     <string name="tts_sleep_timer_eoc">پایان فصل</string>
     <string name="app_icon_default">تطبیق‌پذیر</string>
     <string name="app_icon_mono">تک‌رنگ</string>
-    <string name="app_icon_static">ایستا</string>
     <string name="app_icon_themed">همرنگ پوسته</string>
     <string name="color_theme">رنگ‌بندی</string>
     <string name="extensions_per_row">حداقل تعداد افزونه‌ها در هر ردیف</string>
@@ -799,14 +787,11 @@
     <string name="onboarding_permission_notifications">اجازهٔ اعلان‌ها</string>
     <string name="onboarding_permission_battery">غیرفعال‌سازی بهینه‌سازی باتری</string>
     <string name="onboarding_finish_title">همه‌چیز آماده است</string>
-    <string name="onboarding_finish_description">به جامعهٔ DropSauce بپیوندید و برای خبرها و به‌روزرسانی‌ها به وب‌سایت ما سر بزنید.</string>
+    <string name="onboarding_finish_description">به جامعهٔ Yomira بپیوندید و برای خبرها و به‌روزرسانی‌ها به وب‌سایت ما سر بزنید.</string>
     <string name="onboarding_sync_title">همگام‌سازی و بازیابی</string>
     <string name="onboarding_sync_description">برای همگام‌سازی کتابخانه بین دستگاه‌ها با Google وارد شوید، یا یک فایل پشتیبان را بازیابی کنید تا از ادامه بخوانید.</string>
-    <string name="onboarding_restore_description">یک فایل پشتیبان را بازیابی کنید تا از ادامه بخوانید.</string>
-    <string name="onboarding_restore_dropsauce">بازیابی پشتیبان Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">بازیابی علاقه‌مندی‌های Tachi</string>
     <string name="onboarding_visit_website">مشاهدهٔ وب‌سایت</string>
-    <string name="onboarding_discord">عضویت در Discord</string>
     <string name="onboarding_default_destination">استفاده از حافظهٔ پیش‌فرض برنامه</string>
     <string name="onboarding_full_black_oled">سیاه مطلق برای OLED</string>
     <string name="backup_date_">تاریخ پشتیبان: %s</string>
@@ -945,7 +930,7 @@
     <string name="show_pages_thumbs">نمایش تصویر کوچک صفحه‌ها</string>
     <string name="show_pages_thumbs_summary">فعال کردن تب «صفحه‌ها» در صفحهٔ جزئیات</string>
     <string name="error_no_data_received">هیچ داده‌ای از سرور دریافت نشد</string>
-    <string name="unsupported_backup_message">لطفاً یک فایل پشتیبان معتبر DropSauce یا Mihon انتخاب کنید</string>
+    <string name="unsupported_backup_message">لطفاً یک فایل پشتیبان معتبر Yomira یا Mihon انتخاب کنید</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d ساعت</string>
     <!-- Short minutes format pattern -->
@@ -1165,11 +1150,11 @@
     <string name="shizuku_summary">اعطای دسترسی از طریق Shizuku برای نصب بی‌صدا و بدون تأیید</string>
     <string name="shizuku_not_installed">Shizuku نصب نیست. آن را نصب و اجرا کنید، سپس دوباره امتحان کنید.</string>
     <string name="shizuku_not_running">Shizuku در حال اجرا نیست. ابتدا برنامهٔ Shizuku را باز کنید.</string>
-    <string name="shizuku_permission_denied">مجوز Shizuku رد شد. به DropSauce در Shizuku اجازه دهید و دوباره امتحان کنید.</string>
+    <string name="shizuku_permission_denied">مجوز Shizuku رد شد. به Yomira در Shizuku اجازه دهید و دوباره امتحان کنید.</string>
     <string name="shizuku_install_failed">نصب بی‌صدا ناموفق بود. %1$s</string>
     <string name="shizuku_invalid_package">فایل APK دانلودشدهٔ افزونه نامعتبر است یا نام بستهٔ آن هم‌خوانی ندارد.</string>
     <string name="ext_auto_update_title">به‌روزرسانی خودکار افزونه‌ها</string>
-    <string name="ext_auto_update_summary">نصب بی‌صدای به‌روزرسانی افزونه‌ها بلافاصله پس از شناسایی، همراه با بررسی منظم در پس‌زمینه. این به‌روزرسانی‌ها از بررسی‌های F-Droid عبور نمی‌کنند.</string>
+    <string name="ext_auto_update_summary">نصب بی‌صدای به‌روزرسانی افزونه‌ها بلافاصله پس از شناسایی، همراه با بررسی منظم در پس‌زمینه.</string>
     <string name="ext_update_notifications_title">اعلان به‌روزرسانی افزونه‌ها</string>
     <string name="ext_update_notifications_summary">نمایش اعلان هنگام انتشار نسخهٔ جدید برای افزونه‌های نصب‌شده.</string>
     <string name="extension_updates_available">به‌روزرسانی افزونه‌ها موجود است</string>
@@ -1294,7 +1279,7 @@
     <string name="discord_app_outdated">نسخهٔ برنامهٔ Discord شما برای این کار قدیمی است. برای به‌روزرسانی ضربه بزنید</string>
     <string name="discord_app_unavailable">دسترسی به برنامهٔ Discord ممکن نیست. آن را باز کنید و مطمئن شوید وارد شده‌اید</string>
     <string name="discord_rpc_summary">نمایش وضعیت مطالعهٔ شما در Discord</string>
-    <string name="discord_rpc_description">دریافت DropSauce از GitHub</string>
+    <string name="discord_rpc_description">دریافت Yomira از GitHub</string>
     <string name="reading_s">در حال مطالعهٔ %s</string>
     <string name="rpc_skip_nsfw_summary">عدم نمایش RPC برای محتوای بزرگسال</string>
     <string name="unavailable">در دسترس نیست</string>
@@ -1391,10 +1376,6 @@
     <string name="bulk_track_reset">شروع دوباره</string>
     <string name="bulk_track_reset_title">لغو راه‌اندازی؟</string>
     <string name="bulk_track_reset_message">این کار اجرای فعلی را متوقف کرده و از ابتدا شروع می‌کند. موارد متصل‌شده همچنان متصل می‌مانند.</string>
-    <string name="sync_fdroid_summary">در نسخهٔ GitHub در دسترس است</string>
-    <string name="sync_fdroid_title">همگام‌سازی Google در نسخهٔ F-Droid در دسترس نیست</string>
-    <string name="sync_fdroid_message">ورود به Google Drive به خدمات Google Play وابسته است که خط‌مشی F-Droid اجازهٔ آن را نمی‌دهد. برای همگام‌سازی ابری، نسخهٔ GitHub را دانلود کنید.</string>
-    <string name="sync_fdroid_action">دریافت نسخهٔ GitHub</string>
     <string name="bulk_track_info">یک ردیاب و دسته‌بندی‌ها را انتخاب کرده و اسکن را بزنید. اسکن فقط در ردیاب جستجو می‌کند و هنوز تغییری در فهرست شما نمی‌دهد. عنوان‌های دقیقاً هم‌نام به‌طور خودکار تیک می‌خورند و بقیه در بخش «نیازمند بررسی» می‌مانند تا مورد درست را انتخاب کنید. پس از اطمینان، عنوان‌های تیک‌خورده را متصل کنید. هر دو مرحله در پس‌زمینه و با سرعت مجاز ردیاب ادامه می‌یابند و بعداً می‌توانید ردیاب دیگری را هم متصل کنید</string>
     <string name="bulk_track_no_trackers">ابتدا در تنظیمات ردیابی به یک ردیاب وارد شوید</string>
     <string name="bulk_track_all_linked">همهٔ موارد متصل شده‌اند</string>

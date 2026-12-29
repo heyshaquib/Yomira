@@ -243,7 +243,7 @@ class AppRouter private constructor(
         )
     }
 
-    /** The system page where the user lets DropSauce install apps. */
+    /** The system page where the user lets Yomira install apps. */
     fun openUnknownAppSources(): Boolean {
         val context = contextOrNull() ?: return false
         return startActivitySafe(

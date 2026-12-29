@@ -114,7 +114,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         migrationManager.onCompleted.observeEvent(this) { summary ->
             showKotatsuMigrationCompleteDialog(summary)
         }
-        // A DropSauce restore runs in a background service (with its own progress notification),
+        // A Yomira restore runs in a background service (with its own progress notification),
         // so the step counts as done once it has started.
         supportFragmentManager.setFragmentResultListener(RestoreDialogFragment.RESULT_STARTED, this) { _, _ ->
             syncStepDone++

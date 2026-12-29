@@ -78,7 +78,7 @@ val YomiraDisplayTitleFont: FontFamily = FontFamily(
  * startup and on activity recreation so both Compose and View/TextStyle helpers stay consistent
  * without hitting SharedPreferences during draws or recompositions.
  */
-object DropSauceFonts {
+object YomiraFonts {
 	@Volatile
 	private var _useSystemFont: Boolean = false
 
@@ -104,22 +104,22 @@ object DropSauceFonts {
 
 /**
  * Applies the sharper, wider, extra-heavy [YomiraHeroFont] while preserving the style's
- * exact size and spacing. Falls back to bold system font when [DropSauceFonts.useSystemFont] is on.
+ * exact size and spacing. Falls back to bold system font when [YomiraFonts.useSystemFont] is on.
  * Pass [tabularNumbers] = true for live-updating KPI figures so widths stay steady.
  */
 fun TextStyle.asHero(tabularNumbers: Boolean = false): TextStyle = copy(
-	fontFamily = if (DropSauceFonts.useSystemFont) FontFamily.Default else YomiraHeroFont,
-	fontWeight = if (DropSauceFonts.useSystemFont) FontWeight.Bold else FontWeight.Black,
+	fontFamily = if (YomiraFonts.useSystemFont) FontFamily.Default else YomiraHeroFont,
+	fontWeight = if (YomiraFonts.useSystemFont) FontWeight.Bold else FontWeight.Black,
 	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
 )
 
 /**
  * Applies [YomiraDisplayTitleFont] (`wght` 800, `ROND` 25) while keeping the style's
- * exact size and spacing, or bold system font when [DropSauceFonts.useSystemFont] is on.
+ * exact size and spacing, or bold system font when [YomiraFonts.useSystemFont] is on.
  */
 fun TextStyle.asDisplayTitle(tabularNumbers: Boolean = false): TextStyle = copy(
-	fontFamily = if (DropSauceFonts.useSystemFont) FontFamily.Default else YomiraDisplayTitleFont,
-	fontWeight = if (DropSauceFonts.useSystemFont) FontWeight.Bold else FontWeight.ExtraBold,
+	fontFamily = if (YomiraFonts.useSystemFont) FontFamily.Default else YomiraDisplayTitleFont,
+	fontWeight = if (YomiraFonts.useSystemFont) FontWeight.Bold else FontWeight.ExtraBold,
 	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
 )
 
@@ -272,7 +272,7 @@ fun YomiraTheme(content: @Composable () -> Unit) {
 			),
 		)
 	}
-	val useSystemFont = DropSauceFonts.isSystemFont(ctx)
+	val useSystemFont = YomiraFonts.isSystemFont(ctx)
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),

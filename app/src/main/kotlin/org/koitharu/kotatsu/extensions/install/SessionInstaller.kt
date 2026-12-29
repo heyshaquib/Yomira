@@ -24,8 +24,8 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 
 /**
- * Android's own installer, used the way app stores do: from Android 12 on, an app that DropSauce installed
- * (or DropSauce itself) updates without any prompt. Anything else is confirmed once and is silent after that.
+ * Android's own installer, used the way app stores do: from Android 12 on, an app that Yomira installed
+ * (or Yomira itself) updates without any prompt. Anything else is confirmed once and is silent after that.
  */
 @Singleton
 class SessionInstaller @Inject constructor(

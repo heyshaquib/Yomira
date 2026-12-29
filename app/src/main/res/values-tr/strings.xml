@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">Favorilerinizi ve okuma ilerlemenizi Mihon yedek dosyası olarak kaydedin</string>
     <string name="export_to_mihon_done">%1$d eser dışa aktarıldı</string>
     <string name="export_to_mihon_done_partial">%1$d eser dışa aktarıldı, Mihon uzantısı olmayan %2$d eser atlandı</string>
-    <string name="migrate_from_kotatsu">Kotatsu kütüphanesini taşı</string>
-    <string name="migrate_from_kotatsu_summary">Geri yüklenen Kotatsu yedeğini yüklü uzantılarınıza taşıyın</string>
-    <string name="migrate_from_kotatsu_confirm">Bu işlem, geri yüklenen Kotatsu kütüphanenizi eşleşen yüklü uzantılara taşır; favorileri, geçmişi, yer imlerini ve takibi de aktarır. Kısa sürer; her manganın bölümleri ilk açtığınızda yüklenir. Önce eşleşen uzantıları yükleyin. Devam edilsin mi?</string>
-    <string name="kotatsu_migration_running">Kotatsu kütüphanesi taşınıyor…</string>
-    <string name="kotatsu_migration_progress">Taşınıyor… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">Taşıma tamamlandı</string>
-    <string name="kotatsu_migration_result">%2$d mangadan %1$d tanesi dönüştürüldü</string>
-    <string name="kotatsu_migration_missing_extensions">Bunları okumak için şu uzantıları yükleyin: %1$s</string>
     <string name="recommended_to_install">Kütüphaneniz için önerilenler</string>
     <string name="recommended_extension_subtitle">Kütüphanenizdeki mangalar için gerekli</string>
-    <string name="kotatsu_migration_started">Kütüphaneniz taşınıyor…</string>
-    <string name="kotatsu_migration_done_all">%1$d manga yüklü uzantılarınıza taşındı.</string>
-    <string name="kotatsu_migration_done_pending">%2$d mangadan %1$d tanesi dönüştürüldü. Bunları okumak için aşağıdaki uzantıları yükleyin; uzantı mağazasında \"Kütüphaneniz için önerilenler\" altında listeleniyorlar:\n\n%3$s</string>
     <string name="extensions_to_install_title">Uzantıları yükle</string>
     <string name="extensions_to_install_message">Yedeğiniz bu kaynakları kullanıyor. Uzantılarını yükleyin; uzantı mağazasında \"Kütüphaneniz için önerilenler\" altında listeleniyorlar:\n\n%1$s</string>
     <string name="preparing_">Hazırlanıyor…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Senkronizasyon verileri Google Drive\'dan silindi</string>
     <string name="sync_section_sync">Senkronizasyon</string>
     <string name="sync_section_sync_info">Yukarıda seçtikleriniz Google Drive\'ınıza kaydedilir ve tüm cihazlarınızda aynı kalır. Yeni bir cihazda oturum açarak her şeyi geri alabilirsiniz. Uygulamayı açtığınızda veya çıktığınızda senkronizasyon kendiliğinden çalışır.</string>
-    <string name="sync_legacy_device">DropSauce\'un daha eski bir sürümünü kullanan bir cihaz hâlâ senkronizasyon yapıyor. Burada yapılan değişiklikleri alabilmesi için o cihazı da güncelleyin.</string>
+    <string name="sync_legacy_device">Yomira\'un daha eski bir sürümünü kullanan bir cihaz hâlâ senkronizasyon yapıyor. Burada yapılan değişiklikleri alabilmesi için o cihazı da güncelleyin.</string>
     <string name="sync_content_favourites">Favoriler ve kategoriler</string>
     <string name="sync_content_history">Geçmiş ve okuma ilerlemesi</string>
     <string name="sync_content_bookmarks">Yer imleri</string>
@@ -528,7 +517,6 @@
     <string name="tts_sleep_timer_eoc">Bölüm sonu</string>
     <string name="app_icon_default">Uyarlanabilir</string>
     <string name="app_icon_mono">Tek renk</string>
-    <string name="app_icon_static">Sabit</string>
     <string name="app_icon_themed">Temalı</string>
     <string name="color_theme">Renk düzeni</string>
     <string name="extensions_per_row">Satır başına en az uzantı sayısı</string>
@@ -801,14 +789,11 @@
     <string name="onboarding_permission_notifications">Bildirimlere izin ver</string>
     <string name="onboarding_permission_battery">Pil optimizasyonunu kapat</string>
     <string name="onboarding_finish_title">Her şey hazır</string>
-    <string name="onboarding_finish_description">Güncel kalmak için DropSauce topluluğuna katılın ve web sitemizi ziyaret edin.</string>
+    <string name="onboarding_finish_description">Güncel kalmak için Yomira topluluğuna katılın ve web sitemizi ziyaret edin.</string>
     <string name="onboarding_sync_title">Eşitle ve geri yükle</string>
     <string name="onboarding_sync_description">Kütüphanenizi cihazlar arasında eşitlemek için Google ile oturum açın veya kaldığınız yerden devam etmek için bir yedek geri yükleyin.</string>
-    <string name="onboarding_restore_description">Kaldığınız yerden devam etmek için bir yedek geri yükleyin.</string>
-    <string name="onboarding_restore_dropsauce">Kotatsu yedeğini geri yükle</string>
     <string name="onboarding_restore_tachiyomi">Tachi favorilerini geri yükle</string>
     <string name="onboarding_visit_website">Web sitesini ziyaret et</string>
-    <string name="onboarding_discord">Discord\'a katıl</string>
     <string name="onboarding_default_destination">Varsayılan uygulama depolaması kullanılıyor</string>
     <string name="onboarding_full_black_oled">OLED için tam siyah</string>
     <string name="backup_date_">Yedek tarihi: %s</string>
@@ -947,7 +932,7 @@
     <string name="show_pages_thumbs">Sayfa küçük resimlerini göster</string>
     <string name="show_pages_thumbs_summary">Ayrıntılar ekranında \"Sayfalar\" sekmesini etkinleştir</string>
     <string name="error_no_data_received">Sunucudan veri alınamadı</string>
-    <string name="unsupported_backup_message">Lütfen geçerli bir DropSauce veya Mihon yedek dosyası seçin</string>
+    <string name="unsupported_backup_message">Lütfen geçerli bir Yomira veya Mihon yedek dosyası seçin</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d sa</string>
     <!-- Short minutes format pattern -->
@@ -1169,11 +1154,11 @@
     <string name="shizuku_summary">Sessiz ve onaysız kurulumlar için Shizuku üzerinden yetkili erişim verin</string>
     <string name="shizuku_not_installed">Shizuku yüklü değil. Yükleyin, başlatın ve tekrar deneyin.</string>
     <string name="shizuku_not_running">Shizuku çalışmıyor. Önce Shizuku uygulamasını başlatın.</string>
-    <string name="shizuku_permission_denied">Shizuku izni reddedildi. Shizuku içinden DropSauce\'a izin verip tekrar deneyin.</string>
+    <string name="shizuku_permission_denied">Shizuku izni reddedildi. Shizuku içinden Yomira\'a izin verip tekrar deneyin.</string>
     <string name="shizuku_install_failed">Sessiz kurulum başarısız oldu. %1$s</string>
     <string name="shizuku_invalid_package">İndirilen uzantı APK\'sı geçersiz veya beklenmeyen bir paket adına sahip.</string>
     <string name="ext_auto_update_title">Uzantıları otomatik güncelle</string>
-    <string name="ext_auto_update_summary">Uzantı güncellemelerini algılandığı anda sessizce yükle; düzenli arka plan denetimi yapılır. Bu güncellemeler F-Droid denetimlerinden geçmez.</string>
+    <string name="ext_auto_update_summary">Uzantı güncellemelerini algılandığı anda sessizce yükle; düzenli arka plan denetimi yapılır.</string>
     <string name="ext_update_notifications_title">Uzantı güncellemelerini bildir</string>
     <string name="ext_update_notifications_summary">Yüklü uzantılar için güncelleme olduğunda bildirim göster.</string>
     <string name="extension_updates_available">Uzantı güncellemeleri mevcut</string>
@@ -1299,7 +1284,7 @@
     <string name="discord_app_outdated">Discord uygulamanız bunun için çok eski. Güncellemek için dokunun</string>
     <string name="discord_app_unavailable">Discord uygulamasına ulaşılamıyor. Uygulamayı açıp oturum açtığınızdan emin olun</string>
     <string name="discord_rpc_summary">Okuma durumunuzu Discord\'da gösterin</string>
-    <string name="discord_rpc_description">DropSauce\'u GitHub\'dan edinin</string>
+    <string name="discord_rpc_description">Yomira\'u GitHub\'dan edinin</string>
     <string name="reading_s">%s okuyor</string>
     <string name="rpc_skip_nsfw_summary">Yetişkin içerik için RPC kullanma</string>
     <string name="unavailable">Kullanılamıyor</string>
@@ -1396,10 +1381,6 @@
     <string name="bulk_track_reset">Baştan başla</string>
     <string name="bulk_track_reset_title">Kurulum iptal edilsin mi?</string>
     <string name="bulk_track_reset_message">Bu işlem mevcut süreci durdurur ve en baştan başlatır. Zaten bağlanmış olanlar bağlı kalır.</string>
-    <string name="sync_fdroid_summary">GitHub sürümünde kullanılabilir</string>
-    <string name="sync_fdroid_title">Google senkronizasyonu F-Droid sürümünde kullanılamaz</string>
-    <string name="sync_fdroid_message">Google Drive oturumu, F-Droid politikalarının izin vermediği Google Play Hizmetleri\'ne bağlıdır. Bulut senkronizasyonu istiyorsanız bunun yerine GitHub sürümünü indirin.</string>
-    <string name="sync_fdroid_action">GitHub sürümünü indir</string>
     <string name="bulk_track_info">Bir takipçi ve bağlamak istediğiniz kategorileri seçin, ardından taramayı başlatın. Tarama yalnızca takipçide arama yapar, listenizde henüz bir değişiklik yapmaz. Birebir aynı ada sahip eserler sizin için işaretlenir; diğerleri \"Onay bekliyor\" sekmesinde bekler ve buradan dokunarak doğru eşleşmeyi seçebilirsiniz. Hazır olduğunuzda işaretli eserleri bağlayın. Her iki adım da takipçinin izin verdiği hızda arka planda devam eder. Ardından başka bir takipçiyi de bağlayabilirsiniz</string>
     <string name="bulk_track_no_trackers">Önce takip ayarlarından bir takipçide oturum açın</string>
     <string name="bulk_track_all_linked">Her şey bağlandı</string>

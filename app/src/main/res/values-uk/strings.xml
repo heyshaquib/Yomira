@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">Зберегти обране та прогрес читання як файл резервної копії Mihon</string>
     <string name="export_to_mihon_done">Експортовано %1$d творів</string>
     <string name="export_to_mihon_done_partial">Експортовано %1$d творів, пропущено %2$d без розширення Mihon</string>
-    <string name="migrate_from_kotatsu">Перенести бібліотеку Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Перенести відновлену копію Kotatsu на встановлені розширення</string>
-    <string name="migrate_from_kotatsu_confirm">Відновлену бібліотеку Kotatsu буде перенесено на відповідні встановлені розширення зі збереженням обраного, історії, закладок і відстеження. Це триватиме лише мить — розділи кожної манґи завантажаться під час першого відкриття. Спочатку встановіть потрібні розширення. Продовжити?</string>
-    <string name="kotatsu_migration_running">Перенесення бібліотеки Kotatsu…</string>
-    <string name="kotatsu_migration_progress">Перенесення… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">Перенесення завершено</string>
-    <string name="kotatsu_migration_result">Перенесено %1$d із %2$d манґ</string>
-    <string name="kotatsu_migration_missing_extensions">Установіть ці розширення, щоб читати їх: %1$s</string>
     <string name="recommended_to_install">Рекомендовано для вашої бібліотеки</string>
     <string name="recommended_extension_subtitle">Потрібні для манґи у вашій бібліотеці</string>
-    <string name="kotatsu_migration_started">Перенесення бібліотеки…</string>
-    <string name="kotatsu_migration_done_all">Перенесено %1$d манґ на встановлені розширення.</string>
-    <string name="kotatsu_migration_done_pending">Перенесено %1$d із %2$d манґ. Установіть ці розширення, щоб читати їх — вони перелічені в розділі «Рекомендовано для вашої бібліотеки» в репозиторії розширень:\n\n%3$s</string>
     <string name="extensions_to_install_title">Установіть розширення</string>
     <string name="extensions_to_install_message">Ваша резервна копія використовує ці джерела. Установіть їхні розширення — вони перелічені в розділі «Рекомендовано для вашої бібліотеки» в репозиторії розширень:\n\n%1$s</string>
     <string name="preparing_">Підготовка…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Дані синхронізації видалено з Google Диска</string>
     <string name="sync_section_sync">Синхронізація</string>
     <string name="sync_section_sync_info">Вибрані дані зберігаються на вашому Google Диску й залишаються однаковими на всіх пристроях. Увійдіть на новому пристрої, щоб усе відновити. Синхронізація запускається автоматично, коли ви відкриваєте або згортаєте застосунок.</string>
-    <string name="sync_legacy_device">Пристрій зі старішою версією DropSauce досі синхронізується. Оновіть його, щоб він також отримував зроблені тут зміни.</string>
+    <string name="sync_legacy_device">Пристрій зі старішою версією Yomira досі синхронізується. Оновіть його, щоб він також отримував зроблені тут зміни.</string>
     <string name="sync_content_favourites">Обране та категорії</string>
     <string name="sync_content_history">Історія та прогрес читання</string>
     <string name="sync_content_bookmarks">Закладки</string>
@@ -530,7 +519,6 @@
     <string name="tts_sleep_timer_eoc">Кінець розділу</string>
     <string name="app_icon_default">Адаптивний</string>
     <string name="app_icon_mono">Монохромний</string>
-    <string name="app_icon_static">Статичний</string>
     <string name="app_icon_themed">Тематичний</string>
     <string name="color_theme">Колірна схема</string>
     <string name="extensions_per_row">Мінімальна кількість розширень у рядку</string>
@@ -803,14 +791,11 @@
     <string name="onboarding_permission_notifications">Дозволити сповіщення</string>
     <string name="onboarding_permission_battery">Вимкнути оптимізацію батареї</string>
     <string name="onboarding_finish_title">Усе готово</string>
-    <string name="onboarding_finish_description">Приєднуйтеся до спільноти DropSauce та заглядайте на наш сайт, щоб бути в курсі новин.</string>
+    <string name="onboarding_finish_description">Приєднуйтеся до спільноти Yomira та заглядайте на наш сайт, щоб бути в курсі новин.</string>
     <string name="onboarding_sync_title">Синхронізація та відновлення</string>
     <string name="onboarding_sync_description">Увійдіть через Google, щоб синхронізувати бібліотеку між пристроями, або відновіть резервну копію, щоб продовжити з того самого місця.</string>
-    <string name="onboarding_restore_description">Відновіть резервну копію, щоб продовжити з того самого місця.</string>
-    <string name="onboarding_restore_dropsauce">Відновити копію Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">Відновити обране з Tachi</string>
     <string name="onboarding_visit_website">Відвідати вебсайт</string>
-    <string name="onboarding_discord">Приєднатися до Discord</string>
     <string name="onboarding_default_destination">Використовується типове сховище застосунку</string>
     <string name="onboarding_full_black_oled">Глибокий чорний для OLED</string>
     <string name="backup_date_">Дата копії: %s</string>
@@ -953,7 +938,7 @@
     <string name="show_pages_thumbs">Мініатюри сторінок</string>
     <string name="show_pages_thumbs_summary">Увімкнути вкладку «Сторінки» на екрані деталей</string>
     <string name="error_no_data_received">Сервер не повернув жодних даних</string>
-    <string name="unsupported_backup_message">Виберіть дійсний файл резервної копії DropSauce або Mihon</string>
+    <string name="unsupported_backup_message">Виберіть дійсний файл резервної копії Yomira або Mihon</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d год</string>
     <!-- Short minutes format pattern -->
@@ -1183,11 +1168,11 @@
     <string name="shizuku_summary">Надайте розширені права через Shizuku для тихого встановлення без запитів</string>
     <string name="shizuku_not_installed">Shizuku не встановлено. Установіть, запустіть його та спробуйте ще раз.</string>
     <string name="shizuku_not_running">Shizuku не запущено. Спочатку відкрийте застосунок Shizuku.</string>
-    <string name="shizuku_permission_denied">Дозвіл Shizuku відхилено. Дозвольте DropSauce у Shizuku та спробуйте ще раз.</string>
+    <string name="shizuku_permission_denied">Дозвіл Shizuku відхилено. Дозвольте Yomira у Shizuku та спробуйте ще раз.</string>
     <string name="shizuku_install_failed">Не вдалося тихо встановити. %1$s</string>
     <string name="shizuku_invalid_package">Завантажений APK розширення недійсний або має неочікувану назву пакета.</string>
     <string name="ext_auto_update_title">Автооновлення розширень</string>
-    <string name="ext_auto_update_summary">Тихо встановлювати оновлення розширень одразу після виявлення з регулярною фоновою перевіркою. Ці оновлення не проходять перевірку F-Droid.</string>
+    <string name="ext_auto_update_summary">Тихо встановлювати оновлення розширень одразу після виявлення з регулярною фоновою перевіркою.</string>
     <string name="ext_update_notifications_title">Сповіщати про оновлення розширень</string>
     <string name="ext_update_notifications_summary">Показувати сповіщення, коли для встановлених розширень з\'являються оновлення.</string>
     <string name="extension_updates_available">Доступні оновлення розширень</string>
@@ -1315,7 +1300,7 @@
     <string name="discord_app_outdated">Ваш застосунок Discord застарий для цього. Натисніть, щоб оновити його</string>
     <string name="discord_app_unavailable">Не вдається зв\'язатися із застосунком Discord. Відкрийте його й перевірте, чи ви увійшли в акаунт</string>
     <string name="discord_rpc_summary">Показувати статус читання в Discord</string>
-    <string name="discord_rpc_description">Завантажити DropSauce на GitHub</string>
+    <string name="discord_rpc_description">Завантажити Yomira на GitHub</string>
     <string name="reading_s">Читає %s</string>
     <string name="rpc_skip_nsfw_summary">Не показувати RPC для контенту 18+</string>
     <string name="unavailable">Недоступно</string>
@@ -1412,10 +1397,6 @@
     <string name="bulk_track_reset">Почати спочатку</string>
     <string name="bulk_track_reset_title">Скасувати налаштування?</string>
     <string name="bulk_track_reset_message">Поточний процес буде зупинено та запущено спочатку. Усе, що вже прив\'язано, збережеться.</string>
-    <string name="sync_fdroid_summary">Доступно у випуску на GitHub</string>
-    <string name="sync_fdroid_title">Синхронізація Google недоступна у збірці F-Droid</string>
-    <string name="sync_fdroid_message">Вхід через Google Диск використовує Google Play Services, що заборонено правилами F-Droid. Для хмарної синхронізації встановіть версію з GitHub.</string>
-    <string name="sync_fdroid_action">Завантажити з GitHub</string>
     <string name="bulk_track_info">Виберіть трекер і категорії для прив\'язки, а потім запустіть сканування. Сканування лише шукає збіги на трекері, тому ваш список поки що не змінюється. Твори з точною назвою буде позначено автоматично; решта чекатиме у вкладці «Потрібна увага», де можна торкнутися твору й вибрати правильний запис. Коли будете готові, прив\'яжіть позначені твори. Обидва кроки працюють у фоновому режимі зі швидкістю, яку дозволяє трекер. Потім можна прив\'язати інший трекер</string>
     <string name="bulk_track_no_trackers">Спочатку увійдіть до трекера в налаштуваннях відстеження</string>
     <string name="bulk_track_all_linked">Усе прив\'язано</string>

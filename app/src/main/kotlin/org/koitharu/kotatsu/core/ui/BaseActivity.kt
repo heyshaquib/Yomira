@@ -47,7 +47,7 @@ import org.koitharu.kotatsu.core.util.ext.isWebViewUnavailable
 import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.core.util.ext.withHiddenStatusBar
 import org.koitharu.kotatsu.main.ui.protect.ScreenshotPolicyHelper
-import org.koitharu.kotatsu.settings.compose.DropSauceFonts
+import org.koitharu.kotatsu.settings.compose.YomiraFonts
 
 abstract class BaseActivity<B : ViewBinding> :
 	AppCompatActivity(),
@@ -92,7 +92,7 @@ abstract class BaseActivity<B : ViewBinding> :
 			setTheme(R.style.ThemeOverlay_Kotatsu_Amoled)
 		}
 		val useSystemFont = settings.isSystemFontEnabled
-		DropSauceFonts.useSystemFont = useSystemFont
+		YomiraFonts.useSystemFont = useSystemFont
 		if (useSystemFont) {
 			setTheme(R.style.ThemeOverlay_Kotatsu_SystemFont)
 		}

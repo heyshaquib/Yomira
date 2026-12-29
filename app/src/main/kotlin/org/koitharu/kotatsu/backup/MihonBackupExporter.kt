@@ -187,7 +187,7 @@ class MihonBackupExporter @Inject constructor(
 
 		const val MIME_TYPE = "application/octet-stream"
 
-		fun generateFileName(): String = "dropsauce_" +
+		fun generateFileName(): String = "yomira_" +
 			SimpleDateFormat("yyyyMMdd-HHmm", Locale.ROOT).format(Date()) +
 			".tachibk"
 	}

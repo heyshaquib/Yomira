@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">I-save ang mga paborito at progreso sa pagbabasa bilang Mihon backup file</string>
     <string name="export_to_mihon_done">Na-export ang %1$d pamagat</string>
     <string name="export_to_mihon_done_partial">Na-export ang %1$d pamagat, nilaktawan ang %2$d na walang Mihon extension</string>
-    <string name="migrate_from_kotatsu">I-migrate ang Kotatsu library</string>
-    <string name="migrate_from_kotatsu_summary">Ilipat ang na-restore na Kotatsu backup papunta sa mga naka-install mong extension</string>
-    <string name="migrate_from_kotatsu_confirm">Ililipat nito ang na-restore mong Kotatsu library papunta sa mga katugmang naka-install na extension, dala ang mga paborito, kasaysayan, bookmark, at pag-track. Sandali lang ito — maglo-load ang mga kabanata ng bawat manga sa unang pagbukas mo nito. I-install muna ang mga katugmang extension. Magpatuloy?</string>
-    <string name="kotatsu_migration_running">Mina-migrate ang Kotatsu library…</string>
-    <string name="kotatsu_migration_progress">Nagmi-migrate… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">Tapos na ang pag-migrate</string>
-    <string name="kotatsu_migration_result">Na-convert ang %1$d sa %2$d manga</string>
-    <string name="kotatsu_migration_missing_extensions">I-install ang mga extension na ito para mabasa: %1$s</string>
     <string name="recommended_to_install">Inirerekomenda para sa library mo</string>
     <string name="recommended_extension_subtitle">Kailangan ng mga manga sa library mo</string>
-    <string name="kotatsu_migration_started">Mina-migrate ang library mo…</string>
-    <string name="kotatsu_migration_done_all">Na-migrate ang %1$d manga sa mga naka-install mong extension.</string>
-    <string name="kotatsu_migration_done_pending">Na-convert ang %1$d sa %2$d manga. I-install ang mga extension na ito para mabasa — nakalista sila sa ilalim ng \"Inirerekomenda para sa library mo\" sa extension store:\n\n%3$s</string>
     <string name="extensions_to_install_title">I-install ang mga extension</string>
     <string name="extensions_to_install_message">Ginagamit ng backup mo ang mga source na ito. I-install ang mga extension nila — nakalista sila sa ilalim ng \"Inirerekomenda para sa library mo\" sa extension store:\n\n%1$s</string>
     <string name="preparing_">Naghahanda…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Natanggal na ang sync data sa Google Drive</string>
     <string name="sync_section_sync">Pag-sync</string>
     <string name="sync_section_sync_info">Ang mga pinili mo sa itaas ay sine-save sa Google Drive mo at pinapanatiling pareho sa lahat ng device mo. Mag-sign in sa bagong device para makuha ulit ang lahat. Kusang nagra-run ang pag-sync tuwing binubuksan o iniiwan mo ang app.</string>
-    <string name="sync_legacy_device">May device pa na gumagamit ng mas lumang bersyon ng DropSauce at nagsi-sync pa rin. I-update ito para makuha rin nito ang mga pagbabagong ginawa rito.</string>
+    <string name="sync_legacy_device">May device pa na gumagamit ng mas lumang bersyon ng Yomira at nagsi-sync pa rin. I-update ito para makuha rin nito ang mga pagbabagong ginawa rito.</string>
     <string name="sync_content_favourites">Mga paborito at kategorya</string>
     <string name="sync_content_history">Kasaysayan at progreso sa pagbabasa</string>
     <string name="sync_content_bookmarks">Mga bookmark</string>
@@ -528,7 +517,6 @@
     <string name="tts_sleep_timer_eoc">Dulo ng kabanata</string>
     <string name="app_icon_default">Adaptive</string>
     <string name="app_icon_mono">Mono</string>
-    <string name="app_icon_static">Static</string>
     <string name="app_icon_themed">Themed</string>
     <string name="color_theme">Scheme ng kulay</string>
     <string name="extensions_per_row">Pinakamababang bilang ng mga extension bawat row</string>
@@ -801,14 +789,11 @@
     <string name="onboarding_permission_notifications">Payagan ang mga notification</string>
     <string name="onboarding_permission_battery">I-off ang battery optimization</string>
     <string name="onboarding_finish_title">Handa na</string>
-    <string name="onboarding_finish_description">Sumali sa komunidad ng DropSauce at bisitahin ang website namin para manatiling updated.</string>
+    <string name="onboarding_finish_description">Sumali sa komunidad ng Yomira at bisitahin ang website namin para manatiling updated.</string>
     <string name="onboarding_sync_title">Pag-sync at Pag-restore</string>
     <string name="onboarding_sync_description">Mag-sign in gamit ang Google para i-sync ang library mo sa mga device, o mag-restore ng backup para ituloy kung saan ka natigil.</string>
-    <string name="onboarding_restore_description">Mag-restore ng backup para ituloy kung saan ka natigil.</string>
-    <string name="onboarding_restore_dropsauce">I-restore ang Kotatsu backup</string>
     <string name="onboarding_restore_tachiyomi">I-restore ang mga paborito sa Tachi</string>
     <string name="onboarding_visit_website">Bisitahin ang website</string>
-    <string name="onboarding_discord">Sumali sa Discord</string>
     <string name="onboarding_default_destination">Gamit ang default na storage ng app</string>
     <string name="onboarding_full_black_oled">Purong itim para sa OLED</string>
     <string name="backup_date_">Petsa ng backup: %s</string>
@@ -947,7 +932,7 @@
     <string name="show_pages_thumbs">Ipakita ang mga thumbnail ng pahina</string>
     <string name="show_pages_thumbs_summary">I-on ang tab na \"Mga pahina\" sa screen ng detalye</string>
     <string name="error_no_data_received">Walang natanggap na data mula sa server</string>
-    <string name="unsupported_backup_message">Pumili ng valid na DropSauce o Mihon backup file</string>
+    <string name="unsupported_backup_message">Pumili ng valid na Yomira o Mihon backup file</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
     <!-- Short minutes format pattern -->
@@ -1169,11 +1154,11 @@
     <string name="shizuku_summary">Magbigay ng access gamit ang Shizuku para sa tahimik na pag-install nang walang prompt</string>
     <string name="shizuku_not_installed">Hindi naka-install ang Shizuku. I-install ito, buksan, tapos subukan ulit.</string>
     <string name="shizuku_not_running">Hindi tumatakbo ang Shizuku. Buksan muna ang Shizuku app.</string>
-    <string name="shizuku_permission_denied">Tinanggihan ang pahintulot ng Shizuku. Payagan ang DropSauce sa Shizuku at subukan ulit.</string>
+    <string name="shizuku_permission_denied">Tinanggihan ang pahintulot ng Shizuku. Payagan ang Yomira sa Shizuku at subukan ulit.</string>
     <string name="shizuku_install_failed">Nabigo ang tahimik na pag-install. %1$s</string>
     <string name="shizuku_invalid_package">Hindi valid o mali ang package name ng na-download na extension APK.</string>
     <string name="ext_auto_update_title">I-auto-update ang mga extension</string>
-    <string name="ext_auto_update_summary">Kusang i-install nang tahimik ang mga update ng extension pagkahanap nito, na may regular na pagtingin sa background. Hindi dumadaan sa mga pagsusuri ng F-Droid ang mga update na ito.</string>
+    <string name="ext_auto_update_summary">Kusang i-install nang tahimik ang mga update ng extension pagkahanap nito, na may regular na pagtingin sa background.</string>
     <string name="ext_update_notifications_title">Mag-abiso sa mga update ng extension</string>
     <string name="ext_update_notifications_summary">Magpakita ng notification kapag may update ang mga naka-install na extension.</string>
     <string name="extension_updates_available">May mga update sa extension</string>
@@ -1299,7 +1284,7 @@
     <string name="discord_app_outdated">Masyadong luma ang Discord app mo para dito. I-tap para i-update ito</string>
     <string name="discord_app_unavailable">Hindi maabot ang Discord app. Buksan ito at tiyaking naka-sign in ka</string>
     <string name="discord_rpc_summary">Ipakita sa Discord ang binabasa mo</string>
-    <string name="discord_rpc_description">Kunin ang DropSauce sa GitHub</string>
+    <string name="discord_rpc_description">Kunin ang Yomira sa GitHub</string>
     <string name="reading_s">Binabasa: %s</string>
     <string name="rpc_skip_nsfw_summary">Huwag gamitin ang RPC para sa pang-matandang nilalaman</string>
     <string name="unavailable">Hindi available</string>
@@ -1396,10 +1381,6 @@
     <string name="bulk_track_reset">Ulitin sa simula</string>
     <string name="bulk_track_reset_title">Kanselahin ang pag-setup?</string>
     <string name="bulk_track_reset_message">Hihinto nito ang kasalukuyang proseso at uulitin mula sa simula. Mananatiling naka-link ang mga na-link na.</string>
-    <string name="sync_fdroid_summary">Available sa GitHub release</string>
-    <string name="sync_fdroid_title">Hindi available ang pag-sync sa Google sa F-Droid build</string>
-    <string name="sync_fdroid_message">Nakadepende sa Google Play Services ang pag-sign in sa Google Drive, na hindi pinapayagan ng patakaran ng F-Droid. I-download ang GitHub release kung gusto mo ng cloud sync.</string>
-    <string name="sync_fdroid_action">Kunin ang GitHub release</string>
     <string name="bulk_track_info">Pumili ng tracker at mga kategoryang ili-link, tapos mag-scan. Maghahanap lang ito sa tracker, kaya wala pang magbabago sa listahan mo. Kusang mache-check ang mga pamagat na eksaktong magkapareho ang pangalan; mapupunta naman sa Kailangan ka ang iba, kung saan puwede mong i-tap ang pamagat para piliin ang tamang entry. Kapag ayos na sa iyo, i-link ang mga naka-check na pamagat. Parehong tuloy-tuloy sa background ang dalawang hakbang ayon sa bilis na pinapayagan ng tracker. Puwede kang mag-link ng isa pang tracker pagkatapos</string>
     <string name="bulk_track_no_trackers">Mag-sign in muna sa isang tracker sa mga setting ng pag-track</string>
     <string name="bulk_track_all_linked">Naka-link na lahat</string>

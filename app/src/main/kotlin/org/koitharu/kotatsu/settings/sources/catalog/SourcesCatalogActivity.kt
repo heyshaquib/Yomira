@@ -482,7 +482,7 @@ class SourcesCatalogActivity : CatalogActivity() {
 		activeInstallerFileName = pendingDownload?.fileName
 		activeInstallerDownloadId = downloadId
 		isInstallerActive = true
-		// Makes DropSauce the app that installed the extension, so Android lets later updates go in silently.
+		// Makes Yomira the app that installed the extension, so Android lets later updates go in silently.
 		val apkFile = getDownloadedApkFile(pendingDownload?.fileName)
 		if (pendingDownload != null && apkFile != null && sessionInstaller.isSupported) {
 			lifecycleScope.launch {

@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">Zapisz ulubione i postęp czytania jako plik kopii zapasowej Mihon</string>
     <string name="export_to_mihon_done">Wyeksportowano %1$d tytułów</string>
     <string name="export_to_mihon_done_partial">Wyeksportowano %1$d tytułów, pominięto %2$d bez rozszerzenia Mihon</string>
-    <string name="migrate_from_kotatsu">Migruj bibliotekę Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Przenieś przywróconą kopię zapasową Kotatsu na zainstalowane rozszerzenia</string>
-    <string name="migrate_from_kotatsu_confirm">Spowoduje to przeniesienie przywróconej biblioteki Kotatsu na pasujące zainstalowane rozszerzenia wraz z ulubionymi, historią, zakładkami i śledzeniem. Zajmie to tylko chwilę — rozdziały zostaną pobrane przy pierwszym otwarciu tytułu. Najpierw zainstaluj odpowiednie rozszerzenia. Kontynuować?</string>
-    <string name="kotatsu_migration_running">Migracja biblioteki Kotatsu…</string>
-    <string name="kotatsu_migration_progress">Migrowanie… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">Migracja zakończona</string>
-    <string name="kotatsu_migration_result">Przekonwertowano %1$d z %2$d mang</string>
-    <string name="kotatsu_migration_missing_extensions">Zainstaluj te rozszerzenia, aby móc je czytać: %1$s</string>
     <string name="recommended_to_install">Zalecane dla biblioteki</string>
     <string name="recommended_extension_subtitle">Wymagane przez mangi w Twojej bibliotece</string>
-    <string name="kotatsu_migration_started">Migrowanie biblioteki…</string>
-    <string name="kotatsu_migration_done_all">Przeniesiono %1$d mang na zainstalowane rozszerzenia.</string>
-    <string name="kotatsu_migration_done_pending">Przekonwertowano %1$d z %2$d mang. Zainstaluj te rozszerzenia, aby móc je czytać — znajdziesz je w sekcji „Zalecane dla biblioteki” w repozytorium rozszerzeń:\n\n%3$s</string>
     <string name="extensions_to_install_title">Zainstaluj rozszerzenia</string>
     <string name="extensions_to_install_message">Twoja kopia zapasowa korzysta z tych źródeł. Zainstaluj ich rozszerzenia — znajdziesz je w sekcji „Zalecane dla biblioteki” w repozytorium rozszerzeń:\n\n%1$s</string>
     <string name="preparing_">Przygotowywanie…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Dane synchronizacji usunięte z Dysku Google</string>
     <string name="sync_section_sync">Synchronizacja</string>
     <string name="sync_section_sync_info">Wybrane powyżej dane są zapisywane na Dysku Google i utrzymywane w spójności na wszystkich urządzeniach. Zaloguj się na nowym urządzeniu, aby wszystko przywrócić. Synchronizacja uruchamia się automatycznie przy otwarciu lub zamknięciu aplikacji.</string>
-    <string name="sync_legacy_device">Urządzenie ze starszą wersją DropSauce nadal się synchronizuje. Zaktualizuj je, aby otrzymywało też wprowadzone tutaj zmiany.</string>
+    <string name="sync_legacy_device">Urządzenie ze starszą wersją Yomira nadal się synchronizuje. Zaktualizuj je, aby otrzymywało też wprowadzone tutaj zmiany.</string>
     <string name="sync_content_favourites">Ulubione i kategorie</string>
     <string name="sync_content_history">Historia i postęp czytania</string>
     <string name="sync_content_bookmarks">Zakładki</string>
@@ -530,7 +519,6 @@
     <string name="tts_sleep_timer_eoc">Koniec rozdziału</string>
     <string name="app_icon_default">Adaptacyjna</string>
     <string name="app_icon_mono">Mono</string>
-    <string name="app_icon_static">Statyczna</string>
     <string name="app_icon_themed">Motywowa</string>
     <string name="color_theme">Schemat kolorów</string>
     <string name="extensions_per_row">Minimalna liczba rozszerzeń w rzędzie</string>
@@ -803,14 +791,11 @@
     <string name="onboarding_permission_notifications">Zezwól na powiadomienia</string>
     <string name="onboarding_permission_battery">Wyłącz optymalizację baterii</string>
     <string name="onboarding_finish_title">Wszystko gotowe</string>
-    <string name="onboarding_finish_description">Dołącz do społeczności DropSauce i odwiedź naszą stronę, aby być na bieżąco.</string>
+    <string name="onboarding_finish_description">Dołącz do społeczności Yomira i odwiedź naszą stronę, aby być na bieżąco.</string>
     <string name="onboarding_sync_title">Synchronizacja i kopia</string>
     <string name="onboarding_sync_description">Zaloguj się przez Google, aby synchronizować bibliotekę między urządzeniami, lub przywróć kopię zapasową, by wrócić do lektury.</string>
-    <string name="onboarding_restore_description">Przywróć kopię zapasową, aby wrócić do miejsca, w którym przerwano.</string>
-    <string name="onboarding_restore_dropsauce">Przywróć kopię Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">Przywróć ulubione z Tachi</string>
     <string name="onboarding_visit_website">Odwiedź stronę</string>
-    <string name="onboarding_discord">Dołącz na Discorda</string>
     <string name="onboarding_default_destination">Używany domyślny folder aplikacji</string>
     <string name="onboarding_full_black_oled">Głęboka czerń OLED</string>
     <string name="backup_date_">Data kopii: %s</string>
@@ -953,7 +938,7 @@
     <string name="show_pages_thumbs">Miniatury stron</string>
     <string name="show_pages_thumbs_summary">Pokaż kartę „Strony” na ekranie szczegółów</string>
     <string name="error_no_data_received">Nie otrzymano żadnych danych z serwera</string>
-    <string name="unsupported_backup_message">Wybierz prawidłowy plik kopii zapasowej DropSauce lub Mihon</string>
+    <string name="unsupported_backup_message">Wybierz prawidłowy plik kopii zapasowej Yomira lub Mihon</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
     <!-- Short minutes format pattern -->
@@ -1183,11 +1168,11 @@
     <string name="shizuku_summary">Użyj uprawnień Shizuku do cichej instalacji bez monitów</string>
     <string name="shizuku_not_installed">Shizuku nie jest zainstalowane. Zainstaluj je, uruchom i spróbuj ponownie.</string>
     <string name="shizuku_not_running">Shizuku nie działa. Najpierw uruchom aplikację Shizuku.</string>
-    <string name="shizuku_permission_denied">Odmówiono dostępu Shizuku. Zezwól aplikacji DropSauce w Shizuku i spróbuj ponownie.</string>
+    <string name="shizuku_permission_denied">Odmówiono dostępu Shizuku. Zezwól aplikacji Yomira w Shizuku i spróbuj ponownie.</string>
     <string name="shizuku_install_failed">Cicha instalacja nie powiodła się. %1$s</string>
     <string name="shizuku_invalid_package">Pobrany plik APK rozszerzenia jest uszkodzony lub ma nieprawidłową nazwę pakietu.</string>
     <string name="ext_auto_update_title">Automatyczne aktualizacje rozszerzeń</string>
-    <string name="ext_auto_update_summary">Instaluj aktualizacje rozszerzeń po cichu od razu po wykryciu (regularne sprawdzanie w tle). Te aktualizacje omijają kontrole F-Droid.</string>
+    <string name="ext_auto_update_summary">Instaluj aktualizacje rozszerzeń po cichu od razu po wykryciu (regularne sprawdzanie w tle).</string>
     <string name="ext_update_notifications_title">Powiadomienia o aktualizacjach rozszerzeń</string>
     <string name="ext_update_notifications_summary">Pokazuj powiadomienie, gdy dla zainstalowanych rozszerzeń pojawią się aktualizacje.</string>
     <string name="extension_updates_available">Dostępne aktualizacje rozszerzeń</string>
@@ -1315,7 +1300,7 @@
     <string name="discord_app_outdated">Twoja aplikacja Discord jest na to za stara. Dotknij, aby ją zaktualizować</string>
     <string name="discord_app_unavailable">Nie można połączyć się z aplikacją Discord. Otwórz ją i sprawdź, czy jesteś zalogowany</string>
     <string name="discord_rpc_summary">Pokazuj status czytania na Discordzie</string>
-    <string name="discord_rpc_description">Pobierz DropSauce z GitHuba</string>
+    <string name="discord_rpc_description">Pobierz Yomira z GitHuba</string>
     <string name="reading_s">Czyta: %s</string>
     <string name="rpc_skip_nsfw_summary">Nie pokazuj statusu RPC dla treści dla dorosłych</string>
     <string name="unavailable">Niedostępne</string>
@@ -1412,10 +1397,6 @@
     <string name="bulk_track_reset">Zacznij od nowa</string>
     <string name="bulk_track_reset_title">Anulować konfigurację?</string>
     <string name="bulk_track_reset_message">Przerwie bieżącą operację i zacznie od początku. Tytuły już powiązane pozostaną powiązane.</string>
-    <string name="sync_fdroid_summary">Dostępna w wydaniu z GitHuba</string>
-    <string name="sync_fdroid_title">Synchronizacja Google nie jest dostępna w wersji F-Droid</string>
-    <string name="sync_fdroid_message">Logowanie do Dysku Google wymaga Usług Google Play, na co nie zezwala polityka F-Droid. Pobierz wydanie z GitHuba, jeśli chcesz korzystać z synchronizacji w chmurze.</string>
-    <string name="sync_fdroid_action">Pobierz z GitHuba</string>
     <string name="bulk_track_info">Wybierz tracker oraz kategorie do powiązania, a następnie rozpocznij skanowanie. Skanowanie tylko przeszukuje tracker i nic jeszcze nie zmienia na Twojej liście. Tytuły o identycznej nazwie są zaznaczane automatycznie; pozostałe trafiają do zakładki „Wymaga uwagi”, gdzie możesz wybrać właściwą pozycję. Gdy wszystko będzie gotowe, powiąż zaznaczone tytuły. Oba etapy działają w tle w tempie, na jakie pozwala tracker. Potem możesz powiązać kolejny tracker</string>
     <string name="bulk_track_no_trackers">Najpierw zaloguj się do trackera w ustawieniach śledzenia</string>
     <string name="bulk_track_all_linked">Wszystko jest powiązane</string>

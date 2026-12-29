@@ -26,7 +26,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.TextViewCompat
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
-import org.koitharu.kotatsu.settings.compose.DropSauceFonts
+import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import org.koitharu.kotatsu.core.util.ext.getThemeDimensionPixelOffset
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import com.google.android.material.R as materialR
@@ -371,7 +371,7 @@ class ActionModeDelegate(
 		}
 
 		private fun createTitleTextView(context: Context): TextView = TextView(context).apply {
-			if (DropSauceFonts.useSystemFont) {
+			if (YomiraFonts.useSystemFont) {
 				TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_SystemFont_CollapsedTitle)
 				typeface = Typeface.DEFAULT_BOLD
 			} else {

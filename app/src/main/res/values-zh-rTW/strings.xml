@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">將收藏與閱讀進度儲存為 Mihon 備份檔</string>
     <string name="export_to_mihon_done">已匯出 %1$d 部作品</string>
     <string name="export_to_mihon_done_partial">已匯出 %1$d 部作品，略過 %2$d 部無對應 Mihon 擴充功能的作品</string>
-    <string name="migrate_from_kotatsu">遷移 Kotatsu 書庫</string>
-    <string name="migrate_from_kotatsu_summary">將還原的 Kotatsu 備份轉移至已安裝的擴充功能</string>
-    <string name="migrate_from_kotatsu_confirm">這會將您還原的 Kotatsu 書庫轉移至對應的已安裝擴充功能，並保留收藏、歷史紀錄、書籤與追蹤紀錄。過程很快，每部作品的章節將在首次開啟時載入。請先安裝對應的擴充功能，是否繼續？</string>
-    <string name="kotatsu_migration_running">正在遷移 Kotatsu 書庫…</string>
-    <string name="kotatsu_migration_progress">遷移中… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">遷移完成</string>
-    <string name="kotatsu_migration_result">已轉換 %1$d / %2$d 部作品</string>
-    <string name="kotatsu_migration_missing_extensions">請安裝以下擴充功能以閱讀：%1$s</string>
     <string name="recommended_to_install">推薦為您的書庫安裝</string>
     <string name="recommended_extension_subtitle">您書庫中的作品需要此擴充功能</string>
-    <string name="kotatsu_migration_started">正在遷移您的書庫…</string>
-    <string name="kotatsu_migration_done_all">已將 %1$d 部作品遷移至已安裝的擴充功能。</string>
-    <string name="kotatsu_migration_done_pending">已轉換 %1$d / %2$d 部作品。請安裝以下擴充功能即可閱讀（已列於擴充功能倉庫的「推薦為您的書庫安裝」）：\n\n%3$s</string>
     <string name="extensions_to_install_title">安裝擴充功能</string>
     <string name="extensions_to_install_message">您的備份包含以下圖源。請安裝對應的擴充功能（已列於擴充功能倉庫的「推薦為您的書庫安裝」）：\n\n%1$s</string>
     <string name="preparing_">準備中…</string>
@@ -339,12 +328,12 @@
     <string name="sync_what">同步項目</string>
     <string name="sync_delete_data">刪除所有同步資料</string>
     <string name="sync_delete_data_summary">從您的 Google Drive 中移除所有同步資料</string>
-    <string name="github_star_note">喜歡這款應用程式嗎？歡迎到 GitHub 點顆星，讓更多讀者發現 DropSauce。</string>
+    <string name="github_star_note">喜歡這款應用程式嗎？歡迎到 GitHub 點顆星，讓更多讀者發現 Yomira。</string>
     <string name="sync_delete_confirm_message">這將會刪除儲存在您 Google Drive 上的同步資料。裝置上的本機資料仍會保留，並在下次同步時重新上傳。確定繼續嗎？</string>
     <string name="sync_data_deleted">已從 Google Drive 刪除同步資料</string>
     <string name="sync_section_sync">同步</string>
     <string name="sync_section_sync_info">上方勾選的項目會儲存在您的 Google Drive 中，並在所有裝置間保持同步。在新裝置登入即可還原所有資料。每次開啟或離開應用程式時皆會自動執行同步。</string>
-    <string name="sync_legacy_device">仍有使用舊版 DropSauce 的裝置正在同步。請更新該裝置，才能接收這裡所做的變更。</string>
+    <string name="sync_legacy_device">仍有使用舊版 Yomira 的裝置正在同步。請更新該裝置，才能接收這裡所做的變更。</string>
     <string name="sync_content_favourites">收藏與分類</string>
     <string name="sync_content_history">歷史紀錄與閱讀進度</string>
     <string name="sync_content_bookmarks">書籤</string>
@@ -527,7 +516,6 @@
     <string name="tts_sleep_timer_eoc">本章結束後停止</string>
     <string name="app_icon_default">自動適應</string>
     <string name="app_icon_mono">單色</string>
-    <string name="app_icon_static">固定</string>
     <string name="app_icon_themed">主題配色</string>
     <string name="color_theme">色彩主題</string>
     <string name="extensions_per_row">每列最少擴充功能數</string>
@@ -800,14 +788,11 @@
     <string name="onboarding_permission_notifications">允許通知</string>
     <string name="onboarding_permission_battery">停用電池最佳化</string>
     <string name="onboarding_finish_title">設定完成</string>
-    <string name="onboarding_finish_description">歡迎加入 DropSauce 社群並造訪我們的網站，隨時掌握最新消息。</string>
+    <string name="onboarding_finish_description">歡迎加入 Yomira 社群並造訪我們的網站，隨時掌握最新消息。</string>
     <string name="onboarding_sync_title">同步與還原</string>
     <string name="onboarding_sync_description">登入 Google 帳號以跨裝置同步書庫，或還原備份檔接續先前的進度。</string>
-    <string name="onboarding_restore_description">還原備份檔以接續先前的進度。</string>
-    <string name="onboarding_restore_dropsauce">還原 Kotatsu 備份</string>
     <string name="onboarding_restore_tachiyomi">還原 Tachi 收藏</string>
     <string name="onboarding_visit_website">造訪網站</string>
-    <string name="onboarding_discord">加入 Discord</string>
     <string name="onboarding_default_destination">使用應用程式預設儲存空間</string>
     <string name="onboarding_full_black_oled">OLED 純黑模式</string>
     <string name="backup_date_">備份日期：%s</string>
@@ -944,7 +929,7 @@
     <string name="show_pages_thumbs">顯示頁面縮圖</string>
     <string name="show_pages_thumbs_summary">在詳細畫面中顯示「頁面」分頁</string>
     <string name="error_no_data_received">未從伺服器收到任何資料</string>
-    <string name="unsupported_backup_message">請選取有效的 DropSauce 或 Mihon 備份檔案</string>
+    <string name="unsupported_backup_message">請選取有效的 Yomira 或 Mihon 備份檔案</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d 時</string>
     <!-- Short minutes format pattern -->
@@ -1162,11 +1147,11 @@
     <string name="shizuku_summary">透過 Shizuku 授予進階權限，實現免確認靜默安裝</string>
     <string name="shizuku_not_installed">尚未安裝 Shizuku。請先安裝並啟動 Shizuku，再試一次。</string>
     <string name="shizuku_not_running">Shizuku 尚未執行。請先開啟 Shizuku 應用程式。</string>
-    <string name="shizuku_permission_denied">Shizuku 權限遭拒。請在 Shizuku 中允許 DropSauce 後再試一次。</string>
+    <string name="shizuku_permission_denied">Shizuku 權限遭拒。請在 Shizuku 中允許 Yomira 後再試一次。</string>
     <string name="shizuku_install_failed">靜默安裝失敗：%1$s</string>
     <string name="shizuku_invalid_package">下載的擴充功能 APK 無效或套件名稱異常。</string>
     <string name="ext_auto_update_title">自動更新擴充功能</string>
-    <string name="ext_auto_update_summary">定期於背景檢查，偵測到更新時立即靜默安裝。這些更新不會經過 F-Droid 的檢查。</string>
+    <string name="ext_auto_update_summary">定期於背景檢查，偵測到更新時立即靜默安裝。</string>
     <string name="ext_update_notifications_title">擴充功能更新通知</string>
     <string name="ext_update_notifications_summary">當已安裝的擴充功能有更新時顯示通知。</string>
     <string name="extension_updates_available">有可用的擴充功能更新</string>
@@ -1291,7 +1276,7 @@
     <string name="discord_app_outdated">您的 Discord 應用程式版本過舊，不支援此功能。輕觸即可更新</string>
     <string name="discord_app_unavailable">無法連線至 Discord 應用程式。請開啟該應用程式並確認已登入</string>
     <string name="discord_rpc_summary">在 Discord 上顯示您的閱讀狀態</string>
-    <string name="discord_rpc_description">在 GitHub 取得 DropSauce</string>
+    <string name="discord_rpc_description">在 GitHub 取得 Yomira</string>
     <string name="reading_s">正在閱讀 %s</string>
     <string name="rpc_skip_nsfw_summary">18+ 作品不顯示於 Discord 狀態</string>
     <string name="unavailable">無法使用</string>
@@ -1388,10 +1373,6 @@
     <string name="bulk_track_reset">重新開始</string>
     <string name="bulk_track_reset_title">取消設定？</string>
     <string name="bulk_track_reset_message">這會停止目前的流程並從頭開始，已經連結成功的作品仍會保留連結。</string>
-    <string name="sync_fdroid_summary">於 GitHub 發行版中提供</string>
-    <string name="sync_fdroid_title">F-Droid 版本不支援 Google 同步</string>
-    <string name="sync_fdroid_message">Google Drive 登入需要依賴 Google Play 服務，這不符合 F-Droid 的政策規範。如需雲端同步功能，請改為下載 GitHub 發行版。</string>
-    <string name="sync_fdroid_action">取得 GitHub 發行版</string>
     <string name="bulk_track_info">選擇追蹤服務與要連結的分類後開始掃描。掃描僅會搜尋追蹤服務，不會更動您的清單。名稱完全相符的作品會自動勾選；其餘作品會留在「待處理」，您可輕觸該作品手動挑選正確條目。確認無誤後即可連結所有已勾選的作品。兩個步驟皆會依追蹤服務允許的速度在背景執行，完成後還可繼續連結其他追蹤服務</string>
     <string name="bulk_track_no_trackers">請先在追蹤設定中登入任一追蹤服務</string>
     <string name="bulk_track_all_linked">所有作品皆已連結</string>

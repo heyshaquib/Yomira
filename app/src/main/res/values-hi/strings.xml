@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">अपने पसंदीदा और पढ़ने की प्रगति को Mihon बैकअप फ़ाइल के रूप में सहेजें</string>
     <string name="export_to_mihon_done">%1$d शीर्षक एक्सपोर्ट किए गए</string>
     <string name="export_to_mihon_done_partial">%1$d शीर्षक एक्सपोर्ट किए गए, बिना Mihon एक्सटेंशन वाले %2$d छोड़े गए</string>
-    <string name="migrate_from_kotatsu">Kotatsu लाइब्रेरी माइग्रेट करें</string>
-    <string name="migrate_from_kotatsu_summary">रीस्टोर किए गए Kotatsu बैकअप को अपने इंस्टॉल किए गए एक्सटेंशन पर ले जाएं</string>
-    <string name="migrate_from_kotatsu_confirm">यह आपकी रीस्टोर की गई Kotatsu लाइब्रेरी को मिलते-जुलते इंस्टॉल किए गए एक्सटेंशन पर ले जाता है, जिसमें पसंदीदा, इतिहास, बुकमार्क और ट्रैकिंग भी शामिल हैं। इसमें बस कुछ पल लगते हैं — हर मंगा के अध्याय पहली बार खोलने पर लोड होते हैं। पहले सही एक्सटेंशन इंस्टॉल करें। जारी रखें?</string>
-    <string name="kotatsu_migration_running">Kotatsu लाइब्रेरी माइग्रेट हो रही है…</string>
-    <string name="kotatsu_migration_progress">माइग्रेट हो रहा है… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">माइग्रेशन पूरा हुआ</string>
-    <string name="kotatsu_migration_result">%2$d में से %1$d मंगा बदले गए</string>
-    <string name="kotatsu_migration_missing_extensions">इन्हें पढ़ने के लिए ये एक्सटेंशन इंस्टॉल करें: %1$s</string>
     <string name="recommended_to_install">आपकी लाइब्रेरी के लिए अनुशंसित</string>
     <string name="recommended_extension_subtitle">आपकी लाइब्रेरी के मंगा के लिए आवश्यक</string>
-    <string name="kotatsu_migration_started">आपकी लाइब्रेरी माइग्रेट हो रही है…</string>
-    <string name="kotatsu_migration_done_all">%1$d मंगा आपके इंस्टॉल किए गए एक्सटेंशन पर माइग्रेट किए गए।</string>
-    <string name="kotatsu_migration_done_pending">%2$d में से %1$d मंगा बदले गए। इन्हें पढ़ने के लिए ये एक्सटेंशन इंस्टॉल करें — ये एक्सटेंशन स्टोर में \"आपकी लाइब्रेरी के लिए अनुशंसित\" के अंतर्गत सूचीबद्ध हैं:\n\n%3$s</string>
     <string name="extensions_to_install_title">एक्सटेंशन इंस्टॉल करें</string>
     <string name="extensions_to_install_message">आपका बैकअप इन स्रोतों का उपयोग करता है। इनके एक्सटेंशन इंस्टॉल करें — ये एक्सटेंशन स्टोर में \"आपकी लाइब्रेरी के लिए अनुशंसित\" के अंतर्गत सूचीबद्ध हैं:\n\n%1$s</string>
     <string name="preparing_">तैयारी हो रही है…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Google Drive से सिंक डेटा डिलीट कर दिया गया</string>
     <string name="sync_section_sync">सिंक</string>
     <string name="sync_section_sync_info">आप ऊपर जो चुनते हैं वह आपके Google Drive में सहेजा जाता है और आपके सभी डिवाइस पर एक जैसा रहता है। नया डिवाइस सेटअप करने के लिए बस साइन इन करें। ऐप खोलने या छोड़ने पर सिंक अपने-आप चलता है।</string>
-    <string name="sync_legacy_device">DropSauce के पुराने वर्ज़न वाला एक डिवाइस अभी भी सिंक हो रहा है। उसे अपडेट करें ताकि यहां किए गए बदलाव वहां भी पहुंचें।</string>
+    <string name="sync_legacy_device">Yomira के पुराने वर्ज़न वाला एक डिवाइस अभी भी सिंक हो रहा है। उसे अपडेट करें ताकि यहां किए गए बदलाव वहां भी पहुंचें।</string>
     <string name="sync_content_favourites">पसंदीदा और श्रेणियां</string>
     <string name="sync_content_history">इतिहास और पढ़ने की प्रगति</string>
     <string name="sync_content_bookmarks">बुकमार्क</string>
@@ -528,7 +517,6 @@
     <string name="tts_sleep_timer_eoc">अध्याय का अंत</string>
     <string name="app_icon_default">अडैप्टिव</string>
     <string name="app_icon_mono">मोनो</string>
-    <string name="app_icon_static">स्टैटिक</string>
     <string name="app_icon_themed">थीम्ड</string>
     <string name="color_theme">रंग योजना</string>
     <string name="extensions_per_row">प्रति पंक्ति एक्सटेंशन की न्यूनतम संख्या</string>
@@ -801,14 +789,11 @@
     <string name="onboarding_permission_notifications">सूचनाओं की अनुमति दें</string>
     <string name="onboarding_permission_battery">बैटरी ऑप्टिमाइज़ेशन बंद करें</string>
     <string name="onboarding_finish_title">सब तैयार है</string>
-    <string name="onboarding_finish_description">DropSauce समुदाय से जुड़ें और ताज़ा अपडेट के लिए हमारी वेबसाइट देखें।</string>
+    <string name="onboarding_finish_description">Yomira समुदाय से जुड़ें और ताज़ा अपडेट के लिए हमारी वेबसाइट देखें।</string>
     <string name="onboarding_sync_title">सिंक और रीस्टोर</string>
     <string name="onboarding_sync_description">सभी डिवाइस पर लाइब्रेरी सिंक करने के लिए Google से साइन इन करें, या जहां छोड़ा था वहीं से जारी रखने के लिए बैकअप रीस्टोर करें।</string>
-    <string name="onboarding_restore_description">जहां छोड़ा था वहीं से जारी रखने के लिए बैकअप रीस्टोर करें।</string>
-    <string name="onboarding_restore_dropsauce">Kotatsu बैकअप रीस्टोर करें</string>
     <string name="onboarding_restore_tachiyomi">Tachi पसंदीदा रीस्टोर करें</string>
     <string name="onboarding_visit_website">वेबसाइट देखें</string>
-    <string name="onboarding_discord">Discord से जुड़ें</string>
     <string name="onboarding_default_destination">डिफ़ॉल्ट ऐप स्टोरेज का उपयोग हो रहा है</string>
     <string name="onboarding_full_black_oled">OLED के लिए पूरा काला</string>
     <string name="backup_date_">बैकअप तारीख: %s</string>
@@ -947,7 +932,7 @@
     <string name="show_pages_thumbs">पेज थंबनेल दिखाएं</string>
     <string name="show_pages_thumbs_summary">विवरण स्क्रीन पर \"पेज\" टैब चालू करें</string>
     <string name="error_no_data_received">सर्वर से कोई डेटा नहीं मिला</string>
-    <string name="unsupported_backup_message">कृपया एक मान्य DropSauce या Mihon बैकअप फ़ाइल चुनें</string>
+    <string name="unsupported_backup_message">कृपया एक मान्य Yomira या Mihon बैकअप फ़ाइल चुनें</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d घं</string>
     <!-- Short minutes format pattern -->
@@ -1169,11 +1154,11 @@
     <string name="shizuku_summary">बिना किसी प्रॉम्प्ट के साइलेंट इंस्टॉल के लिए Shizuku के ज़रिए विशेष अनुमति दें</string>
     <string name="shizuku_not_installed">Shizuku इंस्टॉल नहीं है। इसे इंस्टॉल करें, शुरू करें, फिर कोशिश करें।</string>
     <string name="shizuku_not_running">Shizuku चल नहीं रहा है। पहले Shizuku ऐप चालू करें।</string>
-    <string name="shizuku_permission_denied">Shizuku अनुमति अस्वीकृत की गई। Shizuku में DropSauce को अनुमति दें और फिर कोशिश करें।</string>
+    <string name="shizuku_permission_denied">Shizuku अनुमति अस्वीकृत की गई। Shizuku में Yomira को अनुमति दें और फिर कोशिश करें।</string>
     <string name="shizuku_install_failed">साइलेंट इंस्टॉल विफल रहा। %1$s</string>
     <string name="shizuku_invalid_package">डाउनलोड किया गया एक्सटेंशन APK अमान्य है या इसका पैकेज नाम अप्रत्याशित है।</string>
     <string name="ext_auto_update_title">एक्सटेंशन ऑटो-अपडेट करें</string>
-    <string name="ext_auto_update_summary">नियमित बैकग्राउंड जांच के साथ, अपडेट मिलते ही एक्सटेंशन को चुपचाप इंस्टॉल करें। ये अपडेट F-Droid की जांच से नहीं गुज़रते।</string>
+    <string name="ext_auto_update_summary">नियमित बैकग्राउंड जांच के साथ, अपडेट मिलते ही एक्सटेंशन को चुपचाप इंस्टॉल करें।</string>
     <string name="ext_update_notifications_title">एक्सटेंशन अपडेट की सूचना दें</string>
     <string name="ext_update_notifications_summary">इंस्टॉल किए गए एक्सटेंशन के लिए अपडेट उपलब्ध होने पर सूचना दिखाएं।</string>
     <string name="extension_updates_available">एक्सटेंशन अपडेट उपलब्ध हैं</string>
@@ -1299,7 +1284,7 @@
     <string name="discord_app_outdated">इसके लिए आपका Discord ऐप बहुत पुराना है। अपडेट करने के लिए टैप करें</string>
     <string name="discord_app_unavailable">Discord ऐप से संपर्क नहीं हो सका। उसे खोलें और देखें कि आप साइन इन हैं</string>
     <string name="discord_rpc_summary">Discord पर अपनी पढ़ने की स्थिति दिखाएं</string>
-    <string name="discord_rpc_description">GitHub से DropSauce पाएं</string>
+    <string name="discord_rpc_description">GitHub से Yomira पाएं</string>
     <string name="reading_s">%s पढ़ रहे हैं</string>
     <string name="rpc_skip_nsfw_summary">वयस्क सामग्री के लिए RPC का उपयोग न करें</string>
     <string name="unavailable">उपलब्ध नहीं</string>
@@ -1396,10 +1381,6 @@
     <string name="bulk_track_reset">शुरू से करें</string>
     <string name="bulk_track_reset_title">सेटअप रद्द करें?</string>
     <string name="bulk_track_reset_message">यह मौजूदा प्रक्रिया को रोककर बिल्कुल शुरुआत से फिर शुरू करता है। जो शीर्षक पहले ही लिंक हो चुके हैं, वे लिंक ही रहेंगे।</string>
-    <string name="sync_fdroid_summary">GitHub रिलीज़ में उपलब्ध है</string>
-    <string name="sync_fdroid_title">F-Droid बिल्ड में Google सिंक उपलब्ध नहीं है</string>
-    <string name="sync_fdroid_message">Google Drive साइन-इन Google Play Services पर निर्भर करता है, जिसकी अनुमति F-Droid की नीति नहीं देती। यदि आपको क्लाउड सिंक चाहिए तो इसकी जगह GitHub रिलीज़ डाउनलोड करें।</string>
-    <string name="sync_fdroid_action">GitHub रिलीज़ पाएं</string>
     <string name="bulk_track_info">एक ट्रैकर और लिंक करने के लिए श्रेणियां चुनें, फिर स्कैन करें। स्कैन केवल ट्रैकर पर खोजता है, इसलिए आपकी सूची में अभी कुछ नहीं बदलता। बिल्कुल एक जैसे नाम वाले शीर्षक आपके लिए पहले से चुन लिए जाते हैं; बाकी \"मदद चाहिए\" में रहते हैं, जहां आप सही प्रविष्टि चुनने के लिए किसी शीर्षक पर टैप कर सकते हैं। जब सब सही लगे, तो चुने गए शीर्षकों को लिंक करें। दोनों चरण ट्रैकर की सीमा के अनुसार बैकग्राउंड में चलते रहते हैं। इसके बाद आप दूसरा ट्रैकर भी लिंक कर सकते हैं</string>
     <string name="bulk_track_no_trackers">पहले ट्रैकिंग सेटिंग्स में किसी ट्रैकर में साइन इन करें</string>
     <string name="bulk_track_all_linked">सब कुछ लिंक हो चुका है</string>

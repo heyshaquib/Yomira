@@ -81,7 +81,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
-import org.koitharu.kotatsu.settings.compose.DropSauceFonts
+import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -413,7 +413,7 @@ fun FavouritesCategoryTabStrip(
 						animationSpec = TabWeightSpec,
 						label = "tabWeight",
 					)
-					val useSystemFont = DropSauceFonts.useSystemFont
+					val useSystemFont = YomiraFonts.useSystemFont
 					val animatedFamily = if (!useSystemFont && weightProgress > 0.01f && weightProgress < 0.99f) {
 						TabWeightFontFamilies[
 							(weightProgress * TabWeightFontFamilies.lastIndex).roundToInt()

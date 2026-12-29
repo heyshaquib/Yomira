@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">Simpan kegemaran dan kemajuan bacaan anda sebagai fail sandaran Mihon</string>
     <string name="export_to_mihon_done">%1$d tajuk dieksport</string>
     <string name="export_to_mihon_done_partial">%1$d tajuk dieksport, %2$d dilangkau kerana tiada sambungan Mihon</string>
-    <string name="migrate_from_kotatsu">Hijrah pustaka Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Pindahkan sandaran Kotatsu yang dipulihkan ke sambungan anda yang dipasang</string>
-    <string name="migrate_from_kotatsu_confirm">Ini memindahkan pustaka Kotatsu yang dipulihkan ke sambungan padan yang dipasang, sambil membawa kegemaran, sejarah, penanda buku dan penjejakan. Ini hanya mengambil masa sebentar — bab setiap manga akan dimuatkan semasa kali pertama anda membukanya. Pasang sambungan yang sepadan terlebih dahulu. Teruskan?</string>
-    <string name="kotatsu_migration_running">Menghijrahkan pustaka Kotatsu…</string>
-    <string name="kotatsu_migration_progress">Menghijrahkan… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">Penghijrahan selesai</string>
-    <string name="kotatsu_migration_result">%1$d daripada %2$d manga ditukar</string>
-    <string name="kotatsu_migration_missing_extensions">Pasang sambungan ini untuk membacanya: %1$s</string>
     <string name="recommended_to_install">Disyorkan untuk pustaka anda</string>
     <string name="recommended_extension_subtitle">Diperlukan oleh manga dalam pustaka anda</string>
-    <string name="kotatsu_migration_started">Menghijrahkan pustaka anda…</string>
-    <string name="kotatsu_migration_done_all">%1$d manga berjaya dihijrahkan ke sambungan anda yang dipasang.</string>
-    <string name="kotatsu_migration_done_pending">%1$d daripada %2$d manga ditukar. Pasang sambungan ini untuk membacanya — ia disenaraikan di bawah \"Disyorkan untuk pustaka anda\" dalam kedai sambungan:\n\n%3$s</string>
     <string name="extensions_to_install_title">Pasang sambungan</string>
     <string name="extensions_to_install_message">Sandaran anda menggunakan sumber ini. Pasang sambungannya — ia disenaraikan di bawah \"Disyorkan untuk pustaka anda\" dalam kedai sambungan:\n\n%1$s</string>
     <string name="preparing_">Menyediakan…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Data segerak dipadam daripada Google Drive</string>
     <string name="sync_section_sync">Penyegerakan</string>
     <string name="sync_section_sync_info">Apa yang anda pilih di atas disimpan dalam Google Drive anda dan dikekalkan sama pada semua peranti anda. Log masuk pada peranti baharu untuk mendapatkan semuanya semula. Penyegerakan berjalan secara automatik setiap kali anda membuka atau meninggalkan apl.</string>
-    <string name="sync_legacy_device">Peranti dengan versi DropSauce yang lebih lama masih menyegerak. Kemas kini peranti itu supaya ia turut menerima perubahan di sini.</string>
+    <string name="sync_legacy_device">Peranti dengan versi Yomira yang lebih lama masih menyegerak. Kemas kini peranti itu supaya ia turut menerima perubahan di sini.</string>
     <string name="sync_content_favourites">Kegemaran &amp; kategori</string>
     <string name="sync_content_history">Sejarah &amp; kemajuan bacaan</string>
     <string name="sync_content_bookmarks">Penanda buku</string>
@@ -527,7 +516,6 @@
     <string name="tts_sleep_timer_eoc">Hujung bab</string>
     <string name="app_icon_default">Adaptif</string>
     <string name="app_icon_mono">Mono</string>
-    <string name="app_icon_static">Statik</string>
     <string name="app_icon_themed">Bertema</string>
     <string name="color_theme">Skema warna</string>
     <string name="extensions_per_row">Bilangan minimum sambungan setiap baris</string>
@@ -800,14 +788,11 @@
     <string name="onboarding_permission_notifications">Benarkan pemberitahuan</string>
     <string name="onboarding_permission_battery">Lumpuhkan pengoptimuman bateri</string>
     <string name="onboarding_finish_title">Semua sedia</string>
-    <string name="onboarding_finish_description">Sertai komuniti DropSauce dan lawati laman web kami untuk kekal terkini.</string>
+    <string name="onboarding_finish_description">Sertai komuniti Yomira dan lawati laman web kami untuk kekal terkini.</string>
     <string name="onboarding_sync_title">Segerak &amp; Pulihkan</string>
     <string name="onboarding_sync_description">Log masuk dengan Google untuk menyegerakkan pustaka anda merentas peranti, atau pulihkan sandaran untuk menyambung bacaan anda.</string>
-    <string name="onboarding_restore_description">Pulihkan sandaran untuk menyambung bacaan anda dari tempat terakhir.</string>
-    <string name="onboarding_restore_dropsauce">Pulihkan sandaran Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">Pulihkan kegemaran Tachi</string>
     <string name="onboarding_visit_website">Lawati laman web</string>
-    <string name="onboarding_discord">Sertai Discord</string>
     <string name="onboarding_default_destination">Menggunakan storan lalai apl</string>
     <string name="onboarding_full_black_oled">Hitam pekat untuk OLED</string>
     <string name="backup_date_">Tarikh sandaran: %s</string>
@@ -944,7 +929,7 @@
     <string name="show_pages_thumbs">Papar lakaran kecil halaman</string>
     <string name="show_pages_thumbs_summary">Dayakan tab \"Halaman\" pada skrin butiran</string>
     <string name="error_no_data_received">Tiada data diterima daripada pelayan</string>
-    <string name="unsupported_backup_message">Sila pilih fail sandaran DropSauce atau Mihon yang sah</string>
+    <string name="unsupported_backup_message">Sila pilih fail sandaran Yomira atau Mihon yang sah</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d j</string>
     <!-- Short minutes format pattern -->
@@ -1162,11 +1147,11 @@
     <string name="shizuku_summary">Beri akses istimewa melalui Shizuku untuk pemasangan senyap tanpa gesaan</string>
     <string name="shizuku_not_installed">Shizuku belum dipasang. Pasangkannya, jalankannya, kemudian cuba lagi.</string>
     <string name="shizuku_not_running">Shizuku tidak berjalan. Mulakan apl Shizuku terlebih dahulu.</string>
-    <string name="shizuku_permission_denied">Kebenaran Shizuku ditolak. Benarkan DropSauce dalam Shizuku dan cuba lagi.</string>
+    <string name="shizuku_permission_denied">Kebenaran Shizuku ditolak. Benarkan Yomira dalam Shizuku dan cuba lagi.</string>
     <string name="shizuku_install_failed">Pemasangan senyap gagal. %1$s</string>
     <string name="shizuku_invalid_package">APK sambungan yang dimuat turun tidak sah atau mempunyai nama pakej yang tidak dijangka.</string>
     <string name="ext_auto_update_title">Autokemas kini sambungan</string>
-    <string name="ext_auto_update_summary">Pasang kemas kini sambungan secara senyap sebaik sahaja dikesan, dengan semakan latar belakang berkala. Kemas kini ini tidak melalui semakan F-Droid.</string>
+    <string name="ext_auto_update_summary">Pasang kemas kini sambungan secara senyap sebaik sahaja dikesan, dengan semakan latar belakang berkala.</string>
     <string name="ext_update_notifications_title">Beritahu tentang kemas kini sambungan</string>
     <string name="ext_update_notifications_summary">Papar pemberitahuan apabila sambungan yang dipasang mempunyai kemas kini tersedia.</string>
     <string name="extension_updates_available">Kemas kini sambungan tersedia</string>
@@ -1291,7 +1276,7 @@
     <string name="discord_app_outdated">Aplikasi Discord anda terlalu lama untuk ciri ini. Ketik untuk mengemas kininya</string>
     <string name="discord_app_unavailable">Aplikasi Discord tidak dapat dicapai. Buka dan pastikan anda sudah log masuk</string>
     <string name="discord_rpc_summary">Papar status bacaan anda di Discord</string>
-    <string name="discord_rpc_description">Dapatkan DropSauce di GitHub</string>
+    <string name="discord_rpc_description">Dapatkan Yomira di GitHub</string>
     <string name="reading_s">Membaca %s</string>
     <string name="rpc_skip_nsfw_summary">Jangan gunakan RPC untuk kandungan dewasa</string>
     <string name="unavailable">Tidak tersedia</string>
@@ -1388,10 +1373,6 @@
     <string name="bulk_track_reset">Mula semula</string>
     <string name="bulk_track_reset_title">Batalkan persediaan?</string>
     <string name="bulk_track_reset_message">Ini menghentikan proses semasa dan memulakannya dari awal. Apa-apa yang sudah dipautkan akan kekal terpaut.</string>
-    <string name="sync_fdroid_summary">Tersedia dalam keluaran GitHub</string>
-    <string name="sync_fdroid_title">Penyegerakan Google tidak tersedia dalam binaan F-Droid</string>
-    <string name="sync_fdroid_message">Log masuk Google Drive bergantung pada Google Play Services yang tidak dibenarkan oleh dasar F-Droid. Muat turun keluaran GitHub jika anda mahukan penyegerakan awan.</string>
-    <string name="sync_fdroid_action">Dapatkan keluaran GitHub</string>
     <string name="bulk_track_info">Pilih penjejak dan kategori untuk dipautkan, kemudian imbas. Imbasan hanya mencari dalam penjejak, jadi tiada apa yang berubah pada senarai anda lagi. Tajuk dengan nama yang betul-betul sama ditandakan untuk anda; selebihnya menunggu dalam Perlukan anda, tempat anda boleh mengetik tajuk untuk memilih entri yang tepat. Apabila berpuas hati, pautkan tajuk yang ditanda. Kedua-dua langkah berjalan di latar belakang mengikut kadar yang dibenarkan penjejak. Anda boleh memautkan penjejak lain selepas itu</string>
     <string name="bulk_track_no_trackers">Log masuk ke penjejak dalam tetapan penjejakan terlebih dahulu</string>
     <string name="bulk_track_all_linked">Semuanya sudah dipautkan</string>

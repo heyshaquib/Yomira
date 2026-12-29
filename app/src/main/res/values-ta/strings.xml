@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">உங்கள் பிடித்தவை மற்றும் வாசிப்பு முன்னேற்றத்தை Mihon காப்புப்பிரதி கோப்பாகச் சேமி</string>
     <string name="export_to_mihon_done">%1$d தலைப்புகள் ஏற்றுமதியாயின</string>
     <string name="export_to_mihon_done_partial">%1$d தலைப்புகள் ஏற்றுமதியாயின; Mihon நீட்சி இல்லாததால் %2$d தவிர்க்கப்பட்டன</string>
-    <string name="migrate_from_kotatsu">Kotatsu நூலகத்தை இடமாற்று</string>
-    <string name="migrate_from_kotatsu_summary">மீட்டெடுக்கப்பட்ட Kotatsu காப்புப்பிரதியை நிறுவிய நீட்சிகளுக்கு மாற்றும்</string>
-    <string name="migrate_from_kotatsu_confirm">இது உங்கள் மீட்டெடுக்கப்பட்ட Kotatsu நூலகத்தை, பிடித்தவை, வரலாறு, புக்மார்க்குகள் மற்றும் கண்காணிப்புடன் பொருத்தமான நிறுவிய நீட்சிகளுக்கு மாற்றும். இதற்குச் சிறிது நேரமே ஆகும் — ஒவ்வொரு மங்காவின் அத்தியாயங்களும் முதன்முறை திறக்கும்போது ஏற்றப்படும். முதலில் பொருத்தமான நீட்சிகளை நிறுவவும். தொடரவா?</string>
-    <string name="kotatsu_migration_running">Kotatsu நூலகம் இடமாற்றப்படுகிறது…</string>
-    <string name="kotatsu_migration_progress">இடமாற்றுகிறது… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">இடமாற்றம் முடிந்தது</string>
-    <string name="kotatsu_migration_result">%2$d-ல் %1$d மங்கா மாற்றப்பட்டது</string>
-    <string name="kotatsu_migration_missing_extensions">இவற்றை வாசிக்க இந்த நீட்சிகளை நிறுவவும்: %1$s</string>
     <string name="recommended_to_install">உங்கள் நூலகத்திற்குப் பரிந்துரைக்கப்படுபவை</string>
     <string name="recommended_extension_subtitle">உங்கள் நூலகத்திலுள்ள மங்காக்களுக்குத் தேவை</string>
-    <string name="kotatsu_migration_started">உங்கள் நூலகம் இடமாற்றப்படுகிறது…</string>
-    <string name="kotatsu_migration_done_all">%1$d மங்காக்கள் நிறுவிய நீட்சிகளுக்கு மாற்றப்பட்டன.</string>
-    <string name="kotatsu_migration_done_pending">%2$d-ல் %1$d மங்காக்கள் மாற்றப்பட்டன. வாசிக்க இந்த நீட்சிகளை நிறுவவும் — இவை நீட்சி ஸ்டோரில் \"உங்கள் நூலகத்திற்குப் பரிந்துரைக்கப்படுபவை\" கீழ் உள்ளன:\n\n%3$s</string>
     <string name="extensions_to_install_title">நீட்சிகளை நிறுவு</string>
     <string name="extensions_to_install_message">உங்கள் காப்புப்பிரதி இந்த மூலங்களைப் பயன்படுத்துகிறது. இவற்றின் நீட்சிகளை நிறுவவும் — அவை நீட்சி ஸ்டோரில் \"உங்கள் நூலகத்திற்குப் பரிந்துரைக்கப்படுபவை\" கீழ் உள்ளன:\n\n%1$s</string>
     <string name="preparing_">தயாராகிறது…</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">Google Drive-லிருந்து ஒத்திசைவுத் தரவு நீக்கப்பட்டது</string>
     <string name="sync_section_sync">ஒத்திசைவு</string>
     <string name="sync_section_sync_info">மேலே நீங்கள் தேர்ந்தெடுப்பவை Google Drive-ல் சேமிக்கப்பட்டு எல்லாச் சாதனங்களிலும் ஒரே மாதிரி வைக்கப்படும். புதிய சாதனத்தில் உள்நுழைந்தால் அனைத்தும் திரும்பக் கிடைக்கும். செயலியைத் திறக்கும்போதும் மூடும்போதும் ஒத்திசைவு தானாக நடக்கும்.</string>
-    <string name="sync_legacy_device">பழைய பதிப்பு DropSauce கொண்ட ஒரு சாதனம் இன்னும் ஒத்திசைக்கிறது. இங்கேயுள்ள மாற்றங்களும் அதற்குக் கிடைக்க அதைப் புதுப்பிக்கவும்.</string>
+    <string name="sync_legacy_device">பழைய பதிப்பு Yomira கொண்ட ஒரு சாதனம் இன்னும் ஒத்திசைக்கிறது. இங்கேயுள்ள மாற்றங்களும் அதற்குக் கிடைக்க அதைப் புதுப்பிக்கவும்.</string>
     <string name="sync_content_favourites">பிடித்தவை &amp; பிரிவுகள்</string>
     <string name="sync_content_history">வரலாறு &amp; வாசிப்பு முன்னேற்றம்</string>
     <string name="sync_content_bookmarks">புக்மார்க்குகள்</string>
@@ -528,7 +517,6 @@
     <string name="tts_sleep_timer_eoc">அத்தியாயத்தின் முடிவு</string>
     <string name="app_icon_default">அடாப்டிவ்</string>
     <string name="app_icon_mono">மோனோ</string>
-    <string name="app_icon_static">நிலையானது</string>
     <string name="app_icon_themed">தீம் நிறம்</string>
     <string name="color_theme">வண்ணத் தீம்</string>
     <string name="extensions_per_row">ஒரு வரிசைக்கான குறைந்தபட்ச நீட்சிகளின் எண்ணிக்கை</string>
@@ -801,14 +789,11 @@
     <string name="onboarding_permission_notifications">அறிவிப்புகளை அனுமதி</string>
     <string name="onboarding_permission_battery">மின்கல மேம்படுத்தலை முடக்கு</string>
     <string name="onboarding_finish_title">அனைத்தும் தயார்</string>
-    <string name="onboarding_finish_description">புதுப்பிப்புகளைத் தெரிந்துகொள்ள DropSauce சமூகத்தில் இணையுங்கள் மற்றும் எங்கள் இணையதளத்தைப் பாருங்கள்.</string>
+    <string name="onboarding_finish_description">புதுப்பிப்புகளைத் தெரிந்துகொள்ள Yomira சமூகத்தில் இணையுங்கள் மற்றும் எங்கள் இணையதளத்தைப் பாருங்கள்.</string>
     <string name="onboarding_sync_title">ஒத்திசைவு &amp; மீட்டெடுப்பு</string>
     <string name="onboarding_sync_description">சாதனங்களுக்கு இடையே நூலகத்தை ஒத்திசைக்க Google மூலம் உள்நுழையுங்கள், அல்லது விட்ட இடத்திலிருந்து தொடர காப்புப்பிரதியை மீட்டெடுங்கள்.</string>
-    <string name="onboarding_restore_description">விட்ட இடத்திலிருந்து தொடர காப்புப்பிரதியை மீட்டெடுங்கள்.</string>
-    <string name="onboarding_restore_dropsauce">Kotatsu காப்புப்பிரதியை மீட்டெடு</string>
     <string name="onboarding_restore_tachiyomi">Tachi பிடித்தவற்றை மீட்டெடு</string>
     <string name="onboarding_visit_website">இணையதளத்தைப் பார்</string>
-    <string name="onboarding_discord">Discord-ல் இணை</string>
     <string name="onboarding_default_destination">இயல்புநிலை செயலி சேமிப்பகம் பயன்படுகிறது</string>
     <string name="onboarding_full_black_oled">OLED-க்கான முழு கருப்பு</string>
     <string name="backup_date_">காப்புப்பிரதி தேதி: %s</string>
@@ -947,7 +932,7 @@
     <string name="show_pages_thumbs">பக்கச் சிறுபடங்களைக் காட்டு</string>
     <string name="show_pages_thumbs_summary">விவரத் திரையில் \"பக்கங்கள்\" தாவலை இயக்கு</string>
     <string name="error_no_data_received">சேவையகத்திலிருந்து தரவு எதுவும் பெறப்படவில்லை</string>
-    <string name="unsupported_backup_message">சரியான DropSauce அல்லது Mihon காப்புப்பிரதி கோப்பைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="unsupported_backup_message">சரியான Yomira அல்லது Mihon காப்புப்பிரதி கோப்பைத் தேர்ந்தெடுக்கவும்</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d ம</string>
     <!-- Short minutes format pattern -->
@@ -1169,11 +1154,11 @@
     <string name="shizuku_summary">அனுமதி கேட்காமல் அமைதியாக நிறுவ Shizuku வழியாக உயரதிகார அனுமதி வழங்கு</string>
     <string name="shizuku_not_installed">Shizuku நிறுவப்படவில்லை. அதை நிறுவி, தொடங்கிவிட்டு மீண்டும் முயற்சிக்கவும்.</string>
     <string name="shizuku_not_running">Shizuku இயங்கவில்லை. முதலில் Shizuku செயலியைத் தொடங்கவும்.</string>
-    <string name="shizuku_permission_denied">Shizuku அனுமதி மறுக்கப்பட்டது. Shizuku-ல் DropSauce-ஐ அனுமதித்து மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="shizuku_permission_denied">Shizuku அனுமதி மறுக்கப்பட்டது. Shizuku-ல் Yomira-ஐ அனுமதித்து மீண்டும் முயற்சிக்கவும்.</string>
     <string name="shizuku_install_failed">தானியங்கி நிறுவல் தோல்வி. %1$s</string>
     <string name="shizuku_invalid_package">பதிவிறக்கிய நீட்சி APK செல்லாதது அல்லது எதிர்பாராத தொகுப்புப் பெயரைக் கொண்டுள்ளது.</string>
     <string name="ext_auto_update_title">நீட்சிகளைத் தானாகப் புதுப்பி</string>
-    <string name="ext_auto_update_summary">வழக்கமான பின்னணிச் சோதனையில் நீட்சிப் புதுப்பிப்புகள் கண்டறியப்பட்டவுடன் அமைதியாக நிறுவு. இந்தப் புதுப்பிப்புகள் F-Droid சோதனைகளுக்கு உட்படாது.</string>
+    <string name="ext_auto_update_summary">வழக்கமான பின்னணிச் சோதனையில் நீட்சிப் புதுப்பிப்புகள் கண்டறியப்பட்டவுடன் அமைதியாக நிறுவு.</string>
     <string name="ext_update_notifications_title">நீட்சிப் புதுப்பிப்பு அறிவிப்புகள்</string>
     <string name="ext_update_notifications_summary">நிறுவிய நீட்சிகளுக்குப் புதுப்பிப்புகள் கிடைக்கும்போது அறிவிப்பைக் காட்டு.</string>
     <string name="extension_updates_available">நீட்சிப் புதுப்பிப்புகள் உள்ளன</string>
@@ -1299,7 +1284,7 @@
     <string name="discord_app_outdated">உங்கள் Discord ஆப் இதற்கு மிகவும் பழையது. புதுப்பிக்க தட்டவும்</string>
     <string name="discord_app_unavailable">Discord ஆப்பை அணுக முடியவில்லை. அதைத் திறந்து, உள்நுழைந்துள்ளீர்களா எனப் பாருங்கள்</string>
     <string name="discord_rpc_summary">உங்கள் வாசிப்பு நிலையை Discord-ல் காட்டு</string>
-    <string name="discord_rpc_description">GitHub-இல் DropSauce-ஐப் பெறுக</string>
+    <string name="discord_rpc_description">GitHub-இல் Yomira-ஐப் பெறுக</string>
     <string name="reading_s">%s வாசிக்கிறது</string>
     <string name="rpc_skip_nsfw_summary">வயதுவந்தோர் உள்ளடக்கத்திற்கு RPC-ஐப் பயன்படுத்தாதே</string>
     <string name="unavailable">கிடைக்கவில்லை</string>
@@ -1396,10 +1381,6 @@
     <string name="bulk_track_reset">மீண்டும் தொடங்கு</string>
     <string name="bulk_track_reset_title">அமைப்பை ரத்துசெய்யவா?</string>
     <string name="bulk_track_reset_message">இது தற்போதைய ஓட்டத்தை நிறுத்தித் தொடக்கத்திலிருந்து ஆரம்பிக்கும். ஏற்கனவே இணைத்தவை இணைந்தே இருக்கும்.</string>
-    <string name="sync_fdroid_summary">GitHub வெளியீட்டில் கிடைக்கிறது</string>
-    <string name="sync_fdroid_title">F-Droid பதிப்பில் Google ஒத்திசைவு இல்லை</string>
-    <string name="sync_fdroid_message">Google Drive உள்நுழைவு Google Play சேவைகளைச் சார்ந்துள்ளது; அதை F-Droid கொள்கை அனுமதிப்பதில்லை. கிளவுட் ஒத்திசைவு வேண்டுமானால் GitHub வெளியீட்டைப் பதிவிறக்கவும்.</string>
-    <string name="sync_fdroid_action">GitHub வெளியீட்டைப் பெறு</string>
     <string name="bulk_track_info">ஒரு டிராக்கரையும் இணைக்க வேண்டிய பிரிவுகளையும் தேர்ந்தெடுத்து ஸ்கேன் செய்யுங்கள். ஸ்கேன் டிராக்கரில் தேட மட்டுமே செய்யும்; உங்கள் பட்டியலில் எதுவும் மாறாது. ஒரே பெயருள்ள தலைப்புகள் உங்களுக்காகத் தேர்வுசெய்யப்படும்; மற்றவை \"கவனம் தேவை\" பகுதியில் காத்திருக்கும் — அங்கே ஒரு தலைப்பைத் தட்டிச் சரியானதைத் தேர்ந்தெடுக்கலாம். அனைத்தும் சரியானதும் தேர்வுசெய்தவற்றை இணையுங்கள். இரண்டு படிகளும் டிராக்கர் அனுமதிக்கும் வேகத்தில் பின்னணியில் தொடரும். பின்னர் மற்றொரு டிராக்கரையும் இணைக்கலாம்</string>
     <string name="bulk_track_no_trackers">முதலில் கண்காணிப்பு அமைப்புகளில் ஒரு டிராக்கரில் உள்நுழையவும்</string>
     <string name="bulk_track_all_linked">அனைத்தும் இணைக்கப்பட்டுவிட்டன</string>

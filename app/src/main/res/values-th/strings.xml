@@ -216,19 +216,8 @@
     <string name="export_to_mihon_summary">บันทึกรายการโปรดและความคืบหน้าการอ่านเป็นไฟล์สำรองของ Mihon</string>
     <string name="export_to_mihon_done">ส่งออกแล้ว %1$d เรื่อง</string>
     <string name="export_to_mihon_done_partial">ส่งออกแล้ว %1$d เรื่อง ข้าม %2$d เรื่องที่ไม่มีส่วนขยาย Mihon</string>
-    <string name="migrate_from_kotatsu">ย้ายคลังจาก Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">ย้ายข้อมูลสำรอง Kotatsu ที่กู้คืนแล้วไปยังส่วนขยายที่ติดตั้งไว้</string>
-    <string name="migrate_from_kotatsu_confirm">ระบบจะย้ายคลัง Kotatsu ที่กู้คืนแล้วไปยังส่วนขยายที่ตรงกัน โดยนำรายการโปรด ประวัติ บุ๊กมาร์ก และการติดตามมาด้วย ใช้เวลาไม่นาน และตอนของแต่ละเรื่องจะโหลดเมื่อเปิดอ่านครั้งแรก โปรดติดตั้งส่วนขยายที่ตรงกันก่อน ทำต่อเลยไหม</string>
-    <string name="kotatsu_migration_running">กำลังย้ายคลัง Kotatsu…</string>
-    <string name="kotatsu_migration_progress">กำลังย้าย… %1$d/%2$d</string>
-    <string name="kotatsu_migration_complete">ย้ายข้อมูลเสร็จสิ้น</string>
-    <string name="kotatsu_migration_result">แปลงแล้ว %1$d จาก %2$d เรื่อง</string>
-    <string name="kotatsu_migration_missing_extensions">ติดตั้งส่วนขยายเหล่านี้เพื่ออ่าน: %1$s</string>
     <string name="recommended_to_install">แนะนำสำหรับคลังของคุณ</string>
     <string name="recommended_extension_subtitle">จำเป็นสำหรับเรื่องในคลังของคุณ</string>
-    <string name="kotatsu_migration_started">กำลังย้ายคลังของคุณ…</string>
-    <string name="kotatsu_migration_done_all">ย้าย %1$d เรื่องไปยังส่วนขยายที่ติดตั้งไว้แล้ว</string>
-    <string name="kotatsu_migration_done_pending">แปลงแล้ว %1$d จาก %2$d เรื่อง ติดตั้งส่วนขยายเหล่านี้เพื่ออ่าน โดยดูได้ในหัวข้อ \"แนะนำสำหรับคลังของคุณ\" ที่ร้านค้าส่วนขยาย:\n\n%3$s</string>
     <string name="extensions_to_install_title">ติดตั้งส่วนขยาย</string>
     <string name="extensions_to_install_message">ไฟล์สำรองของคุณใช้แหล่งที่มาเหล่านี้ ติดตั้งส่วนขยายได้ในหัวข้อ \"แนะนำสำหรับคลังของคุณ\" ที่ร้านค้าส่วนขยาย:\n\n%1$s</string>
     <string name="preparing_">กำลังเตรียมพร้อม...</string>
@@ -344,7 +333,7 @@
     <string name="sync_data_deleted">ลบข้อมูลซิงค์ออกจาก Google Drive แล้ว</string>
     <string name="sync_section_sync">การซิงค์</string>
     <string name="sync_section_sync_info">รายการที่คุณเลือกด้านบนจะถูกเก็บไว้ใน Google Drive และซิงค์ให้ตรงกันทุกเครื่อง ลงชื่อเข้าใช้บนเครื่องใหม่เพื่อดึงข้อมูลทั้งหมดกลับมาได้ทันที ระบบจะซิงค์ให้อัตโนมัติทุกครั้งที่เปิดหรือออกจากแอป</string>
-    <string name="sync_legacy_device">มีอุปกรณ์ที่ใช้ DropSauce เวอร์ชันเก่ากำลังซิงค์อยู่ โปรดอัปเดตเพื่อให้ได้รับข้อมูลที่เปลี่ยนแปลงจากเครื่องนี้</string>
+    <string name="sync_legacy_device">มีอุปกรณ์ที่ใช้ Yomira เวอร์ชันเก่ากำลังซิงค์อยู่ โปรดอัปเดตเพื่อให้ได้รับข้อมูลที่เปลี่ยนแปลงจากเครื่องนี้</string>
     <string name="sync_content_favourites">รายการโปรดและหมวดหมู่</string>
     <string name="sync_content_history">ประวัติและความคืบหน้าการอ่าน</string>
     <string name="sync_content_bookmarks">บุ๊กมาร์ก</string>
@@ -527,7 +516,6 @@
     <string name="tts_sleep_timer_eoc">เมื่อจบตอน</string>
     <string name="app_icon_default">ปรับเปลี่ยนได้</string>
     <string name="app_icon_mono">โมโน</string>
-    <string name="app_icon_static">คงที่</string>
     <string name="app_icon_themed">ตามธีม</string>
     <string name="color_theme">ชุดสี</string>
     <string name="extensions_per_row">จำนวนส่วนขยายขั้นต่ำต่อแถว</string>
@@ -800,14 +788,11 @@
     <string name="onboarding_permission_notifications">อนุญาตการแจ้งเตือน</string>
     <string name="onboarding_permission_battery">ปิดการประหยัดแบตเตอรี่</string>
     <string name="onboarding_finish_title">พร้อมใช้งานแล้ว</string>
-    <string name="onboarding_finish_description">เข้าร่วมคอมมูนิตี้ DropSauce และแวะเยี่ยมชมเว็บไซต์เพื่อติดตามข่าวสาร</string>
+    <string name="onboarding_finish_description">เข้าร่วมคอมมูนิตี้ Yomira และแวะเยี่ยมชมเว็บไซต์เพื่อติดตามข่าวสาร</string>
     <string name="onboarding_sync_title">ซิงค์และกู้คืน</string>
     <string name="onboarding_sync_description">ลงชื่อเข้าใช้ด้วย Google เพื่อซิงค์คลังข้ามอุปกรณ์ หรือกู้คืนไฟล์สำรองเพื่ออ่านต่อจากที่ค้างไว้</string>
-    <string name="onboarding_restore_description">กู้คืนไฟล์สำรองเพื่ออ่านต่อจากจุดที่ค้างไว้</string>
-    <string name="onboarding_restore_dropsauce">กู้คืนข้อมูลสำรอง Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">กู้คืนรายการโปรด Tachi</string>
     <string name="onboarding_visit_website">เข้าชมเว็บไซต์</string>
-    <string name="onboarding_discord">เข้าร่วม Discord</string>
     <string name="onboarding_default_destination">ใช้พื้นที่จัดเก็บเริ่มต้นของแอป</string>
     <string name="onboarding_full_black_oled">ดำสนิทสำหรับหน้าจอ OLED</string>
     <string name="backup_date_">วันที่สำรองข้อมูล: %s</string>
@@ -944,7 +929,7 @@
     <string name="show_pages_thumbs">แสดงภาพย่อของหน้า</string>
     <string name="show_pages_thumbs_summary">เปิดใช้แท็บ \"หน้า\" ในหน้ารายละเอียด</string>
     <string name="error_no_data_received">ไม่ได้รับข้อมูลจากเซิร์ฟเวอร์</string>
-    <string name="unsupported_backup_message">โปรดเลือกไฟล์สำรองข้อมูลของ DropSauce หรือ Mihon ที่ถูกต้อง</string>
+    <string name="unsupported_backup_message">โปรดเลือกไฟล์สำรองข้อมูลของ Yomira หรือ Mihon ที่ถูกต้อง</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d ชม.</string>
     <!-- Short minutes format pattern -->
@@ -1162,11 +1147,11 @@
     <string name="shizuku_summary">ใช้สิทธิ์ผ่าน Shizuku เพื่อติดตั้งอัตโนมัติโดยไม่ต้องกดยืนยัน</string>
     <string name="shizuku_not_installed">ยังไม่ได้ติดตั้ง Shizuku โปรดติดตั้งและเปิดใช้งานก่อนลองใหม่</string>
     <string name="shizuku_not_running">Shizuku ยังไม่ทำงาน โปรดเปิดแอป Shizuku ก่อน</string>
-    <string name="shizuku_permission_denied">สิทธิ์ Shizuku ถูกปฏิเสธ โปรดอนุญาต DropSauce ใน Shizuku แล้วลองอีกครั้ง</string>
+    <string name="shizuku_permission_denied">สิทธิ์ Shizuku ถูกปฏิเสธ โปรดอนุญาต Yomira ใน Shizuku แล้วลองอีกครั้ง</string>
     <string name="shizuku_install_failed">ติดตั้งอัตโนมัติไม่สำเร็จ %1$s</string>
     <string name="shizuku_invalid_package">ไฟล์ APK ส่วนขยายที่ดาวน์โหลดมาไม่ถูกต้องหรือชื่อแพ็กเกจไม่ตรง</string>
     <string name="ext_auto_update_title">อัปเดตส่วนขยายอัตโนมัติ</string>
-    <string name="ext_auto_update_summary">ติดตั้งอัปเดตส่วนขยายอัตโนมัติทันทีที่ตรวจพบ โดยตรวจเช็กเบื้องหลังเป็นประจำ อัปเดตเหล่านี้ไม่ผ่านการตรวจสอบของ F-Droid</string>
+    <string name="ext_auto_update_summary">ติดตั้งอัปเดตส่วนขยายอัตโนมัติทันทีที่ตรวจพบ โดยตรวจเช็กเบื้องหลังเป็นประจำ</string>
     <string name="ext_update_notifications_title">แจ้งเตือนอัปเดตส่วนขยาย</string>
     <string name="ext_update_notifications_summary">แจ้งเตือนเมื่อส่วนขยายที่ติดตั้งไว้มีเวอร์ชันใหม่</string>
     <string name="extension_updates_available">มีอัปเดตส่วนขยาย</string>
@@ -1291,7 +1276,7 @@
     <string name="discord_app_outdated">แอป Discord ของคุณเก่าเกินไปสำหรับฟีเจอร์นี้ แตะเพื่ออัปเดต</string>
     <string name="discord_app_unavailable">เข้าถึงแอป Discord ไม่ได้ เปิดแอปและตรวจสอบว่าคุณลงชื่อเข้าใช้แล้ว</string>
     <string name="discord_rpc_summary">แสดงสถานะการอ่านของคุณบน Discord</string>
-    <string name="discord_rpc_description">ดาวน์โหลด DropSauce บน GitHub</string>
+    <string name="discord_rpc_description">ดาวน์โหลด Yomira บน GitHub</string>
     <string name="reading_s">กำลังอ่าน %s</string>
     <string name="rpc_skip_nsfw_summary">ไม่แสดงสถานะ RPC สำหรับเนื้อหา 18+</string>
     <string name="unavailable">ไม่พร้อมใช้งาน</string>
@@ -1388,10 +1373,6 @@
     <string name="bulk_track_reset">เริ่มใหม่</string>
     <string name="bulk_track_reset_title">ยกเลิกการตั้งค่าไหม</string>
     <string name="bulk_track_reset_message">การดำเนินการนี้จะหยุดรอบปัจจุบันและเริ่มใหม่ตั้งแต่ต้น เรื่องที่เชื่อมโยงไปแล้วจะยังคงอยู่</string>
-    <string name="sync_fdroid_summary">มีให้ใช้งานในเวอร์ชัน GitHub</string>
-    <string name="sync_fdroid_title">ซิงค์ Google ไม่พร้อมใช้งานในเวอร์ชัน F-Droid</string>
-    <string name="sync_fdroid_message">การลงชื่อเข้าใช้ Google Drive ต้องอาศัย Google Play Services ซึ่งขัดต่อนโยบายของ F-Droid หากต้องการซิงค์ข้ามเครื่อง ให้ดาวน์โหลดเวอร์ชันจาก GitHub แทน</string>
-    <string name="sync_fdroid_action">รับเวอร์ชัน GitHub</string>
     <string name="bulk_track_info">เลือกตัวติดตามและหมวดหมู่ที่ต้องการเชื่อม แล้วกดสแกน การสแกนจะค้นหาบนตัวติดตามเท่านั้น ยังไม่แก้ไขรายการของคุณ เรื่องที่ชื่อตรงกันเป๊ะจะถูกติ๊กให้โดยอัตโนมัติ ส่วนที่เหลือจะรออยู่ในแท็บ \"รอคุณเลือก\" ซึ่งแตะเพื่อเลือกรายการที่ถูกต้องได้ เมื่อพร้อมแล้วค่อยกดเชื่อมเรื่องที่ติ๊กไว้ ทั้งสองขั้นตอนจะทำงานต่อเนื่องในเบื้องหลังตามจังหวะที่ตัวติดตามอนุญาต และเชื่อมตัวติดตามอื่นต่อได้ภายหลัง</string>
     <string name="bulk_track_no_trackers">ลงชื่อเข้าใช้ตัวติดตามในตั้งค่าการติดตามก่อน</string>
     <string name="bulk_track_all_linked">เชื่อมโยงครบทั้งหมดแล้ว</string>
