@@ -143,6 +143,10 @@ import org.koitharu.kotatsu.core.util.ext.stableMangaCoverKey
 import org.koitharu.kotatsu.download.ui.list.chapters.DownloadChapter
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.list.ui.compose.CardJoinedGap
+import org.koitharu.kotatsu.ui.components.longPressHoldCapture
+import org.koitharu.kotatsu.ui.motion.cardZoomSource
+import org.koitharu.kotatsu.ui.motion.cardZoomTapTarget
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
 import org.koitharu.kotatsu.list.ui.compose.CardOuterCorner
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
 import org.koitharu.kotatsu.list.ui.compose.SectionLabel
@@ -761,6 +765,9 @@ private fun DownloadCard(
 	Column(
 		modifier = modifier
 			.fillMaxWidth()
+			.longPressHoldCapture(key = item.id)
+			.cardZoomTapTarget(manga?.id)
+			.mornyeGlassPress(pressedScale = 0.975f)
 			.onSecondaryClick(item.id) { currentActions.onItemLongClick(currentItem) }
 			.combinedClickable(
 				interactionSource = interactionSource,
@@ -829,6 +836,7 @@ private fun DownloadCard(
 				contentScale = ContentScale.Crop,
 				modifier = Modifier
 					.size(CoverSize)
+					.cardZoomSource(manga?.id, cornerRadius = CoverCorner)
 					.clip(RoundedCornerShape(CoverCorner))
 					.background(colors.surfaceContainerHighest),
 			)

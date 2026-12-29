@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,15 +22,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +74,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.ReaderIntent
@@ -78,7 +85,6 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.DetailsUiMode
 import org.koitharu.kotatsu.core.prefs.ThemeMode
 import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.applyNightMode
 import org.koitharu.kotatsu.core.util.ext.findActivity
@@ -110,11 +116,17 @@ import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
 import org.koitharu.kotatsu.ui.components.CupertinoSlideNavHost
 import org.koitharu.kotatsu.ui.components.CupertinoTransitionKind
 import org.koitharu.kotatsu.ui.components.FrostedTopBar
+import org.koitharu.kotatsu.ui.components.HeldContextMenu
+import org.koitharu.kotatsu.ui.components.HeldItem
+import org.koitharu.kotatsu.ui.components.IosMenuRow
+import org.koitharu.kotatsu.ui.components.IosMenuSeparator
 import org.koitharu.kotatsu.ui.components.IosSwitch
 import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
 import org.koitharu.kotatsu.ui.components.LocalHazeState
 import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
 import org.koitharu.kotatsu.ui.components.LocalOverlayUnderlayController
+import org.koitharu.kotatsu.ui.components.LongPressOrigin
+import org.koitharu.kotatsu.ui.components.MornyeDialogOverlay
 import org.koitharu.kotatsu.ui.components.OverlayUnderlayContainer
 import org.koitharu.kotatsu.ui.components.OverlayUnderlayController
 import org.koitharu.kotatsu.ui.components.PillSegmentedControl
@@ -123,6 +135,7 @@ import org.koitharu.kotatsu.ui.components.applyUnderlayToView
 import org.koitharu.kotatsu.ui.components.backdrop.backdrops.layerBackdrop
 import org.koitharu.kotatsu.ui.components.backdrop.backdrops.rememberLayerBackdrop
 import org.koitharu.kotatsu.ui.components.computeUnderlayVisualState
+import org.koitharu.kotatsu.ui.components.iosMenuColors
 import org.koitharu.kotatsu.ui.components.isGlassSupported
 import org.koitharu.kotatsu.ui.components.partitionSettingsStack
 import org.koitharu.kotatsu.ui.components.rememberReduceDynamicBlur
@@ -133,6 +146,8 @@ import org.koitharu.kotatsu.ui.motion.CardZoomOrigin
 import org.koitharu.kotatsu.ui.motion.MOTION_PACE_OPTIONS
 import org.koitharu.kotatsu.ui.motion.formatMotionPaceLabel
 import org.koitharu.kotatsu.ui.motion.mangaZoomKey
+import org.koitharu.kotatsu.ui.motion.mornyeLoadedReveal
+import org.koitharu.kotatsu.ui.motion.rememberMornyeLoadedAlphaState
 import org.koitharu.kotatsu.ui.motion.rememberReduceMotion
 import org.koitharu.kotatsu.ui.navigation.DetailStackEntry
 import org.koitharu.kotatsu.ui.navigation.RouteViewModelStoreEntry
@@ -517,6 +532,10 @@ fun MainOverlayHost(
 											route = entry.route,
 											imageLoader = imageLoader,
 											bottomPadding = navBottomDp,
+											onModalActiveChanged = { modalOpen ->
+												controller.isBlockingExternalOverlayOpen = modalOpen
+												controller.syncActiveOverlayFlag()
+											},
 											onBack = {
 												controller.navigator.pop()
 												controller.syncActiveOverlayFlag()
@@ -742,6 +761,7 @@ private fun InAppPushedRouteScreen(
 	route: YomiraRoute,
 	imageLoader: ImageLoader,
 	bottomPadding: androidx.compose.ui.unit.Dp,
+	onModalActiveChanged: (Boolean) -> Unit,
 	onBack: () -> Unit,
 ) {
 	val router = remember(activity) { activity.router }
@@ -756,48 +776,51 @@ private fun InAppPushedRouteScreen(
 			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 			val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
 			val query by viewModel.chaptersQuery.collectAsStateWithLifecycle()
+			var pendingJumpChapter by remember { mutableStateOf<ChapterListItem?>(null) }
+			var heldChapter by remember { mutableStateOf<Pair<ChapterListItem, HeldItem>?>(null) }
+
+			fun launchReaderDirectly(item: ChapterListItem, moveProgress: Boolean) {
+				val manga = viewModel.getMangaOrNull() ?: return
+				val intent = ReaderIntent.Builder(activity)
+					.manga(manga)
+					.branch(viewModel.selectedBranchValue)
+					.state(
+						org.koitharu.kotatsu.reader.ui.ReaderState(
+							chapterId = item.chapter.id,
+							page = 0,
+							scroll = 0,
+						),
+					)
+				if (!moveProgress) {
+					intent.incognito()
+				}
+				router.openReader(intent.build())
+			}
 
 			fun launchChapterReader(item: ChapterListItem) {
-				val manga = viewModel.getMangaOrNull() ?: return
 				scope.launch {
 					val openMode = viewModel.getChapterOpenMode(item.chapter.id)
-					fun launchWithMode(moveProgress: Boolean) {
-						val intent = ReaderIntent.Builder(activity)
-							.manga(manga)
-							.branch(viewModel.selectedBranchValue)
-							.state(
-								org.koitharu.kotatsu.reader.ui.ReaderState(
-									chapterId = item.chapter.id,
-									page = 0,
-									scroll = 0,
-								),
-							)
-						if (!moveProgress) {
-							intent.incognito()
-						}
-						router.openReader(intent.build())
-					}
 					if (openMode == ChapterOpenMode.ASK) {
-						showConfirmDialog(
-							context = activity,
-							icon = R.drawable.ic_read,
-							title = activity.getString(R.string.chapter_jump_title),
-							message = activity.getString(R.string.chapter_jump_message),
-							confirmLabel = activity.getString(R.string.chapter_jump_move),
-							secondaryLabel = activity.getString(R.string.chapter_jump_peek),
-							onSecondary = { launchWithMode(moveProgress = false) },
-						) {
-							launchWithMode(moveProgress = true)
-						}
+						pendingJumpChapter = item
 					} else {
-						launchWithMode(moveProgress = true)
+						launchReaderDirectly(item, moveProgress = true)
 					}
 				}
 			}
 
+			val loadedAlpha = rememberMornyeLoadedAlphaState(
+				isLoading = isLoading && items.isEmpty(),
+				resetKey = route.mangaId,
+			)
 			val hazeState = remember { HazeState() }
+			val manga = viewModel.getMangaOrNull()
 			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-				Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+				Box(
+					Modifier
+						.fillMaxSize()
+						.hazeSource(hazeState)
+						.then(if (items.isNotEmpty()) Modifier.mornyeLoadedReveal(loadedAlpha) else Modifier),
+				) {
 					ChaptersTabContent(
 						items = items,
 						quickFilter = quickFilter,
@@ -813,7 +836,14 @@ private fun InAppPushedRouteScreen(
 						bottomInset = bottomPadding,
 						imageLoader = imageLoader,
 						onChapterClick = { launchChapterReader(it) },
-						onChapterLongClick = { viewModel.markChapterAsCurrent(it.chapter.id) },
+						onChapterLongClick = { item ->
+							val held = LongPressOrigin.consume()
+							if (held != null) {
+								heldChapter = item to held
+							} else {
+								viewModel.markChapterAsCurrent(item.chapter.id)
+							}
+						},
 						onBranchSelected = viewModel::setSelectedBranch,
 					)
 				}
@@ -824,18 +854,143 @@ private fun InAppPushedRouteScreen(
 					fadeBackdropColor = MaterialTheme.colorScheme.background,
 					onBack = onBack,
 				)
+				HeldContextMenu(
+					item = heldChapter?.first,
+					held = heldChapter?.second,
+					hazeState = hazeState,
+					onDismiss = { heldChapter = null },
+					onPreviewClick = { item ->
+						heldChapter = null
+						launchChapterReader(item)
+					},
+					onActiveChanged = onModalActiveChanged,
+				) { item ->
+					IosMenuRow(
+						label = stringResource(R.string.read),
+						iconPainter = painterResource(R.drawable.ic_read),
+						onClick = {
+							heldChapter = null
+							launchChapterReader(item)
+						},
+					)
+					IosMenuRow(
+						label = stringResource(R.string.incognito),
+						iconPainter = painterResource(R.drawable.ic_incognito),
+						onClick = {
+							heldChapter = null
+							launchReaderDirectly(item, moveProgress = false)
+						},
+					)
+					IosMenuSeparator()
+					IosMenuRow(
+						label = stringResource(R.string.mark_as_current),
+						iconPainter = painterResource(R.drawable.ic_bookmark_added),
+						onClick = {
+							heldChapter = null
+							viewModel.markChapterAsCurrent(item.chapter.id)
+						},
+					)
+					if (!item.isDownloaded && manga?.isLocal != true) {
+						IosMenuRow(
+							label = stringResource(R.string.save),
+							iconPainter = painterResource(R.drawable.ic_save),
+							onClick = {
+								heldChapter = null
+								router.askForDownloadOverMeteredNetwork { allow ->
+									viewModel.download(setOf(item.chapter.id), allow)
+								}
+							},
+						)
+					}
+					if (manga?.isLocal == false) {
+						IosMenuRow(
+							label = stringResource(R.string.open_in_browser),
+							iconPainter = painterResource(R.drawable.ic_web),
+							onClick = {
+								heldChapter = null
+								viewModel.openChapterInBrowser(item.chapter.id)
+							},
+						)
+					}
+				}
+				MornyeDialogOverlay(
+					visible = pendingJumpChapter != null,
+					onDismissRequest = { pendingJumpChapter = null },
+				) {
+					val target = pendingJumpChapter
+					if (target != null) {
+						val colors = MaterialTheme.colorScheme
+						Surface(
+							shape = ContinuousCornerShape(24.dp),
+							color = colors.surfaceContainer,
+							border = BorderStroke(0.5.dp, colors.outlineVariant),
+							shadowElevation = 24.dp,
+							modifier = Modifier
+								.padding(horizontal = 24.dp)
+								.widthIn(max = 420.dp)
+								.fillMaxWidth(),
+						) {
+							Column(
+								modifier = Modifier.padding(24.dp),
+								verticalArrangement = Arrangement.spacedBy(12.dp),
+							) {
+								Text(
+									text = stringResource(R.string.chapter_jump_title),
+									style = MaterialTheme.typography.titleLarge,
+									color = colors.onSurface,
+								)
+								Text(
+									text = stringResource(R.string.chapter_jump_message),
+									style = MaterialTheme.typography.bodyMedium,
+									color = colors.onSurfaceVariant,
+								)
+								Row(
+									modifier = Modifier.fillMaxWidth(),
+									horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+								) {
+									OutlinedButton(
+										onClick = {
+											pendingJumpChapter = null
+											launchReaderDirectly(target, moveProgress = false)
+										},
+									) {
+										Text(stringResource(R.string.chapter_jump_peek))
+									}
+									Button(
+										onClick = {
+											pendingJumpChapter = null
+											launchReaderDirectly(target, moveProgress = true)
+										},
+									) {
+										Text(stringResource(R.string.chapter_jump_move))
+									}
+								}
+							}
+						}
+					}
+				}
 			}
 		}
 
 		YomiraRoute.Downloads -> {
 			val viewModel: DownloadsViewModel = rememberRouteViewModel(storeEntry)
 			val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+			var heldDownload by remember { mutableStateOf<Pair<DownloadItemModel, HeldItem>?>(null) }
+			val loadedAlpha = rememberMornyeLoadedAlphaState(
+				isLoading = uiState.isLoading,
+				resetKey = "downloads",
+			)
 			val actions = remember(viewModel, router) {
 				object : DownloadActions {
 					override fun onItemClick(item: DownloadItemModel) {
 						router.openDetails(item.manga ?: return)
 					}
-					override fun onItemLongClick(item: DownloadItemModel) = Unit
+					override fun onItemLongClick(item: DownloadItemModel) {
+						val held = LongPressOrigin.consume()
+						if (held != null) {
+							heldDownload = item to held
+						}
+					}
 					override fun onExpandClick(item: DownloadItemModel) = viewModel.expandCollapse(item)
 					override fun onCancelClick(item: DownloadItemModel) = viewModel.cancel(item.id)
 					override fun onPauseClick(item: DownloadItemModel) = viewModel.pause(item.id)
@@ -849,8 +1004,14 @@ private fun InAppPushedRouteScreen(
 				}
 			}
 			val hazeState = remember { HazeState() }
+			val menuColors = iosMenuColors()
 			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-				Column(Modifier.fillMaxSize().hazeSource(hazeState)) {
+				Column(
+					Modifier
+						.fillMaxSize()
+						.hazeSource(hazeState)
+						.then(if (!uiState.isLoading) Modifier.mornyeLoadedReveal(loadedAlpha) else Modifier),
+				) {
 					Spacer(Modifier.height(topBarContentPadding()))
 					DownloadsScreen(
 						uiState = uiState,
@@ -869,6 +1030,69 @@ private fun InAppPushedRouteScreen(
 					fadeBackdropColor = MaterialTheme.colorScheme.background,
 					onBack = onBack,
 				)
+				HeldContextMenu(
+					item = heldDownload?.first,
+					held = heldDownload?.second,
+					hazeState = hazeState,
+					onDismiss = { heldDownload = null },
+					onPreviewClick = { item ->
+						heldDownload = null
+						item.manga?.let(router::openDetails)
+					},
+					onActiveChanged = onModalActiveChanged,
+				) { item ->
+					item.manga?.let { manga ->
+						IosMenuRow(
+							label = stringResource(R.string.details),
+							iconPainter = painterResource(R.drawable.ic_info_outline),
+							onClick = {
+								heldDownload = null
+								router.openDetails(manga)
+							},
+						)
+					}
+					if (item.canPause) {
+						IosMenuRow(
+							label = stringResource(R.string.pause),
+							iconPainter = painterResource(R.drawable.ic_action_pause),
+							onClick = {
+								heldDownload = null
+								viewModel.pause(item.id)
+							},
+						)
+					}
+					if (item.canResume) {
+						IosMenuRow(
+							label = stringResource(R.string.resume),
+							iconPainter = painterResource(R.drawable.ic_play),
+							onClick = {
+								heldDownload = null
+								viewModel.resume(item.id)
+							},
+						)
+					}
+					if (item.canRetry) {
+						IosMenuRow(
+							label = stringResource(R.string.retry),
+							iconPainter = painterResource(R.drawable.ic_retry),
+							onClick = {
+								heldDownload = null
+								viewModel.retry(item.id)
+							},
+						)
+					}
+					IosMenuSeparator(menuColors)
+					IosMenuRow(
+						label = stringResource(android.R.string.cancel),
+						iconPainter = painterResource(R.drawable.ic_close),
+						labelColor = MaterialTheme.colorScheme.error,
+						iconTint = MaterialTheme.colorScheme.error,
+						onClick = {
+							heldDownload = null
+							viewModel.cancel(item.id)
+						},
+					)
+				}
 			}
 		}
 

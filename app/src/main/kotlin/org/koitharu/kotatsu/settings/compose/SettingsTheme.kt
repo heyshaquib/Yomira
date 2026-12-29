@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.view.View
 import android.view.Window
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
@@ -48,6 +49,7 @@ import org.koitharu.kotatsu.core.prefs.ThemeMode
 import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
 import org.koitharu.kotatsu.core.ui.BaseFullscreenActivity
 import org.koitharu.kotatsu.core.util.ext.findActivity
+import org.koitharu.kotatsu.ui.utils.rememberIosOverscrollFactory
 
 // iOS System Red / Mornye accent colors (matched 1:1 to Melodrift Theme.kt).
 val AccentRed = Color(0xFFFA2D48)
@@ -322,6 +324,7 @@ private fun findWindow(view: View): Window? {
 fun YomiraTheme(
 	darkThemeOverride: Boolean? = null,
 	syncSystemBars: Boolean = true,
+	useIosOverscroll: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val ctx = LocalContext.current
@@ -377,19 +380,31 @@ fun YomiraTheme(
 		SystemBarIcons(dark = !darkTheme)
 	}
 
+	val iosOverscroll = rememberIosOverscrollFactory()
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),
 		shapes = YomiraShapes,
 		typography = typography,
 	) {
-		CompositionLocalProvider(
+		val baseValues = arrayOf(
 			LocalAccentColor provides accent,
 			LocalThemeDark provides darkTheme,
 			LocalAppSettings provides settings,
 			LocalContentColor provides scheme.onSurface,
 			LocalRippleConfiguration provides rippleConfig,
-			content = content,
 		)
+		if (useIosOverscroll) {
+			CompositionLocalProvider(
+				*baseValues,
+				LocalOverscrollFactory provides iosOverscroll,
+				content = content,
+			)
+		} else {
+			CompositionLocalProvider(
+				*baseValues,
+				content = content,
+			)
+		}
 	}
 }

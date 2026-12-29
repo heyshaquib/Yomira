@@ -96,6 +96,8 @@ import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.MissingChapters
+import org.koitharu.kotatsu.ui.components.longPressHoldCapture
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
 import kotlin.math.roundToInt
 
 private val ChapterSelectionCorner = 16.dp
@@ -412,6 +414,8 @@ private fun ChapterListRow(
 		modifier = Modifier
 			.fillMaxWidth()
 			.heightIn(min = 60.dp)
+			.longPressHoldCapture(key = item.chapter.id)
+			.mornyeGlassPress(pressedScale = 0.975f)
 			.drawMergedChapterSelection(
 				isSelected = isSelected,
 				hasSelectedAbove = hasSelectedAbove,
@@ -631,6 +635,8 @@ private fun ChapterGridTile(
 		modifier = Modifier
 			.fillMaxWidth()
 			.aspectRatio(1f)
+			.longPressHoldCapture(key = item.chapter.id)
+			.mornyeGlassPress(pressedScale = 0.945f)
 			.clip(shape)
 			.background(containerColor)
 			.then(

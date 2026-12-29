@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -75,6 +77,11 @@ import org.koitharu.kotatsu.details.data.MangaDetails
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.core.model.isNsfw
+import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.lightweightLiquidGlass
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
+import org.koitharu.kotatsu.ui.motion.rememberMornyeIconPopScale
 
 private val COVER_WIDTH = 158.dp
 private val COVER_HEIGHT = 236.dp
@@ -232,12 +239,13 @@ internal fun CoverCard(
 	actions: DetailsExpressiveActions,
 ) {
 	val ctx = LocalContext.current
+	val cardShape = ContinuousCornerShape(corner)
 	Surface(
-		shape = RoundedCornerShape(corner),
+		shape = cardShape,
 		color = MaterialTheme.colorScheme.surfaceVariant,
 		tonalElevation = 4.dp,
 		shadowElevation = 16.dp,
-		modifier = modifier,
+		modifier = modifier.mornyeGlassPress(pressedScale = 0.965f),
 	) {
 		// `manga` already has the user's override applied, so the shared `cover:$id` disk slot must be
 		// decided against the pristine manga - otherwise a custom cover is stored under the source
@@ -431,11 +439,25 @@ internal fun SourcePill(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
+	val pillShape = CircleShape
+	val useGlass = LocalLiquidGlassEnabled.current
 	Surface(
 		onClick = onClick,
-		shape = RoundedCornerShape(50),
-		color = MaterialTheme.colorScheme.surfaceContainer,
-		modifier = modifier,
+		shape = pillShape,
+		color = if (useGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+		modifier = modifier
+			.mornyeGlassPress(pressedScale = 0.945f)
+			.clip(pillShape)
+			.then(
+				if (useGlass) {
+					Modifier.lightweightLiquidGlass(
+						shape = pillShape,
+						fallbackColor = MaterialTheme.colorScheme.surfaceContainer,
+					)
+				} else {
+					Modifier
+				},
+			),
 	) {
 		Row(
 			modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
@@ -533,7 +555,8 @@ internal fun FavouriteButton(
 	// favourite, or quick add is off (the default, switched on in manage categories), tap opens the picker.
 	val isQuickAddEnabled by rememberBooleanPref(AppSettings.KEY_FAVOURITES_QUICK_ADD, false)
 	val isQuick = isQuickAddEnabled && !isFavourite
-	val shape = RoundedCornerShape(20.dp)
+	val shape = remember { ContinuousCornerShape(20.dp) }
+	val iconPopScale = rememberMornyeIconPopScale(trigger = isFavourite)
 	Surface(
 		shape = shape,
 		color = color,
@@ -541,6 +564,7 @@ internal fun FavouriteButton(
 			.fillMaxWidth()
 			.padding(horizontal = horizontalPadding)
 			.height(52.dp)
+			.mornyeGlassPress(pressedScale = 0.945f)
 			.clip(shape)
 			.combinedClickable(
 				role = Role.Button,
@@ -559,7 +583,14 @@ internal fun FavouriteButton(
 				painter = painterResource(if (isFavourite) R.drawable.ic_heart else R.drawable.ic_heart_outline),
 				contentDescription = null,
 				tint = contentColor,
-				modifier = Modifier.size(20.dp),
+				modifier = Modifier
+					.size(20.dp)
+					.graphicsLayer {
+						if (iconPopScale != 1f) {
+							scaleX = iconPopScale
+							scaleY = iconPopScale
+						}
+					},
 			)
 			Spacer(Modifier.width(8.dp))
 			Text(

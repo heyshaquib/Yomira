@@ -96,6 +96,11 @@ import org.koitharu.kotatsu.core.util.ext.findActivity
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
+import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
+import org.koitharu.kotatsu.ui.components.mornyeDialogCardEntrance
+import org.koitharu.kotatsu.ui.components.rememberMornyeDialogProgress
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
+import org.koitharu.kotatsu.ui.motion.rememberReduceMotion
 
 // Same as the settings back button (top_bar_navigation_button_size / top_bar_action_icon_size).
 private val CornerButtonSize = 46.dp
@@ -210,6 +215,9 @@ fun ExpressiveDialogCard(
 	)
 
 	val hostView = LocalView.current
+	val reduceMotion = rememberReduceMotion()
+	val entranceProgress = rememberMornyeDialogProgress(visible = true, reduceMotion = reduceMotion)
+	val dialogShape = ContinuousCornerShape(CornerButtonSize / 2 + CardPadding)
 	Box(
 		modifier = modifier
 			.fillMaxWidth()
@@ -220,13 +228,14 @@ fun ExpressiveDialogCard(
 	) {
 		Surface(
 			// Concentric with the round corner button: its radius plus the card padding.
-			shape = RoundedCornerShape(CornerButtonSize / 2 + CardPadding),
+			shape = dialogShape,
 			color = colors.surfaceContainer,
-			// Same outline as the floating nav bar
-			border = BorderStroke(1.dp, colors.outlineVariant),
+			border = BorderStroke(0.5.dp, colors.outlineVariant),
+			shadowElevation = 24.dp,
 			modifier = Modifier
 				.fillMaxWidth()
 				.widthIn(max = DialogMaxWidth)
+				.mornyeDialogCardEntrance(progress = entranceProgress, reduceMotion = reduceMotion)
 				// Taps on the card itself stop here instead of reaching the outside handler above.
 				.pointerInput(Unit) { detectTapGestures { } },
 		) {
@@ -391,6 +400,7 @@ fun DialogCornerButton(
 		interactionSource = interactionSource,
 		modifier = modifier
 			.size(CornerButtonSize)
+			.mornyeGlassPress(pressedScale = 0.945f, enabled = action.enabled)
 			.graphicsLayer {
 				scaleX = scale
 				scaleY = scale

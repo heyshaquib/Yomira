@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -41,6 +43,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.details.ui.model.HistoryInfo
+import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.lightweightLiquidGlass
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
 
 @Composable
 internal fun ActionDock(
@@ -66,12 +72,27 @@ internal fun ActionDock(
 
 @Composable
 internal fun ChaptersPill(count: Int, onClick: () -> Unit) {
+	val pillShape = CircleShape
+	val useGlass = LocalLiquidGlassEnabled.current
 	Surface(
 		onClick = onClick,
-		shape = RoundedCornerShape(50),
-		color = MaterialTheme.colorScheme.surfaceContainerHighest,
-		tonalElevation = 3.dp,
+		shape = pillShape,
+		color = if (useGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
+		tonalElevation = if (useGlass) 0.dp else 3.dp,
 		shadowElevation = 3.dp,
+		modifier = Modifier
+			.mornyeGlassPress(pressedScale = 0.945f)
+			.clip(pillShape)
+			.then(
+				if (useGlass) {
+					Modifier.lightweightLiquidGlass(
+						shape = pillShape,
+						fallbackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+					)
+				} else {
+					Modifier
+				},
+			),
 	) {
 		Row(
 			modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
@@ -130,9 +151,10 @@ internal fun ReadFab(
 	val onColor = if (enabled) baseContent else baseContent.copy(alpha = 0.7f)
 
 	Surface(
-		shape = RoundedCornerShape(24.dp),
+		shape = ContinuousCornerShape(24.dp),
 		color = container,
 		shadowElevation = 6.dp,
+		modifier = Modifier.mornyeGlassPress(pressedScale = 0.955f, enabled = enabled),
 	) {
 		Box(modifier = Modifier.animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())) {
 		Column(

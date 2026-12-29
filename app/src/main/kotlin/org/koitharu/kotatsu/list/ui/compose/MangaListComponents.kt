@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -19,7 +18,6 @@ import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,6 +114,11 @@ import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
+import org.koitharu.kotatsu.ui.components.longPressHoldCapture
+import org.koitharu.kotatsu.ui.motion.cardZoomSource
+import org.koitharu.kotatsu.ui.motion.cardZoomTapTarget
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -370,27 +373,20 @@ fun MangaGridCard(
 ) {
 	val context = LocalContext.current
 	val colors = MaterialTheme.colorScheme
-	val motion = MaterialTheme.motionScheme
 	val interactionSource = remember { MutableInteractionSource() }
-	val isPressed by interactionSource.collectIsPressedAsState()
-	val pressScaleState = animateFloatAsState(
-		targetValue = if (isPressed) 0.97f else 1f,
-		animationSpec = motion.fastSpatialSpec(),
-		label = "coverPressScale",
-	)
 	val selectDipState = rememberSelectionDipState(isSelected)
 
 	val coverRadius = dimensionResource(R.dimen.cover_corner_large)
-	val coverShape = RoundedCornerShape(coverRadius)
+	val coverShape = ContinuousCornerShape(coverRadius)
 	val isTitleOverCover = item.isTitleOverCover && !item.isTitleHidden
 	val showTitleBelow = !item.isTitleHidden && !isTitleOverCover
 	// Keep 8dp bottom corners when the title sits below the cover so text is never clipped by a 16dp arc.
 	val outerShape = if (showTitleBelow) {
-		RoundedCornerShape(
+		ContinuousCornerShape(
 			topStart = coverRadius,
 			topEnd = coverRadius,
-			bottomStart = 8.dp,
 			bottomEnd = 8.dp,
+			bottomStart = 8.dp,
 		)
 	} else {
 		coverShape
@@ -430,9 +426,12 @@ fun MangaGridCard(
 	Column(
 		modifier = modifier
 			.fillMaxWidth()
+			.longPressHoldCapture(key = item.id)
+			.cardZoomTapTarget(item.manga.id)
+			.mornyeGlassPress(pressedScale = 0.945f)
 			.mangaItemInteraction(host, item, isSelected, canDrag, interactionSource, actions)
 			.graphicsLayer {
-				val combinedScale = pressScaleState.value * selectDipState.value
+				val combinedScale = selectDipState.value
 				scaleX = combinedScale
 				scaleY = combinedScale
 			}
@@ -442,6 +441,7 @@ fun MangaGridCard(
 			modifier = Modifier
 				.fillMaxWidth()
 				.aspectRatio(CoverAspectRatio)
+				.cardZoomSource(item.manga.id, cornerRadius = coverRadius)
 				.clip(coverShape)
 				.background(colors.surfaceContainer)
 				.indication(interactionSource, ripple(color = Color.White)),
@@ -801,6 +801,9 @@ fun MangaCompactCard(
 		modifier = modifier
 			.fillMaxWidth()
 			.height(rowHeight)
+			.longPressHoldCapture(key = item.id)
+			.cardZoomTapTarget(item.manga.id)
+			.mornyeGlassPress(pressedScale = 0.965f)
 			.mangaItemInteraction(host, item, isSelected, canDrag, interactionSource, actions)
 			.graphicsLayer {
 				val scale = selectDipState.value
@@ -835,6 +838,7 @@ fun MangaCompactCard(
 			contentScale = ContentScale.Crop,
 			modifier = Modifier
 				.size(CompactCoverSize)
+				.cardZoomSource(item.manga.id, cornerRadius = ListCoverCorner)
 				.clip(RoundedCornerShape(ListCoverCorner))
 				.background(colors.surfaceContainerHighest),
 		)
@@ -927,6 +931,9 @@ fun MangaDetailedCard(
 	Row(
 		modifier = modifier
 			.fillMaxWidth()
+			.longPressHoldCapture(key = item.id)
+			.cardZoomTapTarget(item.manga.id)
+			.mornyeGlassPress(pressedScale = 0.965f)
 			.mangaItemInteraction(host, item, isSelected, canDrag, interactionSource, actions)
 			.graphicsLayer {
 				val scale = selectDipState.value
@@ -942,6 +949,7 @@ fun MangaDetailedCard(
 		Box(
 			modifier = Modifier
 				.size(DetailedCoverSize)
+				.cardZoomSource(item.manga.id, cornerRadius = ListCoverCorner)
 				.clip(RoundedCornerShape(ListCoverCorner))
 				.background(colors.surfaceContainerHighest),
 		) {
