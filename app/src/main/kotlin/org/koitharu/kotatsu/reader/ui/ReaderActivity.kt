@@ -15,16 +15,18 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ReplacementSpan
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.os.SystemClock
 import android.view.ViewGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.OnBackPressedCallback
@@ -48,11 +50,7 @@ import kotlinx.coroutines.flow.first
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import androidx.lifecycle.lifecycleScope
 import androidx.transition.Fade
-import androidx.transition.Slide
-import androidx.transition.Transition
-import androidx.transition.TransitionListenerAdapter
 import androidx.transition.TransitionManager
-import androidx.transition.TransitionSet
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.google.android.material.snackbar.Snackbar
@@ -128,6 +126,10 @@ import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
 import org.koitharu.kotatsu.reader.ui.pager.SpeechBubbleZoom
 import org.koitharu.kotatsu.reader.ui.tapgrid.TapGridDispatcher
+import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.isGlassSupported
+import org.koitharu.kotatsu.ui.components.rememberViewBackdrop
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -221,6 +223,8 @@ class ReaderActivity :
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
         onBackPressedDispatcher.addCallback(this, closeSpeedPanel)
+        onBackPressedDispatcher.addCallback(this, closeHudPopupCallback)
+        setupLiquidGlassHud()
         with(viewBinding.groupTimerFab) {
             root.onFold = { setSpeedPanelVisible(false) }
             scrollSpeed.iconTint?.let { viewBinding.scrollSpeedPanel.speedValue.setTextColor(it) }
@@ -236,9 +240,13 @@ class ReaderActivity :
         viewBinding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSpreadButtonPosition() }
         idlingDetector.bindToLifecycle(this)
         screenOrientationHelper.applySettings()
-        viewModel.isBookmarkAdded.observe(this) { viewBinding.actionsView.isBookmarkAdded = it }
+        viewModel.isBookmarkAdded.observe(this) {
+            viewBinding.actionsView.isBookmarkAdded = it
+            hudState.isBookmarkAdded = it
+        }
         viewModel.isHighlightPicking.observe(this) {
             viewBinding.actionsView.isHighlightPicking = it
+            hudState.isHighlightPicking = it
             if (it) {
                 if (isTtsPillPickMode) setTtsPillPickMode(false)
                 viewBinding.toastView.show(R.string.tap_sentence_to_highlight)
@@ -254,7 +262,20 @@ class ReaderActivity :
         }
         scrollTimer.isActive.observe(this) { updateScrollTimerButton() }
         settings.observeAsFlow(AppSettings.KEY_EPUB_READING_MODE) { epubReadingMode }.observe(this) {
+            hudState.epubReadingMode = it
             updateScrollTimerButton()
+        }
+        settings.observeAsFlow(AppSettings.KEY_EPUB_THEME) { epubTheme }.observe(this) {
+            hudState.epubTheme = it
+        }
+        settings.observeAsFlow(AppSettings.KEY_EPUB_FONT_FAMILY) { epubFontFamily }.observe(this) {
+            hudState.epubFontFamily = it
+        }
+        settings.observeAsFlow(AppSettings.KEY_EPUB_FONT_SIZE) { epubFontSize }.observe(this) {
+            hudState.epubFontSize = it
+        }
+        settings.observeAsFlow(AppSettings.KEY_READER_AUTOSCROLL_SPEED) { readerAutoscrollSpeed }.observe(this) {
+            hudState.autoscrollSpeed = it
         }
         settings.observeAsFlow(AppSettings.KEY_GUIDED_READING) { isGuidedReadingEnabled }.observe(this) {
             syncGuidedReading(resetMode = true)
@@ -304,9 +325,15 @@ class ReaderActivity :
         settings.observeChanges().filter { it == AppSettings.KEY_READER_CROP }.observe(this) { updatePageTools() }
         // A downloaded title only finds its online copy once the details finish loading.
         viewModel.mangaDetails.map { it?.sourceManga?.isLocal == false }.distinctUntilChanged()
-            .observe(this) { viewBinding.actionsView.isBrowserEnabled = it }
+            .observe(this) {
+                viewBinding.actionsView.isBrowserEnabled = it
+                hudState.isBrowserEnabled = it
+            }
         settings.observeAsFlow(AppSettings.KEY_EPUB_RTL) { isEpubRtl }.observe(this) {
-            if (readerManager.isEpub) viewBinding.actionsView.setSliderReversed(it)
+            if (readerManager.isEpub) {
+                viewBinding.actionsView.setSliderReversed(it)
+                hudState.isSliderReversed = it
+            }
         }
         viewModel.onPageSaved.observeEvent(this, PagesSavedObserver(viewBinding.container))
         viewModel.onPageReadyToShare.observeEvent(this) { ShareHelper(this).shareImage(it) }
@@ -322,9 +349,9 @@ class ReaderActivity :
         viewModel.isBookmarkAdded.observe(this, MenuInvalidator(this))
         viewModel.isAskingIncognito.observe(this) { if (it) askForIncognitoMode() }
         viewModel.onShowToast.observeEvent(this) { msgId ->
-            Snackbar.make(viewBinding.container, msgId, Snackbar.LENGTH_SHORT)
-                .setAnchorView(viewBinding.toolbarDocked)
-                .show()
+            Snackbar.make(viewBinding.container, msgId, Snackbar.LENGTH_SHORT).apply {
+                viewBinding.toolbarDocked?.takeIf { it.isVisible }?.let(::setAnchorView)
+            }.show()
         }
         viewModel.readerSettingsProducer.observe(this) {
             viewBinding.infoBar.applyColorScheme(isBlackOnWhite = it.background.isLight(this))
@@ -366,7 +393,7 @@ class ReaderActivity :
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             translationZ = 64 * resources.displayMetrics.density // above the app bars
             setContent {
-                YomiraTheme {
+                YomiraTheme(useIosOverscroll = false) {
                     val visible by viewModel.isEyeReminderVisible.collectAsState()
                     EyeReminderOverlay(
                         visible = visible,
@@ -579,6 +606,10 @@ class ReaderActivity :
             return
         }
         readerManager.isEpub = viewModel.getMangaOrNull()?.isEpub == true
+        hudState.isEpub = readerManager.isEpub
+        hudState.readerMode = mode
+        hudState.isSearchable = readerManager.isEpub || (PdfPages.isTextSupported && currentPdfFile() != null)
+        hudState.isPageCropActive = settings.isPagesCropEnabled(mode)
         if (settings.isAutoscrollEnabled(readerManager.isEpub) && !isTtsFab()) {
             viewModel.isAutoscrollEnabled.value = true
         } else {
@@ -591,12 +622,12 @@ class ReaderActivity :
         // The reader fragment is still being swapped in, so currentMode may not reflect [mode] yet.
         updatePageTools(mode)
         invalidateOptionsMenu()
-        if (viewBinding.appbarTop.isVisible) {
+        if (hudState.visible) {
             lifecycle.postDelayed(TimeUnit.SECONDS.toMillis(1), hideUiRunnable)
         }
-        viewBinding.actionsView.setSliderReversed(
-            if (readerManager.isEpub) settings.isEpubRtl else mode == ReaderMode.REVERSED,
-        )
+        val reversed = if (readerManager.isEpub) settings.isEpubRtl else mode == ReaderMode.REVERSED
+        viewBinding.actionsView.setSliderReversed(reversed)
+        hudState.isSliderReversed = reversed
     }
 
     /**
@@ -727,6 +758,7 @@ class ReaderActivity :
             y <= gestureInsets.top ||
             x >= viewBinding.root.width - gestureInsets.right ||
             y >= viewBinding.root.height - gestureInsets.bottom ||
+            hudState.containsScreenPoint(rawX, rawY) ||
             viewBinding.appbarTop.hasGlobalPoint(rawX, rawY) ||
             viewBinding.toolbarDocked?.hasGlobalPoint(rawX, rawY) == true
         ) {
@@ -751,6 +783,10 @@ class ReaderActivity :
             removePillCaption()
         } else if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
             touchingReaderPill = false
+        }
+        if (hudState.containsScreenPoint(ev.rawX.toInt(), ev.rawY.toInt())) {
+            if (!touchingReaderPill) scrollTimer.onTouchEvent(ev)
+            return super.dispatchTouchEvent(ev)
         }
         val held = touchHelper.dispatchTouchEvent(ev, bubbleZoom?.isEnabled == true)
         if (!touchingReaderPill) scrollTimer.onTouchEvent(ev)
@@ -1007,48 +1043,123 @@ class ReaderActivity :
         }
     }
 
-    // Keep the top bar translucent while the bottom floating toolbar stays opaque.
+    // Hide legacy Material top/bottom toolbars so Compose ReaderLiquidGlassHud owns reader chrome.
     private fun applyTranslucentReaderBars() {
-        viewBinding.appbarTop.setBackgroundColor(getThemeColor(materialR.attr.colorSurface, TOP_READER_BAR_ALPHA))
-        viewBinding.toolbar.background = null
-        viewBinding.toolbarDocked?.background = viewBinding.toolbarDocked?.background?.mutate()?.apply {
-            alpha = 0xFF
+        viewBinding.appbarTop.isGone = true
+        viewBinding.toolbarDocked?.isGone = true
+        hudState.visible = true
+        hudState.epubReadingMode = settings.epubReadingMode
+        hudState.epubTheme = settings.epubTheme
+        hudState.epubFontFamily = settings.epubFontFamily
+        hudState.epubFontSize = settings.epubFontSize
+        hudState.autoscrollSpeed = settings.readerAutoscrollSpeed
+    }
+
+    private fun setupLiquidGlassHud() {
+        val actions = object : ReaderHudActions {
+            override fun onBackClick() = dispatchNavigateUp()
+            override fun onSearchClick() = openBookSearch()
+            override fun onSwitchPage(pageIndex: Int) = switchPageTo(pageIndex)
+            override fun onSwitchChapter(delta: Int) = switchChapterBy(delta)
+            override fun onBookmarkClick() = this@ReaderActivity.onBookmarkClick()
+            override fun onBookmarksSheetClick() {
+                router.showChapterPagesSheet(org.koitharu.kotatsu.details.ui.pager.ChaptersPagesSheet.TAB_BOOKMARKS)
+            }
+            override fun onPagesSheetClick() = router.showChapterPagesSheet()
+            override fun onReaderModeChange(mode: ReaderMode) = onReaderModeChanged(mode)
+            override fun onEpubReadingModeChange(mode: String) {
+                hudState.epubReadingMode = mode
+                settings.epubReadingMode = mode
+            }
+            override fun onEpubThemeChange(theme: String) {
+                hudState.epubTheme = theme
+                settings.epubTheme = theme
+            }
+            override fun onEpubFontFamilyChange(family: String) {
+                hudState.epubFontFamily = family
+                settings.epubFontFamily = family
+            }
+            override fun onEpubFontSizeChange(size: Int) {
+                hudState.epubFontSize = size
+                settings.epubFontSize = size
+            }
+            override fun onBrightnessChange(fraction: Float) {
+                hudState.brightnessOverride = fraction
+                val params = window.attributes
+                params.screenBrightness = if (fraction < 0f) {
+                    WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                } else {
+                    fraction.coerceIn(0.05f, 1f)
+                }
+                window.attributes = params
+            }
+            override fun onAutoscrollToggle() = onScrollTimerClick()
+            override fun onAutoscrollSpeedChange(speed: Float) {
+                val clamped = speed.coerceIn(0.01f, 1f)
+                hudState.autoscrollSpeed = clamped
+                settings.readerAutoscrollSpeed = clamped
+            }
+            override fun onToggleCrop() = onToggleCropClick()
+            override fun onToggleRotation() = toggleScreenOrientation()
+            override fun onSavePage() = onSavePageClick()
+            override fun onSharePage() = onSharePageClick()
+            override fun onOpenInBrowser() = onOpenInBrowserClick()
+            override fun onOpenFullSheet() = openMenu()
+            override fun onOpenSettings() = router.openReaderSettings()
+            override fun onPopupOpenChanged(isOpen: Boolean) {
+                closeHudPopupCallback.isEnabled = isOpen
+                if (isOpen) {
+                    viewBinding.root.removeCallbacks(hideUiRunnable)
+                }
+            }
         }
+        val hudOverlay = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            translationZ = 32f * resources.displayMetrics.density
+            setContent {
+                YomiraTheme(useIosOverscroll = false) {
+                    val liquidGlass by settings.liquidGlass.collectAsStateWithLifecycle()
+                    val reduceBlur by settings.reduceDynamicBlur.collectAsStateWithLifecycle()
+                    val useGlass = liquidGlass && isGlassSupported() && !reduceBlur
+                    val backdrop = rememberViewBackdrop(
+                        targetView = viewBinding.container,
+                        fallbackColor = MaterialTheme.colorScheme.background,
+                        enabled = useGlass,
+                    )
+                    CompositionLocalProvider(
+                        LocalAppBackdrop provides backdrop,
+                        LocalLiquidGlassEnabled provides useGlass,
+                    ) {
+                        ReaderLiquidGlassHud(
+                            state = hudState,
+                            actions = actions,
+                        )
+                    }
+                }
+            }
+        }
+        viewBinding.root.addView(
+            hudOverlay,
+            CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
     }
 
     private fun setUiIsVisible(isUiVisible: Boolean) {
-        if (viewBinding.appbarTop.isVisible != isUiVisible) {
-            var isAnimated = false
-            if (isAnimationsEnabled) {
-                val transition = TransitionSet()
-                    .setOrdering(TransitionSet.ORDERING_TOGETHER)
-                    .addTransition(Slide(Gravity.TOP).addTarget(viewBinding.appbarTop))
-                    .addTransition(Fade().addTarget(viewBinding.infoBar))
-                viewBinding.toolbarDocked?.let {
-                    transition.addTransition(Slide(Gravity.BOTTOM).addTarget(it))
-                }
-                // Re-dispatching insets changes the reader's own padding and the toolbar margins,
-                // which forces a full re-layout of the page view *while* the bars are sliding —
-                // that is the stutter. Hold it back until the slide is done.
-                transition.addListener(object : TransitionListenerAdapter() {
-                    override fun onTransitionEnd(transition: Transition) {
-                        viewBinding.root.requestApplyInsets()
-                    }
-                })
-                TransitionManager.beginDelayedTransition(viewBinding.root, transition)
-                isAnimated = true
+        if (hudState.visible != isUiVisible) {
+            viewBinding.root.removeCallbacks(hideUiRunnable)
+            hudState.visible = isUiVisible
+            if (!isUiVisible) {
+                hudState.activePopup = null
             }
             val isFullscreen = settings.isReaderFullscreenEnabled
-            viewBinding.appbarTop.isVisible = isUiVisible
-            viewBinding.toolbarDocked?.isVisible = isUiVisible
+            viewBinding.appbarTop.isGone = true
+            viewBinding.toolbarDocked?.isGone = true
             viewBinding.infoBar.isGone = isUiVisible || (!viewModel.isInfoBarEnabled.value)
             viewBinding.infoBar.isTimeVisible = isFullscreen
             updateScrollTimerButton()
-            updateTimerPanelOffset(animate = isAnimated)
+            updateTimerPanelOffset(animate = true)
             systemUiController.setSystemUiVisible(isUiVisible || !isFullscreen)
-            if (!isAnimated) {
-                viewBinding.root.requestApplyInsets()
-            }
+            viewBinding.root.requestApplyInsets()
         }
     }
 
@@ -1092,9 +1203,9 @@ class ReaderActivity :
         )
         val innerInsets = Insets.of(
             systemBars.left,
-            if (viewBinding.appbarTop.isVisible) viewBinding.appbarTop.height else systemBars.top,
+            systemBars.top,
             systemBars.right,
-            viewBinding.toolbarDocked?.takeIf { it.isVisible }?.height ?: systemBars.bottom,
+            systemBars.bottom,
         )
         return WindowInsetsCompat.Builder(insets)
             .setInsets(WindowInsetsCompat.Type.systemBars(), innerInsets)
@@ -1122,7 +1233,7 @@ class ReaderActivity :
     }
 
     override fun toggleUiVisibility() {
-        setUiIsVisible(!viewBinding.appbarTop.isVisible)
+        setUiIsVisible(!hudState.visible)
     }
 
     override fun isReaderResumed(): Boolean {
@@ -1138,7 +1249,7 @@ class ReaderActivity :
         }
         // Only buzz when adding a bookmark (not when removing one).
         if (viewModel.isBookmarkAdded.value != true) {
-            viewBinding.actionsView.hapticFeedback(HapticEffect.CONFIRM)
+            viewBinding.container.hapticFeedback(HapticEffect.CONFIRM)
         }
         viewModel.toggleBookmark()
     }
@@ -1234,8 +1345,9 @@ class ReaderActivity :
                     R.string.screen_rotation_unlocked
                 },
                 Snackbar.LENGTH_SHORT,
-            ).setAnchorView(viewBinding.toolbarDocked)
-                .show()
+            ).apply {
+                viewBinding.toolbarDocked?.takeIf { it.isVisible }?.let(::setAnchorView)
+            }.show()
         }
     }
 
@@ -1268,10 +1380,14 @@ class ReaderActivity :
         settings.setPagesCropEnabled(mode, !settings.isPagesCropEnabled(mode))
     }
 
-    private fun updatePageTools(mode: ReaderMode? = readerMode) = viewBinding.actionsView.setPageTools(
-        isEnabled = !readerManager.isEpub,
-        isCropActive = mode != null && settings.isPagesCropEnabled(mode),
-    )
+    private fun updatePageTools(mode: ReaderMode? = readerMode) {
+        val active = mode != null && settings.isPagesCropEnabled(mode)
+        viewBinding.actionsView.setPageTools(
+            isEnabled = !readerManager.isEpub,
+            isCropActive = active,
+        )
+        hudState.isPageCropActive = active
+    }
 
     private fun onToolbarLongClick(view: View): Boolean {
         val chapterId = viewModel.getCurrentState()?.chapterId ?: return false
@@ -1308,7 +1424,7 @@ class ReaderActivity :
     }
 
     private fun onReaderBarChanged(isBarEnabled: Boolean) {
-        viewBinding.infoBar.isVisible = isBarEnabled && viewBinding.appbarTop.isGone
+        viewBinding.infoBar.isVisible = isBarEnabled && !hudState.visible
     }
 
     private fun onUiStateChanged(pair: Pair<ReaderUiState?, ReaderUiState?>) {
@@ -1316,16 +1432,30 @@ class ReaderActivity :
         if (previous?.currentPage != uiState?.currentPage || previous?.chapter?.id != uiState?.chapter?.id) {
             syncGuidedReading(resetMode = true)
         }
-        title = uiState?.mangaName ?: getString(R.string.loading_)
+        val resolvedTitle = uiState?.mangaName ?: getString(R.string.loading_)
+        title = resolvedTitle
+        hudState.seriesTitle = resolvedTitle
+        hudState.isSearchable = readerManager.isEpub || (PdfPages.isTextSupported && currentPdfFile() != null)
         viewBinding.infoBar.update(uiState)
         if (uiState == null) {
             supportActionBar?.subtitle = null
+            hudState.chapterTitle = ""
+            hudState.currentPage = 0
+            hudState.totalPages = 1
+            hudState.isSliderEnabled = false
+            hudState.hasPrevChapter = false
+            hudState.hasNextChapter = false
             viewBinding.actionsView.setSliderValue(0, 1)
             viewBinding.actionsView.isSliderEnabled = false
             viewBinding.actionsView.isScrubPreviewEnabled = false
             return
         }
-        viewBinding.actionsView.isSliderSmooth = uiState.isEpub && !uiState.isEpubPaged
+        hudState.isEpub = uiState.isEpub
+        hudState.isIncognito = uiState.incognito
+        hudState.isPeek = uiState.isPeek
+        val smooth = uiState.isEpub && !uiState.isEpubPaged
+        hudState.isSliderSmooth = smooth
+        viewBinding.actionsView.isSliderSmooth = smooth
         viewBinding.actionsView.isHighlightMode = uiState.isEpub
         // Only trade Material's value label for the thumbnail when the pages are really resolvable;
         // otherwise the scrub would show neither.
@@ -1333,6 +1463,7 @@ class ReaderActivity :
             getPageAt(uiState.currentPage) != null
         val chapterTitle = uiState.getChapterTitle(resources)
         val prevChapterTitle = previous?.getChapterTitle(resources)
+        hudState.chapterTitle = chapterTitle
         if (
             previous == null ||
             previous.incognito != uiState.incognito ||
@@ -1352,27 +1483,31 @@ class ReaderActivity :
             viewBinding.toastView.showTemporary(chapterTitle, TOAST_DURATION)
         }
         if (uiState.isSliderAvailable()) {
+            hudState.currentPage = uiState.currentPage
+            hudState.totalPages = uiState.totalPages.coerceAtLeast(1)
             viewBinding.actionsView.setSliderValue(
                 value = uiState.currentPage,
                 max = uiState.totalPages - 1,
             )
         } else {
+            hudState.currentPage = 0
+            hudState.totalPages = 1
             viewBinding.actionsView.setSliderValue(0, 1)
         }
+        hudState.isSliderEnabled = uiState.isSliderAvailable()
+        hudState.hasNextChapter = uiState.hasNextChapter()
+        hudState.hasPrevChapter = uiState.hasPreviousChapter()
         viewBinding.actionsView.isSliderEnabled = uiState.isSliderAvailable()
         viewBinding.actionsView.isNextEnabled = uiState.hasNextChapter()
         viewBinding.actionsView.isPrevEnabled = uiState.hasPreviousChapter()
     }
 
     /**
-     * Keeps the autoscroll panel just above the docked toolbar. CoordinatorLayout's
-     * `dodgeInsetEdges` used to do this, but dodging is resolved in a single layout pass — it
-     * teleported the panel instead of animating it. Driving translationY ourselves lets it glide
-     * in step with the toolbar's slide.
+     * Keeps the autoscroll panel just above the floating HUD capsule.
      */
     private fun updateTimerPanelOffset(animate: Boolean) {
-        // Tablet layouts anchor the panel to the top app bar, so there is nothing to dodge.
-        if (viewBinding.toolbarDocked == null) return
+        val dockedHeight = hudState.bottomBarHeightPx.takeIf { it > 0 }
+            ?: (128 * resources.displayMetrics.density).toInt()
         // The floating button rides along: with the dock up it would otherwise sit behind it.
         val panels = listOf<View>(
             viewBinding.groupTimerFab.root,
@@ -1383,8 +1518,8 @@ class ReaderActivity :
         // callbacks lands here. Without this guard they snap translationY straight to the target
         // mid-flight, so the panel appears to jump while the toolbar is still sliding.
         if (!animate && isPanelOffsetAnimating) return
-        val target = if (viewBinding.appbarTop.isVisible) {
-            -(dockedToolbarHeight + resources.getDimensionPixelSize(R.dimen.screen_padding)).toFloat()
+        val target = if (hudState.visible) {
+            -(dockedHeight + resources.getDimensionPixelSize(R.dimen.screen_padding)).toFloat()
         } else {
             0f
         }
@@ -1434,6 +1569,12 @@ class ReaderActivity :
     }
 
     private var pillCaption: View? = null
+    private val hudState = ReaderHudState()
+    private val closeHudPopupCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            hudState.activePopup = null
+        }
+    }
 
     private fun removePillCaption() {
         pillCaption?.let { viewBinding.root.removeView(it) }
@@ -1467,6 +1608,7 @@ class ReaderActivity :
         val button = viewBinding.groupTimerFab.root
         val isTts = isTtsFab()
         val scrolling = viewModel.isAutoscrollEnabled.value
+        hudState.isAutoscrollActive = scrolling
         val isButtonVisible = isTts || scrolling
         if (isButtonVisible && (!isTimerFabShown || viewBinding.groupTimerFab.buttonTimerFab.isVisible != isTts)) {
             button.resetExpanded()
@@ -1581,8 +1723,6 @@ class ReaderActivity :
         private const val PANEL_SLIDE_DURATION = 300L
 
 		private const val EPUB_MODE_SCROLL = "scroll"
-
-        private const val TOP_READER_BAR_ALPHA = 0.7f
     }
 
     private class PeekBadgeSpan(
