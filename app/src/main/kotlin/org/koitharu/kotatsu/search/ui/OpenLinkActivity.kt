@@ -23,7 +23,7 @@ import org.koitharu.kotatsu.core.parser.MangaLinkResolver
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import javax.inject.Inject
 
 /**
@@ -52,7 +52,7 @@ class OpenLinkActivity : AppCompatActivity() {
 			return
 		}
 		setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 					ContainedLoadingIndicator()
 				}

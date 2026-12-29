@@ -25,7 +25,7 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.storage.registerForStorageAccess
 
 @AndroidEntryPoint
@@ -67,7 +67,7 @@ class MangaDirectoriesActivity : BaseActivity<ActivityStatsBinding>(), AppBarOwn
 
 		viewBinding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		viewBinding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				val items by viewModel.items.collectAsStateWithLifecycle()
 				val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 				val bottom = with(LocalDensity.current) { (bottomInset.intValue + expandedHeight.intValue).toDp() }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.fragment.app.viewModels
@@ -22,7 +23,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.databinding.SheetFilterMihonBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.PinnedButtonsSheet
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 
 @AndroidEntryPoint
 class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
@@ -54,8 +55,11 @@ class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
 	override fun onViewBindingCreated(binding: SheetFilterMihonBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		// Required half of the nested-scroll interop: makes this the sheet's scrolling child so the
+		// list's own scroll gets first refusal on a drag (see MihonFilterContent).
+		ViewCompat.setNestedScrollingEnabled(binding.composeView, true)
 		binding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				val items by viewModel.items.collectAsState()
 				val isLoading by viewModel.isLoading.collectAsState()
 				val isEmpty by viewModel.isEmptyState.collectAsState()

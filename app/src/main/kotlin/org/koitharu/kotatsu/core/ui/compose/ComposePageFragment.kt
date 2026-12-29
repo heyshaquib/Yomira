@@ -31,7 +31,7 @@ import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
 import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.toSet
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import javax.inject.Inject
 
 class ComposeHostBinding(
@@ -107,7 +107,7 @@ abstract class ComposePageFragment :
 					if (composeScope === scope) composeScope = null
 				}
 			}
-			DropSauceTheme(content)
+			YomiraTheme(content)
 		}
 	}
 

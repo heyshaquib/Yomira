@@ -32,7 +32,7 @@ import org.koitharu.kotatsu.databinding.SheetFilterBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.filter.ui.PinnedButtonsSheet
 import org.koitharu.kotatsu.filter.ui.model.FilterProperty
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 
 class FilterSheetFragment : PinnedButtonsSheet<SheetFilterBinding>() {
 
@@ -48,7 +48,7 @@ class FilterSheetFragment : PinnedButtonsSheet<SheetFilterBinding>() {
 		val filter = FilterCoordinator.require(this)
 		binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		binding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				Content(filter)
 			}
 		}

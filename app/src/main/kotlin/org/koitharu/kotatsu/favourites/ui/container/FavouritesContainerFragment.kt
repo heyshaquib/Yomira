@@ -73,7 +73,7 @@ import org.koitharu.kotatsu.main.ui.MainNavigationDelegate.TabTransition
 import org.koitharu.kotatsu.main.ui.bottomBlurFactor
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.main.ui.owners.BottomNavOwner
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -163,7 +163,7 @@ class FavouritesContainerFragment :
 				val isSelecting = selectedIds.value.isNotEmpty()
 				val insets = pageInsets()
 
-				DropSauceTheme {
+				YomiraTheme {
 					FavouritesCategoryTabStrip(
 						tabs = tabs,
 						pagerState = sharedPagerState,

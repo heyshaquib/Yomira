@@ -347,7 +347,7 @@ class LnMangaRepository(
 		const val KEY_PAGES = "pages"
 		const val KEY_CHAPTERS = "chapters"
 		const val PAGE_RETRY_DELAY = 2_000L
-		const val PATH_PROBE = "dropsauce-path-probe"
+		const val PATH_PROBE = "yomira-path-probe"
 		val FULL_RELOAD_INTERVAL = TimeUnit.DAYS.toMillis(7)
 	}
 }
