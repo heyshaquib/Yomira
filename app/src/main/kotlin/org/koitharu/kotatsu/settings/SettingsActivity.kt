@@ -1,6 +1,8 @@
 package org.koitharu.kotatsu.settings
 
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -308,6 +310,23 @@ class SettingsActivity :
 	}
 
 	private fun openDefaultFragment() {
+		val requestedClassName = intent?.getStringExtra(EXTRA_FRAGMENT_CLASS)
+		val highlightTitle = intent?.getStringExtra(EXTRA_HIGHLIGHT_TITLE)
+		val requestedFragment = requestedClassName?.let { className ->
+			runCatching {
+				supportFragmentManager.fragmentFactory.instantiate(classLoader, className)
+			}.getOrNull()
+		}
+		if (requestedFragment != null) {
+			if (!highlightTitle.isNullOrBlank()) {
+				org.koitharu.kotatsu.settings.compose.SettingsSearchHighlight.request(highlightTitle)
+			}
+			supportFragmentManager.commit {
+				setReorderingAllowed(true)
+				replace(R.id.container, requestedFragment)
+			}
+			return
+		}
 		val fragment = when (intent?.action) {
 			AppRouter.ACTION_READER -> ReaderSettingsFragment()
 			AppRouter.ACTION_SUGGESTIONS -> SuggestionsSettingsFragment()
@@ -361,7 +380,17 @@ class SettingsActivity :
 		}
 	}
 
-	private companion object {
-		const val STATE_COLLAPSED_HEADERS = "collapsed_headers"
+	companion object {
+		private const val STATE_COLLAPSED_HEADERS = "collapsed_headers"
+		private const val EXTRA_FRAGMENT_CLASS = "fragment_class"
+		private const val EXTRA_HIGHLIGHT_TITLE = "highlight_title"
+
+		fun newPreferenceIntent(
+			context: Context,
+			fragmentClass: Class<out Fragment>,
+			highlightTitle: String? = null,
+		): Intent = Intent(context, SettingsActivity::class.java)
+			.putExtra(EXTRA_FRAGMENT_CLASS, fragmentClass.name)
+			.putExtra(EXTRA_HIGHLIGHT_TITLE, highlightTitle)
 	}
 }

@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -53,11 +55,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
@@ -73,6 +77,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
@@ -105,10 +110,16 @@ import org.koitharu.kotatsu.search.ui.multi.SearchResultsActions
 import org.koitharu.kotatsu.search.ui.multi.SearchResultsListModel
 import org.koitharu.kotatsu.search.ui.multi.SearchResultsScreen
 import org.koitharu.kotatsu.search.ui.multi.SearchViewModel
+import org.koitharu.kotatsu.settings.AppearanceSettingsFragment
 import org.koitharu.kotatsu.settings.SettingsActivity
+import org.koitharu.kotatsu.settings.about.AboutSettingsFragment
+import org.koitharu.kotatsu.settings.about.LicenseEntry
+import org.koitharu.kotatsu.settings.about.YOMIRA_LICENSES
 import org.koitharu.kotatsu.settings.compose.LocalAppSettings
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberDetailsBackdropBlurPref
+import org.koitharu.kotatsu.settings.search.SettingsSearchHelper
+import org.koitharu.kotatsu.settings.search.filterSettingsItems
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogActivity
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogScreen
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogViewModel
@@ -130,6 +141,7 @@ import org.koitharu.kotatsu.ui.components.MornyeDialogOverlay
 import org.koitharu.kotatsu.ui.components.OverlayUnderlayContainer
 import org.koitharu.kotatsu.ui.components.OverlayUnderlayController
 import org.koitharu.kotatsu.ui.components.PillSegmentedControl
+import org.koitharu.kotatsu.ui.components.SearchField
 import org.koitharu.kotatsu.ui.components.SettingsSheetHost
 import org.koitharu.kotatsu.ui.components.applyUnderlayToView
 import org.koitharu.kotatsu.ui.components.backdrop.backdrops.layerBackdrop
@@ -575,19 +587,26 @@ fun MainOverlayHost(
 				}
 			}
 
+			var openedLicense by remember { mutableStateOf<LicenseEntry?>(null) }
+
 			SettingsSheetHost(
 				partition = settingsPartition,
 				pageStates = pageStates,
-				hasBlockingChildOverlay = false,
+				hasBlockingChildOverlay = openedLicense != null,
 				bottomPadding = navBottomDp,
 				onDepthChanged = { depth -> sheetCovered = depth > 0f },
 				onDismissAll = { rootId ->
+					openedLicense = null
 					controller.navigator.popFrom(rootId)
 					controller.syncActiveOverlayFlag()
 				},
 				onPopWithinSheet = {
-					controller.navigator.pop()
-					controller.syncActiveOverlayFlag()
+					if (openedLicense != null) {
+						openedLicense = null
+					} else {
+						controller.navigator.pop()
+						controller.syncActiveOverlayFlag()
+					}
 				},
 				onActiveSheetKeysChanged = { keys -> sheetActiveKeys = keys },
 				renderRoute = { route, contentPadding ->
@@ -601,8 +620,17 @@ fun MainOverlayHost(
 						onNavigateAbout = {
 							controller.navigator.push(YomiraRoute.SettingsAbout)
 						},
+						onOpenLicense = { license ->
+							openedLicense = license
+						},
 					)
 				},
+			)
+
+			InAppLicenseDialog(
+				license = openedLicense,
+				activity = activity,
+				onDismiss = { openedLicense = null },
 			)
 		}
 	}
@@ -1207,6 +1235,7 @@ private fun InAppSettingsRouteContent(
 	contentPadding: PaddingValues,
 	onNavigateSection: (YomiraSettingsCategory) -> Unit,
 	onNavigateAbout: () -> Unit,
+	onOpenLicense: (LicenseEntry) -> Unit,
 ) {
 	val settings = LocalAppSettings.current ?: return
 	val themeMode by settings.themeMode.collectAsStateWithLifecycle()
@@ -1219,14 +1248,28 @@ private fun InAppSettingsRouteContent(
 	val glassPerformance by settings.glassPerformance.collectAsStateWithLifecycle()
 	val hapticsEnabled by settings.hapticsEnabledFlow.collectAsStateWithLifecycle()
 
+	val canvasColor = settingsCanvasColor(MaterialTheme.colorScheme)
+	val isDark = canvasColor.luminance() < 0.5f
 	val cardColor = MaterialTheme.colorScheme.surfaceVariant
-	val shape = remember { ContinuousCornerShape(20.dp) }
+	val shape = remember { ContinuousCornerShape(24.dp) }
 	val dividerColor = MaterialTheme.colorScheme.outline
+	val accentLabel = if (accentColor == AccentColor.RED) {
+		stringResource(R.string.accent_red)
+	} else {
+		stringResource(R.string.accent_monochrome)
+	}
+	var searchQuery by rememberSaveable { mutableStateOf("") }
+	val indexedItems = remember(activity) {
+		SettingsSearchHelper(activity).inflatePreferences()
+	}
+	val matchingItems = remember(indexedItems, searchQuery) {
+		if (searchQuery.isBlank()) emptyList() else filterSettingsItems(indexedItems, searchQuery)
+	}
 
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(settingsCanvasColor(MaterialTheme.colorScheme))
+			.background(canvasColor)
 			.verticalScroll(rememberScrollState())
 			.padding(contentPadding)
 			.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1234,132 +1277,285 @@ private fun InAppSettingsRouteContent(
 	) {
 		when (route) {
 			YomiraRoute.Settings -> {
-				Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.clip(shape)
-						.background(cardColor),
-				) {
-					val categories = listOf(
-						YomiraSettingsCategory.APPEARANCE,
-						YomiraSettingsCategory.READER,
-						YomiraSettingsCategory.LIBRARY,
-						YomiraSettingsCategory.SOURCES_EXTENSIONS,
-						YomiraSettingsCategory.DOWNLOADS,
-						YomiraSettingsCategory.BACKUP_SYNC,
-						YomiraSettingsCategory.SERVICES_TRACKING,
-						YomiraSettingsCategory.PRIVACY_NETWORK,
-					)
-					categories.forEachIndexed { index, category ->
-						SheetNavRow(
-							title = stringResource(category.titleRes),
-							onClick = {
-								when (category) {
-									YomiraSettingsCategory.APPEARANCE -> onNavigateSection(category)
-									YomiraSettingsCategory.READER -> activity.startActivity(AppRouter.readerSettingsIntent(activity))
-									YomiraSettingsCategory.DOWNLOADS -> activity.startActivity(AppRouter.downloadsSettingsIntent(activity))
-									YomiraSettingsCategory.SOURCES_EXTENSIONS -> activity.startActivity(AppRouter.extensionsSettingsIntent(activity))
-									YomiraSettingsCategory.BACKUP_SYNC -> activity.startActivity(AppRouter.syncSettingsIntent(activity))
-									YomiraSettingsCategory.SERVICES_TRACKING -> activity.startActivity(AppRouter.trackerSettingsIntent(activity))
-									YomiraSettingsCategory.PRIVACY_NETWORK -> activity.startActivity(AppRouter.proxySettingsIntent(activity))
-									else -> activity.startActivity(Intent(activity, SettingsActivity::class.java))
+				SearchField(
+					query = searchQuery,
+					onQueryChange = { searchQuery = it },
+					onSubmit = {},
+					placeholder = stringResource(R.string.settings_search_hint),
+					shape = CircleShape,
+					containerColor = cardColor,
+					border = BorderStroke(
+						0.6.dp,
+						if (isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f),
+					),
+				)
+
+				if (searchQuery.isNotBlank()) {
+					if (matchingItems.isEmpty()) {
+						Column(
+							modifier = Modifier
+								.fillMaxWidth()
+								.clip(shape)
+								.background(cardColor)
+								.padding(20.dp),
+							horizontalAlignment = Alignment.CenterHorizontally,
+						) {
+							Text(
+								text = stringResource(R.string.settings_search_empty, searchQuery),
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant,
+							)
+						}
+					} else {
+						Column(
+							modifier = Modifier
+								.fillMaxWidth()
+								.clip(shape)
+								.background(cardColor),
+						) {
+							matchingItems.forEachIndexed { index, item ->
+								SheetNavRow(
+									title = item.title.toString(),
+									subtitle = item.breadcrumbs.joinToString(" › "),
+									onClick = {
+										when (item.key) {
+											AppSettings.KEY_THEME,
+											AppSettings.KEY_ACCENT_COLOR,
+											AppSettings.KEY_APP_FONT,
+											AppSettings.KEY_LIQUID_GLASS,
+											AppSettings.KEY_REDUCE_DYNAMIC_BLUR,
+											AppSettings.KEY_GLASS_PERFORMANCE,
+											AppSettings.KEY_REDUCE_ANIMATION,
+											AppSettings.KEY_MOTION_PACE,
+											AppSettings.KEY_HAPTIC_FEEDBACK,
+											-> onNavigateSection(YomiraSettingsCategory.APPEARANCE)
+
+											"about_licenses" -> onNavigateAbout()
+
+											else -> activity.startActivity(
+												SettingsActivity.newPreferenceIntent(
+													context = activity,
+													fragmentClass = item.fragmentClass,
+													highlightTitle = item.title.toString(),
+												),
+											)
+										}
+									},
+								)
+								if (index < matchingItems.lastIndex) {
+									HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
 								}
-							},
-						)
-						if (index < categories.lastIndex) {
-							HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+							}
 						}
 					}
-				}
+				} else {
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clip(shape)
+							.background(cardColor),
+					) {
+						SheetNavRow(
+							title = stringResource(YomiraSettingsCategory.APPEARANCE.titleRes),
+							subtitle = "${themeMode.label} · $accentLabel",
+							onClick = { onNavigateSection(YomiraSettingsCategory.APPEARANCE) },
+						)
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						val secondaryCategories = listOf(
+							YomiraSettingsCategory.READER,
+							YomiraSettingsCategory.LIBRARY,
+							YomiraSettingsCategory.SOURCES_EXTENSIONS,
+							YomiraSettingsCategory.DOWNLOADS,
+							YomiraSettingsCategory.BACKUP_SYNC,
+							YomiraSettingsCategory.SERVICES_TRACKING,
+							YomiraSettingsCategory.PRIVACY_NETWORK,
+						)
+						secondaryCategories.forEachIndexed { index, category ->
+							SheetNavRow(
+								title = stringResource(category.titleRes),
+								onClick = {
+									when (category) {
+										YomiraSettingsCategory.READER -> activity.startActivity(AppRouter.readerSettingsIntent(activity))
+										YomiraSettingsCategory.DOWNLOADS -> activity.startActivity(AppRouter.downloadsSettingsIntent(activity))
+										YomiraSettingsCategory.SOURCES_EXTENSIONS -> activity.startActivity(AppRouter.extensionsSettingsIntent(activity))
+										YomiraSettingsCategory.BACKUP_SYNC -> activity.startActivity(AppRouter.syncSettingsIntent(activity))
+										YomiraSettingsCategory.SERVICES_TRACKING -> activity.startActivity(AppRouter.trackerSettingsIntent(activity))
+										YomiraSettingsCategory.PRIVACY_NETWORK -> activity.startActivity(AppRouter.proxySettingsIntent(activity))
+										else -> activity.startActivity(Intent(activity, SettingsActivity::class.java))
+									}
+								},
+							)
+							if (index < secondaryCategories.lastIndex) {
+								HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+							}
+						}
+					}
 
-				Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.clip(shape)
-						.background(cardColor),
-				) {
-					SheetNavRow(
-						title = stringResource(R.string.about_and_licenses),
-						onClick = onNavigateAbout,
-					)
-					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
-					SheetNavRow(
-						title = stringResource(R.string.settings),
-						subtitle = stringResource(R.string.more),
-						onClick = { activity.startActivity(Intent(activity, SettingsActivity::class.java)) },
-					)
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clip(shape)
+							.background(cardColor),
+					) {
+						SheetNavRow(
+							title = stringResource(R.string.about_and_licenses),
+							subtitle = "v${BuildConfig.VERSION_NAME}",
+							onClick = onNavigateAbout,
+						)
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						SheetNavRow(
+							title = stringResource(R.string.settings),
+							subtitle = stringResource(R.string.more),
+							onClick = { activity.startActivity(Intent(activity, SettingsActivity::class.java)) },
+						)
+					}
 				}
 			}
 
 			is YomiraRoute.SettingsSection -> {
-				Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.clip(shape)
-						.background(cardColor)
-						.padding(16.dp),
-					verticalArrangement = Arrangement.spacedBy(14.dp),
-				) {
-					Text(
-						text = stringResource(R.string.theme),
-						style = MaterialTheme.typography.titleMedium,
-						color = MaterialTheme.colorScheme.onSurface,
-					)
-					PillSegmentedControl(
-						options = ThemeMode.entries.map { it.label },
-						selectedIndex = ThemeMode.entries.indexOf(themeMode),
-						onSelect = { idx ->
-							val target = ThemeMode.entries[idx]
-							if (target != themeMode) {
-								ThemeSwitchCoverActivity.switchTheme(
-									activity = activity,
-									mode = target.nightModeInt,
-									needsRecreate = false,
-									onBeforeApply = { settings.setThemeMode(target) },
-									onRecreate = { activity.applyNightMode(target.nightModeInt) },
-								)
-							}
-						},
-					)
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					SettingsSectionHeader(stringResource(R.string.theme))
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clip(shape)
+							.background(cardColor)
+							.padding(16.dp),
+						verticalArrangement = Arrangement.spacedBy(14.dp),
+					) {
+						Text(
+							text = stringResource(R.string.theme),
+							style = MaterialTheme.typography.titleMedium,
+							color = MaterialTheme.colorScheme.onSurface,
+						)
+						PillSegmentedControl(
+							options = ThemeMode.entries.map { it.label },
+							selectedIndex = ThemeMode.entries.indexOf(themeMode),
+							onSelect = { idx ->
+								val target = ThemeMode.entries[idx]
+								if (target != themeMode) {
+									ThemeSwitchCoverActivity.switchTheme(
+										activity = activity,
+										mode = target.nightModeInt,
+										needsRecreate = false,
+										onBeforeApply = { settings.setThemeMode(target) },
+										onRecreate = { activity.applyNightMode(target.nightModeInt) },
+									)
+								}
+							},
+						)
 
-					Text(
-						text = stringResource(R.string.accent_color),
-						style = MaterialTheme.typography.titleMedium,
-						color = MaterialTheme.colorScheme.onSurface,
-					)
-					PillSegmentedControl(
-						options = listOf(
-							stringResource(R.string.accent_red),
-							stringResource(R.string.accent_monochrome),
-						),
-						selectedIndex = AccentColor.entries.indexOf(accentColor),
-						onSelect = { idx -> settings.setAccentColor(AccentColor.entries[idx]) },
-					)
+						Text(
+							text = stringResource(R.string.accent_color),
+							style = MaterialTheme.typography.titleMedium,
+							color = MaterialTheme.colorScheme.onSurface,
+						)
+						PillSegmentedControl(
+							options = listOf(
+								stringResource(R.string.accent_red),
+								stringResource(R.string.accent_monochrome),
+							),
+							selectedIndex = AccentColor.entries.indexOf(accentColor),
+							onSelect = { idx -> settings.setAccentColor(AccentColor.entries[idx]) },
+						)
 
-					Text(
-						text = stringResource(R.string.font),
-						style = MaterialTheme.typography.titleMedium,
-						color = MaterialTheme.colorScheme.onSurface,
-					)
-					PillSegmentedControl(
-						options = listOf(
-							stringResource(R.string.font_default),
-							stringResource(R.string.font_legacy),
-						),
-						selectedIndex = AppFont.entries.indexOf(appFont),
-						onSelect = { idx -> settings.setAppFont(AppFont.entries[idx]) },
-					)
+						Text(
+							text = stringResource(R.string.font),
+							style = MaterialTheme.typography.titleMedium,
+							color = MaterialTheme.colorScheme.onSurface,
+						)
+						PillSegmentedControl(
+							options = listOf(
+								stringResource(R.string.font_default),
+								stringResource(R.string.font_legacy),
+							),
+							selectedIndex = AppFont.entries.indexOf(appFont),
+							onSelect = { idx -> settings.setAppFont(AppFont.entries[idx]) },
+						)
+						Text(
+							text = stringResource(R.string.font_footer),
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
+					}
+				}
 
-					Text(
-						text = stringResource(R.string.animation_speed),
-						style = MaterialTheme.typography.titleMedium,
-						color = MaterialTheme.colorScheme.onSurface,
-					)
-					PillSegmentedControl(
-						options = MOTION_PACE_OPTIONS.map(::formatMotionPaceLabel),
-						selectedIndex = MOTION_PACE_OPTIONS.indexOfFirst { it == motionPace }.coerceAtLeast(1),
-						onSelect = { idx -> settings.setMotionPace(MOTION_PACE_OPTIONS[idx]) },
-					)
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					SettingsSectionHeader(stringResource(R.string.animation_speed))
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clip(shape)
+							.background(cardColor),
+					) {
+						Column(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(16.dp),
+							verticalArrangement = Arrangement.spacedBy(10.dp),
+						) {
+							Text(
+								text = stringResource(R.string.animation_speed),
+								style = MaterialTheme.typography.titleMedium,
+								color = MaterialTheme.colorScheme.onSurface,
+							)
+							PillSegmentedControl(
+								options = MOTION_PACE_OPTIONS.map(::formatMotionPaceLabel),
+								selectedIndex = MOTION_PACE_OPTIONS.indexOfFirst { it == motionPace }.coerceAtLeast(1),
+								onSelect = { idx -> settings.setMotionPace(MOTION_PACE_OPTIONS[idx]) },
+							)
+						}
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						SheetToggleRow(
+							title = stringResource(R.string.reduce_animation),
+							subtitle = stringResource(R.string.reduce_animation_subtitle),
+							checked = reduceAnimation,
+							onCheckedChange = { settings.setReduceAnimation(it) },
+						)
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						SheetToggleRow(
+							title = stringResource(R.string.haptic_feedback),
+							subtitle = stringResource(R.string.haptic_feedback_summary),
+							checked = hapticsEnabled,
+							onCheckedChange = { settings.setHapticsEnabled(it) },
+						)
+					}
+				}
+
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					SettingsSectionHeader(stringResource(R.string.performance))
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clip(shape)
+							.background(cardColor),
+					) {
+						SheetToggleRow(
+							title = stringResource(R.string.liquid_glass),
+							subtitle = if (isGlassSupported()) {
+								stringResource(R.string.liquid_glass_subtitle)
+							} else {
+								stringResource(R.string.liquid_glass_unavailable)
+							},
+							checked = liquidGlass && isGlassSupported(),
+							enabled = isGlassSupported(),
+							onCheckedChange = { settings.setLiquidGlass(it) },
+						)
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						SheetToggleRow(
+							title = stringResource(R.string.reduce_dynamic_blur),
+							subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
+							checked = !reduceBlur,
+							onCheckedChange = { enabled -> settings.setReduceDynamicBlur(!enabled) },
+						)
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						SheetToggleRow(
+							title = stringResource(R.string.high_performance_mode),
+							subtitle = stringResource(R.string.high_performance_mode_subtitle),
+							checked = glassPerformance,
+							onCheckedChange = { settings.setGlassPerformance(it) },
+						)
+					}
 				}
 
 				Column(
@@ -1368,36 +1564,17 @@ private fun InAppSettingsRouteContent(
 						.clip(shape)
 						.background(cardColor),
 				) {
-					if (isGlassSupported()) {
-						SheetToggleRow(
-							title = stringResource(R.string.liquid_glass),
-							checked = liquidGlass,
-							onCheckedChange = { settings.setLiquidGlass(it) },
-						)
-						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
-					}
-					SheetToggleRow(
-						title = stringResource(R.string.reduce_dynamic_blur),
-						checked = reduceBlur,
-						onCheckedChange = { settings.setReduceDynamicBlur(it) },
-					)
-					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
-					SheetToggleRow(
-						title = stringResource(R.string.high_performance_mode),
-						checked = glassPerformance,
-						onCheckedChange = { settings.setGlassPerformance(it) },
-					)
-					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
-					SheetToggleRow(
-						title = stringResource(R.string.reduce_animation),
-						checked = reduceAnimation,
-						onCheckedChange = { settings.setReduceAnimation(it) },
-					)
-					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
-					SheetToggleRow(
-						title = stringResource(R.string.haptic_feedback),
-						checked = hapticsEnabled,
-						onCheckedChange = { settings.setHapticsEnabled(it) },
+					SheetNavRow(
+						title = stringResource(R.string.appearance),
+						subtitle = stringResource(R.string.manga_list) + " · " + stringResource(R.string.main_screen),
+						onClick = {
+							activity.startActivity(
+								SettingsActivity.newPreferenceIntent(
+									context = activity,
+									fragmentClass = AppearanceSettingsFragment::class.java,
+								),
+							)
+						},
 					)
 				}
 			}
@@ -1409,17 +1586,58 @@ private fun InAppSettingsRouteContent(
 						.clip(shape)
 						.background(cardColor)
 						.padding(16.dp),
-					verticalArrangement = Arrangement.spacedBy(8.dp),
+					verticalArrangement = Arrangement.spacedBy(4.dp),
 				) {
 					Text(
 						text = stringResource(R.string.app_name),
-						style = MaterialTheme.typography.titleLarge,
+						style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
 						color = MaterialTheme.colorScheme.onSurface,
 					)
 					Text(
-						text = "Yomira UI, Liquid Glass (Kyant0/backdrop Apache-2.0, Haze Apache-2.0, FloatingTabBar Apache-2.0, liquid_glass_easy MIT), Mornye motion (LGPL-3.0), Melodrift (GPL-3.0), Apple SF Pro Display, Vazirmatn (OFL-1.1).",
+						text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
 						style = MaterialTheme.typography.bodyMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					SettingsSectionHeader(stringResource(R.string.licenses))
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.clip(shape)
+							.background(cardColor),
+					) {
+						YOMIRA_LICENSES.forEachIndexed { index, entry ->
+							SheetNavRow(
+								title = entry.name,
+								subtitle = entry.type,
+								onClick = { onOpenLicense(entry) },
+							)
+							if (index < YOMIRA_LICENSES.lastIndex) {
+								HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+							}
+						}
+					}
+				}
+
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clip(shape)
+						.background(cardColor),
+				) {
+					SheetNavRow(
+						title = stringResource(R.string.check_for_updates),
+						subtitle = stringResource(R.string.changelog) + " · " + stringResource(R.string.export_log),
+						onClick = {
+							activity.startActivity(
+								SettingsActivity.newPreferenceIntent(
+									context = activity,
+									fragmentClass = AboutSettingsFragment::class.java,
+								),
+							)
+						},
 					)
 				}
 			}
@@ -1427,6 +1645,74 @@ private fun InAppSettingsRouteContent(
 			else -> Unit
 		}
 	}
+}
+
+@Composable
+private fun InAppLicenseDialog(
+	license: LicenseEntry?,
+	activity: FragmentActivity,
+	onDismiss: () -> Unit,
+) {
+	MornyeDialogOverlay(
+		visible = license != null,
+		onDismissRequest = onDismiss,
+	) {
+		val entry = license
+		if (entry != null) {
+			val text = remember(entry) {
+				entry.files.joinToString("\n\n") { file ->
+					activity.assets.open("licenses/$file").use { it.readBytes().decodeToString() }.trim('\n')
+				}
+			}
+			val colors = MaterialTheme.colorScheme
+			Surface(
+				shape = ContinuousCornerShape(24.dp),
+				color = colors.surfaceVariant,
+				border = BorderStroke(0.5.dp, colors.outline),
+				shadowElevation = 24.dp,
+				modifier = Modifier
+					.padding(horizontal = 24.dp, vertical = 32.dp)
+					.widthIn(max = 460.dp)
+					.fillMaxWidth(),
+			) {
+				Column(
+					modifier = Modifier
+						.padding(20.dp)
+						.verticalScroll(rememberScrollState()),
+					verticalArrangement = Arrangement.spacedBy(12.dp),
+				) {
+					Text(
+						text = entry.name,
+						style = MaterialTheme.typography.titleLarge,
+						color = colors.onSurface,
+					)
+					Text(
+						text = text,
+						style = MaterialTheme.typography.bodySmall,
+						color = colors.onSurfaceVariant,
+					)
+					Row(
+						modifier = Modifier.fillMaxWidth(),
+						horizontalArrangement = Arrangement.End,
+					) {
+						Button(onClick = onDismiss) {
+							Text(stringResource(R.string.close))
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun SettingsSectionHeader(title: String) {
+	Text(
+		text = title.uppercase(),
+		style = MaterialTheme.typography.labelMedium,
+		color = MaterialTheme.colorScheme.onSurfaceVariant,
+		modifier = Modifier.padding(horizontal = 16.dp),
+	)
 }
 
 @Composable
@@ -1471,24 +1757,35 @@ private fun SheetNavRow(
 @Composable
 private fun SheetToggleRow(
 	title: String,
+	subtitle: String? = null,
 	checked: Boolean,
+	enabled: Boolean = true,
 	onCheckedChange: (Boolean) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable { onCheckedChange(!checked) }
+			.clickable(enabled = enabled) { onCheckedChange(!checked) }
 			.padding(horizontal = 16.dp, vertical = 10.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Text(
-			text = title,
-			style = MaterialTheme.typography.bodyLarge,
-			color = MaterialTheme.colorScheme.onSurface,
-			modifier = Modifier.weight(1f),
-		)
+		Column(Modifier.weight(1f)) {
+			Text(
+				text = title,
+				style = MaterialTheme.typography.bodyLarge,
+				color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+			if (!subtitle.isNullOrBlank()) {
+				Text(
+					text = subtitle,
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
+		}
 		IosSwitch(
 			checked = checked,
+			enabled = enabled,
 			onCheckedChange = onCheckedChange,
 		)
 	}

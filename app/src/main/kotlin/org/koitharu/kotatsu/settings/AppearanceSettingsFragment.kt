@@ -46,11 +46,16 @@ import org.koitharu.kotatsu.core.util.ext.sortedWithSafe
 import org.koitharu.kotatsu.core.util.ext.toList
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.parsers.util.toTitleCase
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.settings.appearance.PreviewSettingsFragment
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.LocalAppSettings
 import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
+import org.koitharu.kotatsu.ui.motion.MOTION_PACE_OPTIONS
+import org.koitharu.kotatsu.ui.motion.formatMotionPaceLabel
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.PreviewChoiceSettingsItem
@@ -248,12 +253,17 @@ private fun AppearanceScreen(
 	}
 
 	// Bound preferences
+	val appSettings = LocalAppSettings.current
 	var accentColor by rememberStringPref(AppSettings.KEY_ACCENT_COLOR, AccentColor.RED.name)
 	val theme by rememberStringPref(AppSettings.KEY_THEME, ThemeMode.SYSTEM.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
 	var appFont by rememberStringPref(AppSettings.KEY_APP_FONT, AppFont.DEFAULT.name)
 	var liquidGlass by rememberBooleanPref(AppSettings.KEY_LIQUID_GLASS, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+	val reduceDynamicBlur by (appSettings?.reduceDynamicBlur ?: remember { MutableStateFlow(false) })
+		.collectAsStateWithLifecycle()
 	var reduceAnimation by rememberBooleanPref(AppSettings.KEY_REDUCE_ANIMATION, false)
+	val motionPace by (appSettings?.motionPace ?: remember { MutableStateFlow(1.0f) })
+		.collectAsStateWithLifecycle()
 	var glassPerformance by rememberBooleanPref(AppSettings.KEY_GLASS_PERFORMANCE, false)
 	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
 	var hideStatusBar by rememberBooleanPref(AppSettings.KEY_HIDE_STATUS_BAR, false)
@@ -347,11 +357,39 @@ private fun AppearanceScreen(
 				}
 				item { pos ->
 					SwitchSettingsItem(
+						title = stringResource(R.string.reduce_dynamic_blur),
+						subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
+						checked = !reduceDynamicBlur,
+						onCheckedChange = { enabled ->
+							appSettings?.setReduceDynamicBlur(!enabled)
+							barBlur = enabled
+						},
+						icon = R.drawable.ic_blur,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SwitchSettingsItem(
 						title = stringResource(R.string.reduce_animation),
 						subtitle = stringResource(R.string.reduce_animation_subtitle),
 						checked = reduceAnimation,
 						onCheckedChange = { reduceAnimation = it },
 						icon = R.drawable.ic_eye_off,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					val motionPaceLabels = remember { MOTION_PACE_OPTIONS.map(::formatMotionPaceLabel) }
+					val motionPaceIndex = MOTION_PACE_OPTIONS.indexOfFirst { it == motionPace }.let { if (it >= 0) it else 1 }
+					SegmentedSettingsItem(
+						title = stringResource(R.string.animation_speed),
+						subtitle = stringResource(R.string.animation_speed_subtitle),
+						labels = motionPaceLabels,
+						selectedIndex = motionPaceIndex,
+						onSelected = { idx ->
+							appSettings?.setMotionPace(MOTION_PACE_OPTIONS[idx])
+						},
+						icon = R.drawable.ic_timer,
 						shape = pos.shape,
 					)
 				}
@@ -655,8 +693,11 @@ private fun AppearanceScreen(
 					SwitchSettingsItem(
 						title = stringResource(R.string.bar_blur),
 						subtitle = stringResource(R.string.bar_blur_summary),
-						checked = barBlur,
-						onCheckedChange = { barBlur = it },
+						checked = !reduceDynamicBlur,
+						onCheckedChange = { enabled ->
+							barBlur = enabled
+							appSettings?.setReduceDynamicBlur(!enabled)
+						},
 						icon = R.drawable.ic_blur,
 						shape = pos.shape,
 					)
