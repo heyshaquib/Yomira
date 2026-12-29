@@ -10,7 +10,7 @@ import org.koitharu.kotatsu.settings.AppearanceSettingsFragment
 import org.koitharu.kotatsu.settings.search.SettingsItem
 import org.koitharu.kotatsu.settings.search.filterSettingsItems
 
-class Phase6SettingsTest {
+class SettingsSearchMatcherTest {
 
 	@Test
 	fun settingsSearchRanksExactAndPrefixMatchesAboveKeywordMatches() {

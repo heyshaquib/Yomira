@@ -13,7 +13,7 @@ import org.koitharu.kotatsu.ui.motion.MORNYE_STAR_UNSET_DIP
 import org.koitharu.kotatsu.ui.motion.computeSeriesHeroPose
 import org.koitharu.kotatsu.ui.motion.starBounceTarget
 
-class Phase4MenuHeroTest {
+class HeldMenuAndHeroPoseTest {
 
 	@Test
 	fun starBounceTargetPeaksOnActivateAndDipsOnClear() {
