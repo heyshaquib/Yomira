@@ -111,6 +111,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 			val pinnedOnly by viewModel.pinnedOnly.collectAsState()
 			val localOnly by viewModel.localOnly.collectAsState()
 			val gridScale by viewModel.gridScale.collectAsState()
+			val isTitleTapToReadEnabled by viewModel.isTitleTapToReadEnabled.collectAsState()
 			val mangaState by viewModel.mangaState.collectAsState()
 			val novelState by viewModel.novelState.collectAsState()
 			val rememberedActions = remember { actions }
@@ -123,7 +124,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 					pinnedOnly = pinnedOnly,
 					localOnly = localOnly,
 					gridScale = gridScale,
-					isTitleTapToReadEnabled = false,
+					isTitleTapToReadEnabled = isTitleTapToReadEnabled,
 					mangaState = mangaState,
 					novelState = novelState,
 					imageLoader = coil,

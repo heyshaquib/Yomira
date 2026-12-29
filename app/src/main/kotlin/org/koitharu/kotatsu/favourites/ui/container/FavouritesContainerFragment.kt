@@ -246,6 +246,7 @@ class FavouritesContainerFragment :
 			val isEmpty by viewModel.isEmpty.collectAsStateWithLifecycle()
 			val listMode by viewModel.listMode.collectAsStateWithLifecycle()
 			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
+			val titleTapToRead by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
 			val currentSelectedIds = selectedIds.value
 			val isSelecting = currentSelectedIds.isNotEmpty()
 
@@ -443,7 +444,7 @@ class FavouritesContainerFragment :
 									settingsListMode = listMode,
 									sortOrder = pageSortOrder,
 									gridScale = gridScale,
-									isTitleTapToReadEnabled = false,
+									isTitleTapToReadEnabled = titleTapToRead,
 									selectedIds = pageSelectedIds,
 									canDragSelected = canDrag,
 									startInset = startDp,

@@ -58,6 +58,12 @@ class FavouritesListViewModel @Inject constructor(
 		valueProducer = { gridSize / 100f },
 	)
 
+	val isTitleTapToReadEnabled: StateFlow<Boolean> = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_TITLE_TAP_TO_READ,
+		valueProducer = { isTitleTapToReadEnabled },
+	)
+
 	fun setSortOrder(value: ListSortOrder) = controller.setSortOrder(value)
 
 	override fun setFilterOption(option: ListFilterOption, isApplied: Boolean) =

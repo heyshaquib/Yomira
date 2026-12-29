@@ -124,6 +124,12 @@ class FavouritesContainerViewModel @Inject constructor(
 		valueProducer = { gridSize / 100f },
 	)
 
+	val isTitleTapToReadEnabled: StateFlow<Boolean> = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_TITLE_TAP_TO_READ,
+		valueProducer = { isTitleTapToReadEnabled },
+	)
+
 	val activeSortOrder: StateFlow<ListSortOrder?> = _activeCategoryId
 		.flatMapLatest { id -> if (id == null) flowOf(null) else pageController(id).sortOrder }
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)

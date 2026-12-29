@@ -42,7 +42,7 @@ import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.databinding.ActivityStatsBinding
 import org.koitharu.kotatsu.settings.about.changelog.toReleaseNotes
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -97,7 +97,7 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
 		)
 		viewBinding.composeView.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				val version by viewModel.nextVersion.collectAsState()
 				val fetchError by viewModel.fetchError.collectAsState()
 				val isDownloading by viewModel.isDownloading.collectAsState()
@@ -141,7 +141,7 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 		dockComposeView = ComposeView(this).apply {
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 			setContent {
-				DropSauceTheme {
+				YomiraTheme {
 					val version by viewModel.nextVersion.collectAsState()
 					val isDownloading by viewModel.isDownloading.collectAsState()
 					val downloadProgress by viewModel.downloadProgress.collectAsState()

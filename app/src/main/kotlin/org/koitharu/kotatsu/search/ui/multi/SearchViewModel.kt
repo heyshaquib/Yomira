@@ -97,6 +97,12 @@ class SearchViewModel @Inject constructor(
 		valueProducer = { gridSize / 100f },
 	)
 
+	val isTitleTapToReadEnabled: StateFlow<Boolean> = settings.observeAsStateFlow(
+		scope = viewModelScope + Dispatchers.Default,
+		key = AppSettings.KEY_TITLE_TAP_TO_READ,
+		valueProducer = { isTitleTapToReadEnabled },
+	)
+
 	private val _mangaCache = MutableStateFlow(ScopeCache())
 	private val _novelCache = MutableStateFlow(ScopeCache())
 
