@@ -46,7 +46,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import androidx.lifecycle.lifecycleScope
-import androidx.transition.ChangeBounds
 import androidx.transition.Fade
 import androidx.transition.Slide
 import androidx.transition.Transition
@@ -1015,11 +1014,6 @@ class ReaderActivity :
                 viewBinding.toolbarDocked?.let {
                     transition.addTransition(Slide(Gravity.BOTTOM).addTarget(it))
                 }
-                // The autoscroll panel dodges the docked toolbar's inset edge, so showing the
-                // toolbar re-lays it out. Without a ChangeBounds target for it that re-layout
-                // lands in one frame — the panel snaps to its new spot and the whole bottom
-                // area flashes before the toolbar finishes sliding in.
-                transition.addTransition(ChangeBounds().addTarget(viewBinding.timerControl))
                 // Re-dispatching insets changes the reader's own padding and the toolbar margins,
                 // which forces a full re-layout of the page view *while* the bars are sliding —
                 // that is the stutter. Hold it back until the slide is done.
