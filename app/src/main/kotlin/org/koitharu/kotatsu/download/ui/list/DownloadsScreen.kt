@@ -98,11 +98,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -153,6 +153,7 @@ import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.parsers.util.format
+import java.util.UUID
 import kotlin.math.roundToInt
 
 @Stable
@@ -365,10 +366,10 @@ private fun DownloadsTabPage(
 			val currentDownloadIds = remember(items) {
 				items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.id }
 			}
-			val expandedDownloadIds = remember(items) {
-				items.mapNotNullTo(HashSet()) { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }
+			val expandedDownloadIds: Set<UUID> = remember(items) {
+				items.mapNotNull { (it as? DownloadItemModel)?.takeIf { d -> d.isExpanded }?.id }.toSet()
 			}
-			var lastExpandedDownloadIds by remember { mutableStateOf(expandedDownloadIds) }
+			var lastExpandedDownloadIds by remember { mutableStateOf<Set<UUID>>(expandedDownloadIds) }
 			var isExpandAnimating by remember { mutableStateOf(false) }
 			if (expandedDownloadIds != lastExpandedDownloadIds) {
 				val toggled = (expandedDownloadIds - lastExpandedDownloadIds) + (lastExpandedDownloadIds - expandedDownloadIds)
@@ -556,9 +557,10 @@ private fun DownloadCard(
 ) {
 	val context = LocalContext.current
 	val density = LocalDensity.current
+	val windowInfo = LocalWindowInfo.current
 	val colors = MaterialTheme.colorScheme
 	val motion = MaterialTheme.motionScheme
-	val wide = LocalConfiguration.current.screenWidthDp >= 600
+	val wide = with(density) { windowInfo.containerSize.width.toDp() } >= 600.dp
 	val chapters by item.chapters.collectAsStateWithLifecycle()
 
 	val currentItem by rememberUpdatedState(item)

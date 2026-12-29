@@ -851,7 +851,9 @@ class ReaderActivity :
     override fun onPdfLink(chapterId: Long, file: File, link: PdfPages.Link) {
         val uri = link.uri
         if (uri != null) {
-            router.openExternalBrowser(uri.toString())
+            if (!router.openExternalBrowser(uri.toString())) {
+                Snackbar.make(viewBinding.container, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+            }
         } else if (link.pageIndex != PdfPages.NO_PAGE) {
             openPdfPage(chapterId, file, link.pageIndex)
         }

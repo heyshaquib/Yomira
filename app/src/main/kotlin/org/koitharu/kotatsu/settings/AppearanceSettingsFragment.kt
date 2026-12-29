@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -251,6 +252,7 @@ private fun AppearanceScreen(
 	onProtectToggle: (Boolean) -> Unit,
 ) {
 	val ctx = LocalContext.current
+	val resources = LocalResources.current
 
 	// Enum-backed array sources (top section only; below-the-fold sections load lazily in their items)
 	val followSystemLabel = stringResource(R.string.follow_system)
@@ -345,11 +347,11 @@ private fun AppearanceScreen(
 						stepSize = 10,
 						valueLabel = { v ->
 							when {
-								v <= 80 -> ctx.getString(R.string.ui_scale_smallest)
-								v < 100 -> ctx.getString(R.string.ui_scale_smaller)
-								v == 100 -> ctx.getString(R.string.ui_scale_default)
-								v < 120 -> ctx.getString(R.string.ui_scale_larger)
-								else -> ctx.getString(R.string.ui_scale_largest)
+								v <= 80 -> resources.getString(R.string.ui_scale_smallest)
+								v < 100 -> resources.getString(R.string.ui_scale_smaller)
+								v == 100 -> resources.getString(R.string.ui_scale_default)
+								v < 120 -> resources.getString(R.string.ui_scale_larger)
+								else -> resources.getString(R.string.ui_scale_largest)
 							}
 						},
 						onValueChange = { uiScale = it },
@@ -547,8 +549,8 @@ private fun AppearanceScreen(
 		}
 		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
 		item {
-			val searchSuggestionEntries = remember {
-				SearchSuggestionType.entries.map { ctx.getString(it.titleResId) }
+			val searchSuggestionEntries = remember(resources) {
+				SearchSuggestionType.entries.map { resources.getString(it.titleResId) }
 			}
 			val searchSuggestionValues = remember { SearchSuggestionType.entries.names().toList() }
 			// Same default as AppSettings.searchSuggestionTypes: every type on until picked otherwise.
@@ -672,12 +674,12 @@ private fun AppearanceScreen(
 			// PIN works without a device screen lock, so the option is always available; the method
 			// chooser greys out the device-auth choice when biometric/credential auth is unsupported.
 			val protectAppSummary = stringResource(R.string.require_unlock_summary)
-			val protectTimeoutEntries = remember {
-				AppProtectionTimeout.entries.map { ctx.getString(it.titleResId) }
+			val protectTimeoutEntries = remember(resources) {
+				AppProtectionTimeout.entries.map { resources.getString(it.titleResId) }
 			}
 			val protectTimeoutValues = remember { AppProtectionTimeout.entries.names().toList() }
-			val screenshotsPolicyEntries = remember {
-				ctx.resources.getStringArray(R.array.screenshots_policy).toList()
+			val screenshotsPolicyEntries = remember(resources) {
+				resources.getStringArray(R.array.screenshots_policy).toList()
 			}
 			val screenshotsPolicyValues = remember { ScreenshotsPolicy.entries.names().toList() }
 			SettingsGroup(title = stringResource(R.string.privacy)) {

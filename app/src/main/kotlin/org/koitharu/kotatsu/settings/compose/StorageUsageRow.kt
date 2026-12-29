@@ -68,7 +68,7 @@ fun StorageUsageRow(
 			val used = usage.savedManga.bytes + usage.pagesCache.bytes + usage.otherCache.bytes
 			val total = used + usage.available.bytes
 			Text(
-				text = ctx.getString(
+				text = stringResource(
 					R.string.memory_usage_pattern,
 					FileSize.BYTES.format(ctx, used),
 					FileSize.BYTES.format(ctx, total),

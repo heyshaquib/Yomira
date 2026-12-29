@@ -108,7 +108,8 @@ class JsHost @Inject constructor(
 	// resolver. The real exception is retained because the JS bridge can only return plain JSON.
 	private val cloudFlareErrors = ConcurrentHashMap<String, CloudFlareException>()
 
-	@SuppressLint("SetJavaScriptEnabled")
+	// onRenderProcessGone returns true on the client below; androidx.webkit misdetects anonymous subclasses.
+	@SuppressLint("SetJavaScriptEnabled", "MissingOnRenderProcessGone")
 	private suspend fun ensureReady(): Realm {
 		realm?.let { return it }
 		return bootMutex.withLock {
@@ -128,10 +129,10 @@ class JsHost @Inject constructor(
 					}
 
 					// Not handling it kills the app. The next call starts over with a new WebView.
-					override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+					override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
 						if (realm === fresh) realm = null
 						fresh.gone.completeExceptionally(JsException(context.getString(R.string.error_occurred)))
-						view.destroy()
+						view?.destroy()
 						return true
 					}
 				}

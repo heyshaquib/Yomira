@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.lnreader.js
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
@@ -80,6 +81,8 @@ internal class LnPageRenderer(private val context: Context) {
 		return "(function(){return location.protocol!=='about:'&&document.readyState==='complete'&&$condition})()"
 	}
 
+	// androidx.webkit flags WebViewClient despite the onRenderProcessGone override returning true below.
+	@SuppressLint("MissingOnRenderProcessGone")
 	private class Client(
 		private val site: HttpUrl,
 		private val isStatusIgnored: Boolean,
@@ -102,7 +105,7 @@ internal class LnPageRenderer(private val context: Context) {
 			}
 		}
 
-		override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+		override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
 			// Not handling it kills the app
 			failure.completeExceptionally(IOException("fetchViaWebview: the page crashed"))
 			return true

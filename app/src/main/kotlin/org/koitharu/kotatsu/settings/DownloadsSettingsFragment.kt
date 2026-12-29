@@ -112,9 +112,13 @@ class DownloadsSettingsFragment :
 	lateinit var mihonExtensionManager: MihonExtensionManager
 
 	private val storageSummary = MutableStateFlow<String?>(null)
+	private val storageSummaryFlow = storageSummary.asStateFlow()
 	private val directoryCount = MutableStateFlow(0)
+	private val directoryCountFlow = directoryCount.asStateFlow()
 	private val pagesDirSummary = MutableStateFlow<String?>(null)
+	private val pagesDirSummaryFlow = pagesDirSummary.asStateFlow()
 	private val dozeAvailable = MutableStateFlow(false)
+	private val dozeAvailableFlow = dozeAvailable.asStateFlow()
 
 	private val pickFileTreeLauncher = OpenDocumentTreeHelper(this) {
 		if (it != null) onDirectoryPicked(it)
@@ -135,10 +139,10 @@ class DownloadsSettingsFragment :
 		setContent {
 			YomiraTheme {
 				DownloadsScreen(
-					storageSummary = storageSummary.asStateFlow(),
-					directoryCount = directoryCount.asStateFlow(),
-					pagesDirSummary = pagesDirSummary.asStateFlow(),
-					dozeAvailable = dozeAvailable.asStateFlow(),
+					storageSummary = storageSummaryFlow,
+					directoryCount = directoryCountFlow,
+					pagesDirSummary = pagesDirSummaryFlow,
+					dozeAvailable = dozeAvailableFlow,
 					onPickLocalManga = { router.openDirectoriesSettings() },
 					onPickLocalStorage = { router.showDirectorySelectDialog() },
 					onMeteredChanged = { updateDownloadsConstraints() },

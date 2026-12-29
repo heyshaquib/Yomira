@@ -20,26 +20,10 @@
 		android:visibility="gone"
 		tools:visibility="visible" />
 
-	<LinearLayout
+	<org.koitharu.kotatsu.history.ui.util.ReadingProgressView
+		android:id="@+id/progressView"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
-		android:layout_gravity="top|end"
-		android:gravity="end"
-		android:orientation="vertical">
-
-		<LinearLayout
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:gravity="center_vertical"
-			android:orientation="horizontal">
-
-			<org.koitharu.kotatsu.history.ui.util.ReadingProgressView
-				android:id="@+id/progressView"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content" />
-
-		</LinearLayout>
-
-	</LinearLayout>
+		android:layout_gravity="top|end" />
 
 </org.koitharu.kotatsu.core.ui.widgets.CoverCornersLayout>

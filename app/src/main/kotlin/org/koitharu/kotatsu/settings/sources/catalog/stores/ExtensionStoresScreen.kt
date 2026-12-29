@@ -40,9 +40,10 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
@@ -96,10 +97,13 @@ internal fun ExtensionStoresScreen(
 	val scope = rememberCoroutineScope()
 	val scroll = rememberScrollState()
 	val context = LocalContext.current
-	val wide = LocalConfiguration.current.screenWidthDp >= 600
+	val resources = LocalResources.current
+	val density = LocalDensity.current
+	val windowInfo = LocalWindowInfo.current
+	val wide = with(density) { windowInfo.containerSize.width.toDp() } >= 600.dp
 	val tileCorner = dimensionResource(R.dimen.tile_corner)
 	val tileShape = RoundedCornerShape(tileCorner)
-	val bottomClearance = with(LocalDensity.current) { bottomInset.toPx() }
+	val bottomClearance = with(density) { bottomInset.toPx() }
 	val haptic = rememberHapticEffect()
 	val ids = remember(stores) { stores.map { it.store.id } }
 	// Only preview the move until the handle is released. A health refresh can replace
@@ -149,7 +153,7 @@ internal fun ExtensionStoresScreen(
 					val store = item.store
 					val actions = buildList {
 						add(TonalActionItem(R.drawable.ic_content_copy, R.string.copy_store_url) {
-							context.copyToClipboard(context.getString(R.string.store_index_url), store.indexUrl)
+							context.copyToClipboard(resources.getString(R.string.store_index_url), store.indexUrl)
 						})
 						add(TonalActionItem(R.drawable.ic_edit, R.string.edit_store) { onEdit(item) })
 						add(TonalActionItem(R.drawable.ic_delete, R.string.remove_store) { onRemove(item) })

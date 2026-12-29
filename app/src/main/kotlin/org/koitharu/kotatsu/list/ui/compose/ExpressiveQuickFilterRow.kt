@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -740,6 +741,9 @@ private fun ChipIcon(
 private data object SpringWidthElement : ModifierNodeElement<SpringWidthNode>() {
 	override fun create() = SpringWidthNode()
 	override fun update(node: SpringWidthNode) = Unit
+	override fun InspectorInfo.inspectableProperties() {
+		name = "springWidth"
+	}
 }
 
 private class SpringWidthNode : Modifier.Node(), LayoutModifierNode, DrawModifierNode {

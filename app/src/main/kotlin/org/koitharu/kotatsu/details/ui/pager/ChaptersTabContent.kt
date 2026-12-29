@@ -27,9 +27,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,10 +164,8 @@ internal fun ChaptersTabContent(
 	}
 	if (isReversed != reverseTracker.lastReversed) {
 		reverseTracker.lastReversed = isReversed
-		reverseTracker.pendingScroll = if (isGridView) {
-			gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
-		} else {
-			listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+		reverseTracker.pendingScroll = Snapshot.withoutReadObservation {
+			captureScrollPosition(isGridView, gridState, listState)
 		}
 	}
 	LaunchedEffect(items) {
@@ -851,4 +852,14 @@ private fun findChapterSectionTitle(items: List<ListModel>, position: Int, conte
 	val volume = (position downTo 0).firstNotNullOfOrNull { items.getOrNull(it) as? ListHeader }?.getText(context)
 	val chapter = (items.getOrNull(position) as? ChapterListItem)?.chapter?.numberString()?.let { "#$it" }
 	return listOfNotNull(volume, chapter).joinToString(" • ")
+}
+
+private fun captureScrollPosition(
+	isGridView: Boolean,
+	gridState: LazyGridState,
+	listState: LazyListState,
+): Pair<Int, Int> = if (isGridView) {
+	gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+} else {
+	listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
 }

@@ -68,7 +68,8 @@
 					android:layout_weight="1"
 					android:ellipsize="end"
 					android:maxLines="2"
-					android:textAppearance="?attr/textAppearanceTitleSmall" />
+					android:textAppearance="?attr/textAppearanceTitleSmall"
+					tools:ignore="NestedWeights" />
 
 			</LinearLayout>
 

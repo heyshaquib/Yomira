@@ -114,13 +114,17 @@ class StatsWidget : AppWidgetProvider() {
 				it.setViewVisibility(R.id.widget_stats_weekdays, View.GONE)
 			}
 			it.setOnClickPendingIntent(R.id.widget_stats_root, clickPi)
-			colors?.let { c -> WidgetTheme.apply(it, c) }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && colors != null) {
+				WidgetTheme.apply(it, colors)
+			}
 		}
 		val compact = RemoteViews(context.packageName, R.layout.widget_stats_compact).also {
 			it.setTextViewText(R.id.widget_stats_today_value, todayText)
 			it.setTextViewText(R.id.widget_stats_subtitle, subtitleText)
 			it.setOnClickPendingIntent(R.id.widget_stats_root, clickPi)
-			colors?.let { c -> WidgetTheme.apply(it, c) }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && colors != null) {
+				WidgetTheme.apply(it, colors)
+			}
 		}
 		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			RemoteViews(
@@ -154,7 +158,7 @@ class StatsWidget : AppWidgetProvider() {
 		dayIds.getOrNull(todayBucket)?.let { id ->
 			setInt(id, "setBackgroundResource", R.drawable.bg_appwidget_weekday_today)
 			setTextColor(id, activeColor)
-			if (colors != null) {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && colors != null) {
 				setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(colors.primaryContainer))
 			}
 		}

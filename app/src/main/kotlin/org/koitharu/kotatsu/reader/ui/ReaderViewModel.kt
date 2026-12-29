@@ -285,7 +285,6 @@ class ReaderViewModel @Inject constructor(
 
     override fun onCleared() {
         deleteReadChapters(isClosing = true)
-        super.onCleared()
     }
 
     override fun reload() {

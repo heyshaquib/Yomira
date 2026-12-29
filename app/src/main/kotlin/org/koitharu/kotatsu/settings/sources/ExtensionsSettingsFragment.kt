@@ -16,7 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -181,16 +181,16 @@ private fun ExtensionsScreen(
 	onBrowseSortOrderChanged: (SortOrder) -> Unit,
 	contentFilter: ContentWarning,
 ) {
-	val ctx = LocalContext.current
-	val sortEntries = remember {
-		SourcesSortOrder.entries.map { ctx.getString(it.titleResId) }
+	val resources = LocalResources.current
+	val sortEntries = remember(resources) {
+		SourcesSortOrder.entries.map { resources.getString(it.titleResId) }
 	}
 	val sortValues = remember { SourcesSortOrder.entries.names().toList() }
-	val incognitoEntries = remember {
-		ctx.resources.getStringArray(R.array.incognito_nsfw_options).toList()
+	val incognitoEntries = remember(resources) {
+		resources.getStringArray(R.array.incognito_nsfw_options).toList()
 	}
-	val incognitoValues = remember {
-		ctx.resources.getStringArray(R.array.incognito_nsfw_values).toList()
+	val incognitoValues = remember(resources) {
+		resources.getStringArray(R.array.incognito_nsfw_values).toList()
 	}
 
 	var sortOrder by rememberStringPref(AppSettings.KEY_SOURCES_ORDER, SourcesSortOrder.ALPHABETIC.name)

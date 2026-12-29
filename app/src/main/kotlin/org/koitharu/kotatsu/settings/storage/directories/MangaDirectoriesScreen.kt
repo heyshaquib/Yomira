@@ -42,8 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -151,8 +153,11 @@ private fun DirectoryCard(
 	modifier: Modifier = Modifier,
 ) {
 	val context = LocalContext.current
+	val resources = LocalResources.current
+	val density = LocalDensity.current
+	val windowInfo = LocalWindowInfo.current
 	val colors = MaterialTheme.colorScheme
-	val wide = LocalConfiguration.current.screenWidthDp >= 600
+	val wide = with(density) { windowInfo.containerSize.width.toDp() } >= 600.dp
 	val tileCorner = dimensionResource(R.dimen.tile_corner)
 	val cardPad = if (wide) 16.dp else 14.dp
 
@@ -163,8 +168,8 @@ private fun DirectoryCard(
 			0f
 		}
 	}
-	val availableText = remember(context, item.available) {
-		context.getString(R.string.available_pattern, FileSize.BYTES.format(context, item.available))
+	val availableText = remember(context, resources, item.available) {
+		resources.getString(R.string.available_pattern, FileSize.BYTES.format(context, item.available))
 	}
 
 	Column(

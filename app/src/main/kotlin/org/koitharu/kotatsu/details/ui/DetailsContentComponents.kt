@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -121,6 +122,7 @@ internal fun DescriptionCard(
 	val text = rich.text
 	val cardColor = MaterialTheme.colorScheme.surfaceContainer
 	val context = LocalContext.current
+	val resources = LocalResources.current
 	val haptic = LocalHapticFeedback.current
 	val fadeAlpha by animateFloatAsState(
 		targetValue = if (!expanded && hasOverflow) 1f else 0f,
@@ -141,10 +143,10 @@ internal fun DescriptionCard(
 		onLongClick = if (text.isNotEmpty()) {
 			{
 				haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-				context.copyToClipboard(context.getString(R.string.description), text)
+				context.copyToClipboard(resources.getString(R.string.description), text)
 				// Android 13+ shows its own clipboard confirmation, so don't stack a second one.
 				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-					context.toast(context.getString(R.string.copied_to_clipboard))
+					context.toast(resources.getString(R.string.copied_to_clipboard))
 				}
 			}
 		} else {

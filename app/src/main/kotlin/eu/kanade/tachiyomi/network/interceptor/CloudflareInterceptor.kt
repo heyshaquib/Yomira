@@ -126,7 +126,8 @@ class CloudflareInterceptor(
 	/** The message is matched by MihonMangaRepository to offer the captcha screen. */
 	private fun bypassFailure(cause: Throwable?) = IOException("Cloudflare bypass failed", cause)
 
-	@SuppressLint("SetJavaScriptEnabled")
+	// onRenderProcessGone returns true on the client below; androidx.webkit misdetects anonymous subclasses.
+	@SuppressLint("SetJavaScriptEnabled", "MissingOnRenderProcessGone")
 	private fun resolveWithWebView(originalRequest: Request, originalClearance: String?) {
 		// OkHttp doesn't support asynchronous interceptors, so this thread waits for the WebView
 		val latch = CountDownLatch(1)
@@ -165,7 +166,7 @@ class CloudflareInterceptor(
 				}
 			}
 
-			if (useIsolatedWorld) {
+			if (useIsolatedWorld && WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)) {
 				// An isolated world keeps the bridge out of the page's reach
 				val world = WebViewCompat.getExecutionWorld(view, BRIDGE_NAME)
 				val origins = setOf(originalRequest.url.origin())
@@ -220,7 +221,7 @@ class CloudflareInterceptor(
 					}
 				}
 
-				override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+				override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
 					// Not handling it kills the app, failing the bypass is enough
 					isRenderProcessGone = true
 					latch.countDown()
@@ -237,7 +238,7 @@ class CloudflareInterceptor(
 			webView?.run {
 				// Only destroy can be called on a WebView whose renderer is gone
 				if (!isRenderProcessGone) {
-					if (useIsolatedWorld) {
+					if (useIsolatedWorld && WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)) {
 						WebViewCompat.removeWebMessageListener(
 							this,
 							WebViewCompat.getExecutionWorld(this, BRIDGE_NAME),

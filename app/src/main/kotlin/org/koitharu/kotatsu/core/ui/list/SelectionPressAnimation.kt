@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.core.ui.list
 
 import android.animation.ValueAnimator
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -46,7 +47,12 @@ fun View.playSelectionPressAnimation(press: SelectionPress) {
 	cancelRipple()
 	val item = itemViewOrSelf()
 	item.cancelRipple()
-	if (ValueAnimator.getDurationScale() == 0f) {
+	val animatorsOff = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+		ValueAnimator.getDurationScale() == 0f
+	} else {
+		!ValueAnimator.areAnimatorsEnabled()
+	}
+	if (animatorsOff) {
 		return
 	}
 	val spring = item.getTag(R.id.selection_spring) as? SelectionSpring

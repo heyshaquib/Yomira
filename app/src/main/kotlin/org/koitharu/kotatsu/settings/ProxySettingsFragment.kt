@@ -52,6 +52,7 @@ class ProxySettingsFragment : BaseComposeSettingsFragment(R.string.proxy) {
 
 	private var testJob: Job? = null
 	private val isTesting = MutableStateFlow(false)
+	private val isTestingFlow = isTesting.asStateFlow()
 
 	@Inject
 	@BaseHttpClient
@@ -66,7 +67,7 @@ class ProxySettingsFragment : BaseComposeSettingsFragment(R.string.proxy) {
 		setContent {
 			YomiraTheme {
 				ProxyScreen(
-					isTesting = isTesting.asStateFlow(),
+					isTesting = isTestingFlow,
 					onTestConnection = ::testConnection,
 				)
 			}

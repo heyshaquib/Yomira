@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
@@ -56,7 +57,9 @@ class StreakWidget : AppWidgetProvider() {
 				R.id.widget_streak_root,
 				WidgetIntents.openActivity(appContext, Intent(appContext, StatsActivity::class.java), 0),
 			)
-			colors?.let { c -> WidgetTheme.apply(views, c) }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && colors != null) {
+				WidgetTheme.apply(views, colors)
+			}
 			appWidgetManager.updateAppWidget(appWidgetIds, views)
 		}
 	}

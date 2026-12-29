@@ -239,12 +239,12 @@ fun Context.playReminderHaptic() {
 		return
 	}
 	val vibrator = getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
-	val primitives = intArrayOf(
-		VibrationEffect.Composition.PRIMITIVE_SLOW_RISE,
-		VibrationEffect.Composition.PRIMITIVE_QUICK_FALL,
-		VibrationEffect.Composition.PRIMITIVE_TICK,
-	)
-	if (!vibrator.areAllPrimitivesSupported(*primitives)) {
+	if (!vibrator.areAllPrimitivesSupported(
+			VibrationEffect.Composition.PRIMITIVE_SLOW_RISE,
+			VibrationEffect.Composition.PRIMITIVE_QUICK_FALL,
+			VibrationEffect.Composition.PRIMITIVE_TICK,
+		)
+	) {
 		return
 	}
 	vibrator.vibrate(

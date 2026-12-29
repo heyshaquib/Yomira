@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -96,8 +97,7 @@ fun StatsScreen(
 	onCategoriesClear: () -> Unit,
 	onMangaClick: (Manga) -> Unit,
 ) {
-	val context = LocalContext.current
-	val resources = context.resources
+	val resources = LocalResources.current
 	val zone = remember { ZoneId.systemDefault() }
 	// Selections are per-snapshot: an index means nothing once the period or filter changes.
 	var selectedBucket by remember(stats) { mutableIntStateOf(-1) }
@@ -293,7 +293,7 @@ fun StatsScreen(
 		ComposeFastScroller(
 			listState = listState,
 			sectionTitleAt = {
-				context.getString(
+				resources.getString(
 					when (it) {
 						0, 1 -> R.string.total_read_time
 						2 -> R.string.reading_stats
@@ -313,8 +313,7 @@ private fun TopMangaSection(
 	imageLoader: ImageLoader,
 	onMangaClick: (Manga) -> Unit,
 ) {
-	val context = LocalContext.current
-	val resources = context.resources
+	val resources = LocalResources.current
 	val zone = remember { ZoneId.systemDefault() }
 	val colors = rememberRankColors(stats.records.size)
 	val total = remember(stats.records) {
@@ -336,7 +335,7 @@ private fun TopMangaSection(
 				TopMangaRow(
 					// The trailing "other" bucket is not a ranked title, so it gets no position.
 					rank = if (manga != null) index + 1 else null,
-					title = record.displayTitle(context),
+					title = record.displayTitle(resources),
 					duration = formatDurationShort(resources, record.duration),
 					percent = record.percentOf(total),
 					detail = record.detailLine(resources, zone),
@@ -385,8 +384,7 @@ private fun OtherMangaSheet(
 	onDismiss: () -> Unit,
 	onMangaClick: (Manga) -> Unit,
 ) {
-	val context = LocalContext.current
-	val resources = context.resources
+	val resources = LocalResources.current
 	val accent = MaterialTheme.colorScheme.secondary
 	ModalBottomSheet(
 		onDismissRequest = onDismiss,
@@ -419,7 +417,7 @@ private fun OtherMangaSheet(
 				val manga = record.manga
 				TopMangaRow(
 					rank = null,
-					title = record.displayTitle(context),
+					title = record.displayTitle(resources),
 					duration = formatDurationShort(resources, record.duration),
 					percent = record.percentOf(total),
 					detail = record.detailLine(resources, zone),
@@ -537,8 +535,8 @@ private fun CategoryDropdownChip(
 	}
 }
 
-private fun StatsRecord.displayTitle(context: android.content.Context): String =
-	manga?.title ?: context.getString(R.string.other_manga)
+private fun StatsRecord.displayTitle(resources: Resources): String =
+	manga?.title ?: resources.getString(R.string.other_manga)
 
 private fun StatsPeriod.rangeLabelResId(): Int = when (this) {
 	StatsPeriod.DAY -> R.string.stats_range_day

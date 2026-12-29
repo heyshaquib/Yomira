@@ -12,7 +12,8 @@
 		android:id="@+id/widget_item_body"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:background="@drawable/bg_appwidget_tile">
+		android:background="@drawable/bg_appwidget_tile"
+		tools:ignore="UselessParent">
 
 		<ImageView
 			android:id="@+id/widget_cover"

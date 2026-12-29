@@ -7,7 +7,7 @@
 		android:id="@+id/action_categories_order"
 		android:icon="@drawable/ic_categories_order"
 		android:title="@string/category_order"
-		app:showAsAction="always" />
+		app:showAsAction="ifRoom" />
 
 	<item
 		android:id="@+id/action_default_category"

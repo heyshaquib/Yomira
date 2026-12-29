@@ -84,7 +84,10 @@ class RegionBitmapDecoder(
 		val dstWidth = options.size.widthPx(options.scale) { full.width }
 		val dstHeight = options.size.heightPx(options.scale) { full.height }
 		val rect = regionRect(full.width, full.height, dstWidth, dstHeight)
-		rect.intersect(0, 0, full.width, full.height)
+		if (!rect.intersect(0, 0, full.width, full.height)) {
+			full.recycle()
+			return null
+		}
 		var scale = DecodeUtils.computeSizeMultiplier(rect.width(), rect.height(), dstWidth, dstHeight, options.scale, Size.ORIGINAL)
 		if (options.precision == Precision.INEXACT) {
 			scale = scale.coerceAtMost(1.0)

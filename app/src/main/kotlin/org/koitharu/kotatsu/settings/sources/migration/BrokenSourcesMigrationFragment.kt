@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
@@ -411,12 +412,12 @@ private fun BrokenSourcesMigrationScreen(
 							item { Spacer(Modifier.height(12.dp)) }
 						}
 						PinnedHeader(pinnedHeader) { index -> sectionHeader(index, 8.dp) }
-						val context = LocalContext.current
+						val resources = LocalResources.current
 						ComposeFastScroller(
 							listState = listState,
 							sectionTitleAt = { index ->
 								val hasInstalled = mihonSources.isNotEmpty() && index >= installedIndex
-								context.getString(if (hasInstalled) R.string.installed else R.string.recommended)
+								resources.getString(if (hasInstalled) R.string.installed else R.string.recommended)
 							},
 							pinnedHeader = pinnedHeader,
 						)

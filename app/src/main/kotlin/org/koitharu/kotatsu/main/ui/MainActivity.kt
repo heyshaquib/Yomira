@@ -286,7 +286,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	) {
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment, transition = transition)
-		barBlur?.invalidate()
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			barBlur?.invalidate()
+		}
 		if (fromUser) {
 			actionModeDelegate.finishActionMode()
 			viewBinding.appbar.setExpanded(true)
@@ -656,7 +658,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 		lastStatusBarZone = statusBarZone
 		viewBinding.statusBarScrim.updateLayoutParams { height = statusBarZone }
-		barBlur?.statusBarZone = statusBarZone.toFloat()
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			barBlur?.statusBarZone = statusBarZone.toFloat()
+		}
 		updateContainerBottomMargin()
 		// The rail sits at the start edge, so nothing next to it needs the start insets (system bars or cutout).
 		return insets.consume(v, typeMask, start = hasRail)
@@ -942,7 +946,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun onBarBlurChanged() {
-		val blur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && settings.isBarBlurEnabled) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+			viewBinding.statusBarScrim.isVisible = true
+			return
+		}
+		val blur = if (settings.isBarBlurEnabled) {
 			barBlur ?: BarBlur(viewBinding.container, viewBinding.bottomNav, ::resolveBottomBlurFactor).also {
 				it.statusBarZone = lastStatusBarZone.toFloat()
 				barBlur = it

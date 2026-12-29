@@ -74,6 +74,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	private val discordStoreProblem = MutableStateFlow<Int?>(null)
 
 	private val scrobblerSummary = MutableStateFlow<Map<ScrobblerService, String?>>(emptyMap())
+	private val scrobblerSummaryFlow = scrobblerSummary.asStateFlow()
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -83,7 +84,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val summaries by scrobblerSummary.asStateFlow().collectAsState()
+				val summaries by scrobblerSummaryFlow.collectAsState()
 				ServicesScreen(
 					scrobblerSummaries = summaries,
 					onOpenBulkTrack = {
@@ -107,7 +108,11 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 						val isFailing by discordAppClient.isFailing.collectAsState()
 						DiscordSettings(
 							appProblem = storeProblem ?: R.string.discord_app_unavailable.takeIf { isFailing },
-							onOpenStore = { router.openExternalBrowser(getString(R.string.url_discord_store)); Unit }
+							onOpenStore = {
+								if (!router.openExternalBrowser(getString(R.string.url_discord_store))) {
+									Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+								}
+							}
 								.takeIf { storeProblem != null },
 						)
 					},

@@ -179,6 +179,7 @@ object WidgetTheme {
 	}
 
 	fun apply(context: Context, views: RemoteViews) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
 		val colors = colors(context) ?: return
 		apply(views, colors)
 	}

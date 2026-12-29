@@ -12,6 +12,7 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -1259,7 +1260,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 				.setTextDirection(if (spec.isRtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
 				.setIncludePad(true)
 				.setLineSpacing(0f, spec.lineHeight / 100f)
-				.setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+				.setHighQualityBreakStrategyCompat()
 				.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
 				.apply {
 					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -1293,6 +1294,21 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 	private fun StaticLayout.Builder.enableInterWordJustificationCompat() {
 		// StaticLayout supports this value from API 26, but its current annotation only names API 29 constants.
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setJustificationMode(1)
+	}
+
+	private fun highQualityBreakStrategyCompat(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+		LineBreaker.BREAK_STRATEGY_HIGH_QUALITY
+	} else {
+		Layout.BREAK_STRATEGY_HIGH_QUALITY
+	}
+
+	@SuppressLint("WrongConstant")
+	private fun StaticLayout.Builder.setHighQualityBreakStrategyCompat(): StaticLayout.Builder =
+		setBreakStrategy(highQualityBreakStrategyCompat())
+
+	@SuppressLint("WrongConstant")
+	private fun TextView.enableHighQualityBreakStrategyCompat() {
+		breakStrategy = highQualityBreakStrategyCompat()
 	}
 
 	private fun createTextView(parent: ViewGroup, paged: Boolean): TextView = EpubSelectableTextView(parent.context).apply {
@@ -1419,7 +1435,7 @@ class EpubReaderFragment : BaseReaderFragment<FragmentReaderEpubBinding>() {
 		typeface = readerTypeface
 		setLineSpacing(0f, effectiveLineHeight / 100f)
 		includeFontPadding = true
-		breakStrategy = Layout.BREAK_STRATEGY_HIGH_QUALITY
+		enableHighQualityBreakStrategyCompat()
 		hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
 			isFallbackLineSpacing = true

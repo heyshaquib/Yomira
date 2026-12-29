@@ -24,7 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -163,7 +163,7 @@ private fun RootSettingsContent(
 	onSectionClick: (SettingsSection) -> Unit,
 	onUpdateClick: () -> Unit,
 ) {
-	val ctx = LocalContext.current
+	val resources = LocalResources.current
 	SettingsScaffold {
 		if (updateAvailable) {
 			item {
@@ -181,7 +181,7 @@ private fun RootSettingsContent(
 						val subtitle = if (section == SettingsSection.ABOUT) {
 							"${stringResource(R.string.app_name)} v$appVersion"
 						} else {
-							section.summaryRes.joinToString { ctx.getString(it) }
+							section.summaryRes.joinToString { resources.getString(it) }
 						}
 						SettingsItem(
 							title = stringResource(section.titleRes),

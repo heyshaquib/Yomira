@@ -53,6 +53,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
@@ -396,10 +397,10 @@ private fun SetupPage(state: BulkTrackUiState, actions: BulkTrackActions) {
 			item { Spacer(Modifier.height(12.dp)) }
 		}
 		PinnedHeader(pinnedHeader) { index -> sectionHeader(index, 8.dp) }
-		val context = LocalContext.current
+		val resources = LocalResources.current
 		ComposeFastScroller(
 			listState = listState,
-			sectionTitleAt = { context.getString(if (it >= categoriesIndex) R.string.categories else R.string.tracking) },
+			sectionTitleAt = { resources.getString(if (it >= categoriesIndex) R.string.categories else R.string.tracking) },
 			pinnedHeader = pinnedHeader,
 		)
 	}

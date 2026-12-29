@@ -1,9 +1,11 @@
 package org.koitharu.kotatsu.reader.ui.tts
 
+import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
@@ -170,7 +172,11 @@ class ReaderTtsService : LifecycleService() {
 				)
 				.build(),
 		)
-		NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(isPlaying))
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+			ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+		) {
+			NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(isPlaying))
+		}
 	}
 
 	private fun startForeground() {

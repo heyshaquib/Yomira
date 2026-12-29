@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.core.ui
 
+import android.annotation.SuppressLint
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -23,6 +24,8 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.WindowCompat
 import androidx.core.view.doOnPreDraw
@@ -40,6 +43,11 @@ class ThemeSwitchCoverActivity : Activity() {
 	private var targetClass: Class<out Activity>? = null
 	private var isRevealed = false
 	private var revealAnimator: ValueAnimator? = null
+	private val backInvokedCallback: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+		OnBackInvokedCallback { }
+	} else {
+		null
+	}
 
 	private val lifecycleCallbacks = object : DefaultActivityLifecycleCallbacks {
 		override fun onActivityStarted(activity: Activity) {
@@ -87,8 +95,15 @@ class ThemeSwitchCoverActivity : Activity() {
 			window.isStatusBarContrastEnforced = false
 			window.isNavigationBarContrastEnforced = false
 		}
-		window.attributes = window.attributes.apply {
-			layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			window.attributes = window.attributes.apply {
+				layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+			}
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			(backInvokedCallback as? OnBackInvokedCallback)?.let {
+				onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+			}
 		}
 		val view = CircularRevealCoverView(this, shot, originX, originY)
 		coverView = view
@@ -102,6 +117,11 @@ class ThemeSwitchCoverActivity : Activity() {
 	}
 
 	override fun onDestroy() {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			(backInvokedCallback as? OnBackInvokedCallback)?.let {
+				onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it)
+			}
+		}
 		revealAnimator?.cancel()
 		revealAnimator = null
 		application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks)
@@ -111,6 +131,7 @@ class ThemeSwitchCoverActivity : Activity() {
 		super.onDestroy()
 	}
 
+	@SuppressLint("GestureBackNavigation")
 	@Deprecated("Deprecated in Java")
 	override fun onBackPressed() = Unit
 

@@ -57,7 +57,9 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 
 	private val viewModel by viewModels<TrackerSettingsViewModel>()
 	private val notificationsEnabledState = MutableStateFlow(false)
+	private val notificationsEnabledFlow = notificationsEnabledState.asStateFlow()
 	private val dozeAvailableState = MutableStateFlow(false)
+	private val dozeAvailableFlow = dozeAvailableState.asStateFlow()
 
 	private val startForDozeResult = registerForActivityResult(
 		ActivityResultContracts.StartActivityForResult(),
@@ -73,9 +75,9 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val notificationsEnabled by notificationsEnabledState.asStateFlow().collectAsState()
+				val notificationsEnabled by notificationsEnabledFlow.collectAsState()
 				val categories by viewModel.categories.collectAsState()
-				val dozeAvailable by dozeAvailableState.asStateFlow().collectAsState()
+				val dozeAvailable by dozeAvailableFlow.collectAsState()
 				TrackerScreen(
 					notificationsEnabled = notificationsEnabled,
 					categories = categories,

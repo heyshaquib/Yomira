@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.core.util.ext
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
@@ -70,6 +71,7 @@ val ViewGroup.hasVisibleChildren: Boolean
  * drawing the title even in the expanded (below-the-toolbar) position; this TextView takes its place
  * at the exact same spot. Must live in the CTL's parallax layer so it collapses away like the title.
  */
+@SuppressLint("RestrictedApi")
 fun TextView.bindExpandedSearchTitle(
 	ctl: CollapsingToolbarLayout,
 	title: CharSequence?,

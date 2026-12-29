@@ -17,6 +17,8 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.network.webview.adblock.AdBlock
 import java.io.ByteArrayInputStream
 
+// androidx.webkit flags WebViewClient despite the onRenderProcessGone override returning true below.
+@SuppressLint("MissingOnRenderProcessGone")
 open class BrowserClient(
 	private val callback: BaseBrowserActivity,
 	private val adBlock: AdBlock?,
@@ -46,7 +48,7 @@ open class BrowserClient(
 		callback.onHistoryChanged()
 	}
 
-	override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+	override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
 		// Not handling it kills the app along with the page
 		Toast.makeText(callback, R.string.error_occurred, Toast.LENGTH_SHORT).show()
 		callback.finish()

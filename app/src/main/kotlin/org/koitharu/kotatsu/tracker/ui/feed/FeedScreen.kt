@@ -301,10 +301,10 @@ fun FeedScreen(
 	// chapters (so AnimatedVisibility moves siblings in lockstep), keeping full rearrangement animations
 	// for additions, removals, swipes, and filtering.
 	val currentFeedIds = remember(items) { items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.id } }
-	val expandedFeedIds = remember(items) {
-		items.mapNotNullTo(HashSet()) { (it as? FeedItem)?.takeIf { f -> f.isExpanded }?.id }
+	val expandedFeedIds: Set<Long> = remember(items) {
+		items.mapNotNull { (it as? FeedItem)?.takeIf { f -> f.isExpanded }?.id }.toSet()
 	}
-	var lastExpandedFeedIds by remember { mutableStateOf(expandedFeedIds) }
+	var lastExpandedFeedIds by remember { mutableStateOf<Set<Long>>(expandedFeedIds) }
 	var isExpandAnimating by remember { mutableStateOf(false) }
 	if (expandedFeedIds != lastExpandedFeedIds) {
 		val toggled = (expandedFeedIds - lastExpandedFeedIds) + (lastExpandedFeedIds - expandedFeedIds)

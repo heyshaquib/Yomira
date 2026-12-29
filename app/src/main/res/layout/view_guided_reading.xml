@@ -13,7 +13,7 @@
 	app:layout_insetEdge="bottom">
 
 	<LinearLayout
-		android:id="@+id/pill_controls"
+		android:id="@+id/guided_pill_controls"
 		android:layout_gravity="center_vertical|end"
 		android:clickable="true"
 		android:layout_width="wrap_content"
@@ -54,7 +54,7 @@
 	</LinearLayout>
 
 	<com.google.android.material.button.MaterialButton
-		android:id="@+id/fold_pill"
+		android:id="@+id/guided_fold_pill"
 		style="?materialIconButtonStyle"
 		android:layout_width="48dp"
 		android:layout_height="48dp"

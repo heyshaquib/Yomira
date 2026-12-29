@@ -54,7 +54,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -214,7 +213,6 @@ private fun AboutScreen(
 	onExportLog: () -> Unit,
 	onOpenDeveloperTools: () -> Unit,
 ) {
-	val ctx = LocalContext.current
 	SettingsScaffold {
 		// Hero header: app icon + name + version chip — gives the About screen a sense of place
 		// instead of being just another list of links.
@@ -225,7 +223,7 @@ private fun AboutScreen(
 				item { pos ->
 					ActionSettingsItem(
 						title = stringResource(R.string.check_for_updates),
-						subtitle = ctx.getString(R.string.app_version, appVersion),
+						subtitle = stringResource(R.string.app_version, appVersion),
 						icon = R.drawable.ic_app_update,
 						shape = pos.shape,
 						enabled = checkUpdatesEnabled,

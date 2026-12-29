@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.dimensionResource
@@ -114,7 +115,7 @@ class PreviewSettingsFragment : BaseComposeSettingsFragment(R.string.details_app
 
 @Composable
 private fun DetailsAppearanceScreen() {
-	val ctx = LocalContext.current
+	val resources = LocalResources.current
 	var uiMode by rememberStringPref(AppSettings.KEY_DETAILS_UI, DetailsUiMode.COMPACT.name)
 	var backdrop by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)
 	var backdropBlurAmount by rememberDetailsBackdropBlurPref(AppSettings.KEY_DETAILS_BACKDROP_BLUR_AMOUNT, 2)
@@ -154,9 +155,9 @@ private fun DetailsAppearanceScreen() {
 						enabled = backdrop,
 						valueLabel = { valVal ->
 							when (valVal) {
-								0 -> ctx.getString(R.string.details_backdrop_blur_none)
-								1 -> ctx.getString(R.string.details_backdrop_blur_light)
-								else -> ctx.getString(R.string.details_backdrop_blur_default)
+								0 -> resources.getString(R.string.details_backdrop_blur_none)
+								1 -> resources.getString(R.string.details_backdrop_blur_light)
+								else -> resources.getString(R.string.details_backdrop_blur_default)
 							}
 						}
 					)

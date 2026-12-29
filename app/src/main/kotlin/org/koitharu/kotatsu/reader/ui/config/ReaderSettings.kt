@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.reader.ui.config
 
 import android.graphics.Bitmap
 import android.view.View
-import androidx.annotation.CheckResult
 import androidx.collection.scatterSetOf
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import dagger.assisted.Assisted
@@ -85,7 +84,6 @@ data class ReaderSettings(
 		isPagesCropEnabledStandard
 	}
 
-	@CheckResult
 	fun applyBitmapConfig(ssiv: SubsamplingScaleImageView): Boolean {
 		val config = bitmapConfig
 		val factory = ssiv.regionDecoderFactory

@@ -32,8 +32,8 @@ class ReaderPill(context: Context, attrs: AttributeSet) : FrameLayout(context, a
 
 	override fun onFinishInflate() {
 		super.onFinishInflate()
-		controls = findViewById(R.id.pill_controls)
-		expand = findViewById(R.id.fold_pill)
+		controls = findViewById(R.id.pill_controls) ?: findViewById(R.id.guided_pill_controls)
+		expand = findViewById(R.id.fold_pill) ?: findViewById(R.id.guided_fold_pill)
 		expand.setOnClickListener { setFolded(false) }
 		ViewCompat.addAccessibilityAction(controls, context.getString(R.string.collapse)) { _, _ ->
 			setFolded(true)

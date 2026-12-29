@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.view.View
 import android.view.animation.AnimationUtils
 import androidx.collection.LongSet
@@ -76,7 +77,16 @@ abstract class AbstractSelectionItemDecoration : RecyclerView.ItemDecoration() {
 		fades[id] = if (elapsed < duration) now - (duration - elapsed) else now
 	}
 
-	private fun fadeDuration() = (FADE_DURATION * ValueAnimator.getDurationScale()).toLong()
+	private fun fadeDuration(): Long {
+		val scale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			ValueAnimator.getDurationScale()
+		} else if (ValueAnimator.areAnimatorsEnabled()) {
+			1f
+		} else {
+			0f
+		}
+		return (FADE_DURATION * scale).toLong()
+	}
 
 	private fun overlayAlpha(id: Long, now: Long, duration: Long): Float {
 		val isSelected = id in selection

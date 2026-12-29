@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.search.ui
 
+import android.annotation.SuppressLint
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.StaticLayout
@@ -148,6 +149,8 @@ class MangaListActivity :
 		}
 	}
 
+	// Reads Material library-group CollapsingToolbarLayout typography getters to align the language pill.
+	@SuppressLint("RestrictedApi")
 	private fun applyLanguage(ctl: CollapsingToolbarLayout, name: String, lang: String) {
 		val button = viewBinding.buttonLanguage
 		button.text = lang

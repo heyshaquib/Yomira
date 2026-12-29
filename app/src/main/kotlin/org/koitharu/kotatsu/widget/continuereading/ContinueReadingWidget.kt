@@ -134,12 +134,16 @@ class ContinueReadingWidget : AppWidgetProvider() {
 		val wide = RemoteViews(context.packageName, R.layout.widget_continue_reading).also {
 			applyWide(it, manga.title, subtitle, chapterText, percent, wideCover)
 			wirePendingIntents(context, it, manga, history)
-			colors?.let { c -> WidgetTheme.apply(it, c) }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && colors != null) {
+				WidgetTheme.apply(it, colors)
+			}
 		}
 		val small = RemoteViews(context.packageName, R.layout.widget_continue_reading_small).also {
 			applySmall(it, manga.title, percent, compactCover)
 			wirePendingIntents(context, it, manga, history)
-			colors?.let { c -> WidgetTheme.apply(it, c) }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && colors != null) {
+				WidgetTheme.apply(it, colors)
+			}
 		}
 		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			RemoteViews(

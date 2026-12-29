@@ -13,7 +13,8 @@
 		android:layout_height="wrap_content"
 		android:layout_gravity="center"
 		android:gravity="center_horizontal"
-		android:orientation="vertical">
+		android:orientation="vertical"
+		tools:ignore="UselessParent">
 
 		<LinearLayout
 			android:id="@+id/group_finished"

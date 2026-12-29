@@ -104,6 +104,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -218,8 +220,8 @@ fun ExploreScreen(
 	actions: ExploreActions,
 	onContentHeightChanged: (Int) -> Unit = {},
 ) {
-	val config = LocalConfiguration.current
 	val density = LocalDensity.current
+	val windowInfo = LocalWindowInfo.current
 	val barScrollConnection = rememberCoordinatorBarScrollConnection(host)
 	val listSpacingNormal = dimensionResource(R.dimen.list_spacing_normal)
 	val startPad = startInset + listSpacingNormal
@@ -232,7 +234,7 @@ fun ExploreScreen(
 	val containerWidthDp = if (containerWidthPx > 0) {
 		with(density) { containerWidthPx.toDp() }
 	} else {
-		(config.screenWidthDp.dp - startPad - endPad).coerceAtLeast(280.dp)
+		(with(density) { windowInfo.containerSize.width.toDp() } - startPad - endPad).coerceAtLeast(280.dp)
 	}
 	val isWide = containerWidthDp >= 520.dp
 	val sections = remember { ScrollSections() }
@@ -1582,9 +1584,10 @@ private fun SourceRow(
 	actions: ExploreActions,
 ) {
 	val context = LocalContext.current
+	val resources = LocalResources.current
 	val interactionSource = remember { MutableInteractionSource() }
 	val shape = joinedGridShape(index, count, 1, pressedSeam(interactionSource), selection)
-	val subtitle = remember(context, item.source, item.hasUpdate) {
+	val subtitle = remember(context, resources, item.source, item.hasUpdate) {
 		val summary = item.source.getSummary(context).orEmpty()
 		val warning = (item.source.mangaSource as? MihonMangaSource)?.contentWarning
 		val tagRes = warning?.tagResId
@@ -1594,7 +1597,7 @@ private fun SourceRow(
 			if (tagRes != null && colorRes != null) {
 				if (summary.isNotEmpty()) append(" • ")
 				withStyle(SpanStyle(color = Color(ContextCompat.getColor(context, colorRes)))) {
-					append(context.getString(tagRes))
+					append(resources.getString(tagRes))
 				}
 			}
 		}
