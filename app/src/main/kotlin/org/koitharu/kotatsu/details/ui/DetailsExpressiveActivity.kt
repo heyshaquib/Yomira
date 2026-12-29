@@ -236,7 +236,7 @@ class DetailsExpressiveActivity :
 		viewBinding.composeViewBackdrop?.apply {
 			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 			setContent {
-				org.koitharu.kotatsu.settings.compose.DropSauceTheme {
+				org.koitharu.kotatsu.settings.compose.YomiraTheme {
 					val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
 					val coverRefreshes by viewModel.coverRefreshes.collectAsStateWithLifecycle()
 					val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()

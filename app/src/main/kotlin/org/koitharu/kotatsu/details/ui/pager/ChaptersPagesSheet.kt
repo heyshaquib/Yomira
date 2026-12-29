@@ -95,7 +95,7 @@ import org.koitharu.kotatsu.reader.ui.ReaderNavigationCallback
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.reader.ui.pager.ReaderPage
 import org.koitharu.kotatsu.reader.ui.showChapterJumpDialog
-import org.koitharu.kotatsu.settings.compose.DropSauceTheme
+import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import javax.inject.Inject
 import com.google.android.material.R as materialR
 
@@ -256,7 +256,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
 		)
 		binding.composeViewHeader.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				val density = LocalDensity.current
 				val scope = rememberCoroutineScope()
 				val newChaptersCount by viewModel.newChaptersCount.collectAsStateWithLifecycle()
@@ -345,7 +345,7 @@ class ChaptersPagesSheet : BaseAdaptiveSheet<SheetChaptersPagesBinding>(),
 			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
 		)
 		binding.composeViewPager.setContent {
-			DropSauceTheme {
+			YomiraTheme {
 				val density = LocalDensity.current
 				val chapterItems by chapterItemsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 				val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle(initialValue = emptyList())
