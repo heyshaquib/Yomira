@@ -243,31 +243,27 @@
 		<item name="collapsedTitleTextAppearance">?attr/textAppearanceCollapsedTitle</item>
 	</style>
 
-	<!-- Top-bar header styles (expanded & collapsed). Both use the same baked static
-	     Google Sans Flex heading font (`wght` 900, `wdth` 112.5, `ROND` 35), leaving
-	     body/in-page headings untouched. -->
 	<style name="TextAppearance.Kotatsu.ExpandedTitle" parent="TextAppearance.Kotatsu.HeadlineSmall">
-		<item name="android:fontFamily">@font/gflex_topbar</item>
-		<item name="fontFamily">@font/gflex_topbar</item>
-		<item name="android:textFontWeight" tools:targetApi="p">900</item>
-		<item name="android:textSize">26sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">32sp</item>
-		<item name="lineHeight">32sp</item>
+		<item name="android:fontFamily">@font/yomira_font_bold</item>
+		<item name="fontFamily">@font/yomira_font_bold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">700</item>
+		<item name="android:textSize">30sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">36sp</item>
+		<item name="lineHeight">36sp</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.ExpandedTitle.Large" parent="TextAppearance.Kotatsu.HeadlineMedium">
-		<item name="android:fontFamily">@font/gflex_topbar</item>
-		<item name="fontFamily">@font/gflex_topbar</item>
-		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+		<item name="android:fontFamily">@font/yomira_font_bold</item>
+		<item name="fontFamily">@font/yomira_font_bold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">700</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.CollapsedTitle" parent="TextAppearance.Kotatsu.TitleLarge">
-		<item name="android:fontFamily">@font/gflex_topbar</item>
-		<item name="fontFamily">@font/gflex_topbar</item>
-		<item name="android:textFontWeight" tools:targetApi="p">900</item>
+		<item name="android:fontFamily">@font/yomira_font_semibold</item>
+		<item name="fontFamily">@font/yomira_font_semibold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">600</item>
 	</style>
 
-	<!-- The heading font runs about a quarter wider than the body one, so it's set smaller to look the same size. -->
 	<style name="TextAppearance.Kotatsu.CollapsedTitle.Reader">
 		<item name="android:textSize">17sp</item>
 	</style>
@@ -375,259 +371,156 @@
 
 	<!-- TextAppearance -->
 
-	<!-- M3 type scale matched to PixelPlayer's typography (Google Sans Rounded weights & sizes) -->
+	<!-- Apple Music / Melodrift SF Pro Display type scale -->
 
 	<style name="TextAppearance.Kotatsu.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-		<item name="android:fontFamily">@font/gflex_bold</item>
-		<item name="fontFamily">@font/gflex_bold</item>
-		<item name="android:textFontWeight" tools:targetApi="p">800</item>
-		<item name="android:textSize">48sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">56sp</item>
-		<item name="lineHeight">56sp</item>
-		<item name="android:letterSpacing">0</item>
+		<item name="android:fontFamily">@font/yomira_font_bold</item>
+		<item name="fontFamily">@font/yomira_font_bold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">700</item>
+		<item name="android:textSize">34sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">40sp</item>
+		<item name="lineHeight">40sp</item>
+		<item name="android:letterSpacing">-0.015</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-		<item name="android:fontFamily">@font/gflex_bold</item>
-		<item name="fontFamily">@font/gflex_bold</item>
-		<item name="android:textFontWeight" tools:targetApi="p">800</item>
-		<item name="android:textSize">36sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">44sp</item>
-		<item name="lineHeight">44sp</item>
-		<item name="android:letterSpacing">0</item>
+		<item name="android:fontFamily">@font/yomira_font_bold</item>
+		<item name="fontFamily">@font/yomira_font_bold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">700</item>
+		<item name="android:textSize">30sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">36sp</item>
+		<item name="lineHeight">36sp</item>
+		<item name="android:letterSpacing">-0.013</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-		<item name="android:fontFamily">@font/gflex_body</item>
-		<item name="fontFamily">@font/gflex_body</item>
-		<item name="android:textFontWeight" tools:targetApi="p">500</item>
-		<item name="android:textSize">30sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">38sp</item>
-		<item name="lineHeight">38sp</item>
-		<item name="android:letterSpacing">0</item>
+		<item name="android:fontFamily">@font/yomira_font_semibold</item>
+		<item name="fontFamily">@font/yomira_font_semibold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">600</item>
+		<item name="android:textSize">26sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">32sp</item>
+		<item name="lineHeight">32sp</item>
+		<item name="android:letterSpacing">-0.01</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-		<item name="android:fontFamily">@font/gflex_heading</item>
-		<item name="fontFamily">@font/gflex_heading</item>
+		<item name="android:fontFamily">@font/yomira_font_bold</item>
+		<item name="fontFamily">@font/yomira_font_bold</item>
 		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textSize">32sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">40sp</item>
-		<item name="lineHeight">40sp</item>
-		<item name="android:letterSpacing">0</item>
+		<item name="android:textSize">30sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">36sp</item>
+		<item name="lineHeight">36sp</item>
+		<item name="android:letterSpacing">-0.013</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-		<item name="android:fontFamily">@font/gflex_heading</item>
-		<item name="fontFamily">@font/gflex_heading</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textSize">28sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">36sp</item>
-		<item name="lineHeight">36sp</item>
-		<item name="android:letterSpacing">0</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-		<item name="android:fontFamily">@font/gflex_heading</item>
-		<item name="fontFamily">@font/gflex_heading</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textSize">24sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">32sp</item>
-		<item name="lineHeight">32sp</item>
-		<item name="android:letterSpacing">0</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
-		<item name="android:fontFamily">@font/gflex_body</item>
-		<item name="fontFamily">@font/gflex_body</item>
-		<item name="android:textFontWeight" tools:targetApi="p">500</item>
+		<item name="android:fontFamily">@font/yomira_font_semibold</item>
+		<item name="fontFamily">@font/yomira_font_semibold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">600</item>
 		<item name="android:textSize">22sp</item>
 		<item name="android:lineHeight" tools:targetApi="p">28sp</item>
 		<item name="lineHeight">28sp</item>
-		<item name="android:letterSpacing">0</item>
+		<item name="android:letterSpacing">-0.011</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+		<item name="android:fontFamily">@font/yomira_font_semibold</item>
+		<item name="fontFamily">@font/yomira_font_semibold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">600</item>
+		<item name="android:textSize">20sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">26sp</item>
+		<item name="lineHeight">26sp</item>
+		<item name="android:letterSpacing">-0.01</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+		<item name="android:fontFamily">@font/yomira_font_semibold</item>
+		<item name="fontFamily">@font/yomira_font_semibold</item>
+		<item name="android:textFontWeight" tools:targetApi="p">600</item>
+		<item name="android:textSize">20sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">26sp</item>
+		<item name="lineHeight">26sp</item>
+		<item name="android:letterSpacing">-0.01</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
-		<item name="android:fontFamily">@font/gflex_medium</item>
-		<item name="fontFamily">@font/gflex_medium</item>
-		<item name="android:textFontWeight" tools:targetApi="p">600</item>
-		<item name="android:textSize">18sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">24sp</item>
-		<item name="lineHeight">24sp</item>
-		<item name="android:letterSpacing">0.00833</item>
+		<item name="android:fontFamily">@font/yomira_font_medium</item>
+		<item name="fontFamily">@font/yomira_font_medium</item>
+		<item name="android:textFontWeight" tools:targetApi="p">500</item>
+		<item name="android:textSize">16sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">22sp</item>
+		<item name="lineHeight">22sp</item>
+		<item name="android:letterSpacing">0.003</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
-		<item name="android:fontFamily">@font/gflex_medium</item>
-		<item name="fontFamily">@font/gflex_medium</item>
-		<item name="android:textFontWeight" tools:targetApi="p">600</item>
+		<item name="android:fontFamily">@font/yomira_font_medium</item>
+		<item name="fontFamily">@font/yomira_font_medium</item>
+		<item name="android:textFontWeight" tools:targetApi="p">500</item>
 		<item name="android:textSize">14sp</item>
 		<item name="android:lineHeight" tools:targetApi="p">20sp</item>
 		<item name="lineHeight">20sp</item>
-		<item name="android:letterSpacing">0.00714</item>
+		<item name="android:letterSpacing">0.007</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-		<item name="android:fontFamily">@font/gflex_body</item>
-		<item name="fontFamily">@font/gflex_body</item>
-		<item name="android:textFontWeight" tools:targetApi="p">500</item>
+		<item name="android:fontFamily">@font/yomira_font_regular</item>
+		<item name="fontFamily">@font/yomira_font_regular</item>
+		<item name="android:textFontWeight" tools:targetApi="p">400</item>
 		<item name="android:textSize">16sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">24sp</item>
-		<item name="lineHeight">24sp</item>
-		<item name="android:letterSpacing">0.03125</item>
+		<item name="android:lineHeight" tools:targetApi="p">22sp</item>
+		<item name="lineHeight">22sp</item>
+		<item name="android:letterSpacing">0.0125</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
-		<item name="android:fontFamily">@font/gflex_body</item>
-		<item name="fontFamily">@font/gflex_body</item>
-		<item name="android:textFontWeight" tools:targetApi="p">500</item>
+		<item name="android:fontFamily">@font/yomira_font_regular</item>
+		<item name="fontFamily">@font/yomira_font_regular</item>
+		<item name="android:textFontWeight" tools:targetApi="p">400</item>
 		<item name="android:textSize">14sp</item>
 		<item name="android:lineHeight" tools:targetApi="p">20sp</item>
 		<item name="lineHeight">20sp</item>
-		<item name="android:letterSpacing">0.01786</item>
+		<item name="android:letterSpacing">0.021</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.BodySmall" parent="TextAppearance.Material3.BodySmall">
-		<item name="android:fontFamily">@font/gflex_body</item>
-		<item name="fontFamily">@font/gflex_body</item>
+		<item name="android:fontFamily">@font/yomira_font_regular</item>
+		<item name="fontFamily">@font/yomira_font_regular</item>
+		<item name="android:textFontWeight" tools:targetApi="p">400</item>
+		<item name="android:textSize">12sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">16sp</item>
+		<item name="lineHeight">16sp</item>
+		<item name="android:letterSpacing">0.025</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+		<item name="android:fontFamily">@font/yomira_font_medium</item>
+		<item name="fontFamily">@font/yomira_font_medium</item>
+		<item name="android:textFontWeight" tools:targetApi="p">500</item>
+		<item name="android:textSize">15sp</item>
+		<item name="android:lineHeight" tools:targetApi="p">20sp</item>
+		<item name="lineHeight">20sp</item>
+		<item name="android:letterSpacing">0.01</item>
+	</style>
+
+	<style name="TextAppearance.Kotatsu.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+		<item name="android:fontFamily">@font/yomira_font_medium</item>
+		<item name="fontFamily">@font/yomira_font_medium</item>
 		<item name="android:textFontWeight" tools:targetApi="p">500</item>
 		<item name="android:textSize">12sp</item>
 		<item name="android:lineHeight" tools:targetApi="p">16sp</item>
 		<item name="lineHeight">16sp</item>
-		<item name="android:letterSpacing">0.03333</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
-		<item name="android:fontFamily">@font/gflex_medium</item>
-		<item name="fontFamily">@font/gflex_medium</item>
-		<item name="android:textFontWeight" tools:targetApi="p">600</item>
-		<item name="android:textSize">16sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">20sp</item>
-		<item name="lineHeight">20sp</item>
-		<item name="android:letterSpacing">0.00625</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
-		<item name="android:fontFamily">@font/gflex_medium</item>
-		<item name="fontFamily">@font/gflex_medium</item>
-		<item name="android:textFontWeight" tools:targetApi="p">600</item>
-		<item name="android:textSize">14sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">16sp</item>
-		<item name="lineHeight">16sp</item>
-		<item name="android:letterSpacing">0.03571</item>
+		<item name="android:letterSpacing">0.02</item>
 	</style>
 
 	<style name="TextAppearance.Kotatsu.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
-		<item name="android:fontFamily">@font/gflex_medium</item>
-		<item name="fontFamily">@font/gflex_medium</item>
-		<item name="android:textFontWeight" tools:targetApi="p">600</item>
+		<item name="android:fontFamily">@font/yomira_font_medium</item>
+		<item name="fontFamily">@font/yomira_font_medium</item>
+		<item name="android:textFontWeight" tools:targetApi="p">500</item>
 		<item name="android:textSize">11sp</item>
-		<item name="android:lineHeight" tools:targetApi="p">16sp</item>
-		<item name="lineHeight">16sp</item>
-		<item name="android:letterSpacing">0.04545</item>
-	</style>
-
-	<!-- System font variants (applied by ThemeOverlay.Kotatsu.SystemFont) — inherit directly
-	     from Material 3 defaults so both typeface and font sizes match the system scale. -->
-
-	<style name="TextAppearance.Kotatsu.SystemFont.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textStyle">bold</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textStyle">bold</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
-		<item name="android:fontFamily">sans-serif-medium</item>
-		<item name="fontFamily">sans-serif-medium</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
-		<item name="android:fontFamily">sans-serif-medium</item>
-		<item name="fontFamily">sans-serif-medium</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.BodySmall" parent="TextAppearance.Material3.BodySmall">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
-		<item name="android:fontFamily">sans-serif-medium</item>
-		<item name="fontFamily">sans-serif-medium</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
-		<item name="android:fontFamily">sans-serif-medium</item>
-		<item name="fontFamily">sans-serif-medium</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
-		<item name="android:fontFamily">sans-serif-medium</item>
-		<item name="fontFamily">sans-serif-medium</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.ExpandedTitle" parent="TextAppearance.Material3.HeadlineSmall">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textStyle">bold</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.ExpandedTitle.Large" parent="TextAppearance.Material3.HeadlineMedium">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textStyle">bold</item>
-	</style>
-
-	<style name="TextAppearance.Kotatsu.SystemFont.CollapsedTitle" parent="TextAppearance.Material3.TitleLarge">
-		<item name="android:fontFamily">sans-serif</item>
-		<item name="fontFamily">sans-serif</item>
-		<item name="android:textFontWeight" tools:targetApi="p">700</item>
-		<item name="android:textStyle">bold</item>
+		<item name="android:lineHeight" tools:targetApi="p">14sp</item>
+		<item name="lineHeight">14sp</item>
+		<item name="android:letterSpacing">0.027</item>
 	</style>
 
 	<!-- Shapes -->

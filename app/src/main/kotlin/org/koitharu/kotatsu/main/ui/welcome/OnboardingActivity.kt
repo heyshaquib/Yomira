@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.main.ui.welcome
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,7 +12,6 @@ import android.widget.Toast
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,7 +24,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.backup.local.ui.restore.RestoreDialogFragment
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.prefs.ColorScheme
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
@@ -128,7 +125,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         super.onResume()
         viewModel.refreshStorageSummary()
         refreshPermissionStates()
-        clearAmoledIfLightMode()
     }
 
     override fun onApplyWindowInsets(
@@ -142,41 +138,31 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         )
         viewBinding.composeView.setContent {
             YomiraTheme {
-                val theme by viewModel.selectedTheme.collectAsState()
-                val colorScheme by viewModel.selectedColorScheme.collectAsState()
-                val amoled by viewModel.isAmoledEnabled.collectAsState()
+                val themeMode by viewModel.selectedThemeMode.collectAsState()
+                val accentColor by viewModel.selectedAccentColor.collectAsState()
                 val storage by viewModel.storageSummary.collectAsState()
                 val loading by viewModel.isLoading.collectAsState()
                 OnboardingScreen(
-                    selectedTheme = theme,
-                    selectedColorScheme = colorScheme,
-                    isAmoledEnabled = amoled,
+                    selectedThemeMode = themeMode,
+                    selectedAccentColor = accentColor,
                     storageSummary = storage,
                     isLoading = loading,
                     permissions = permissionStates,
                     syncStepDone = syncStepDone,
                     actions = OnboardingActions(
-                        onThemeChange = { mode ->
-                            if (viewModel.selectedTheme.value != mode) {
-                                ThemeSwitchCoverActivity.switchNightMode(this, mode) {
-                                    viewModel.setTheme(mode)
+                        onThemeModeChange = { mode ->
+                            if (viewModel.selectedThemeMode.value != mode) {
+                                ThemeSwitchCoverActivity.switchNightMode(this, mode.nightModeInt) {
+                                    viewModel.setThemeMode(mode)
                                 }
                             }
                         },
-                        onColorSchemeChange = { name ->
-                            val scheme = ColorScheme.entries.find { it.name == name }
-                            if (scheme != null && viewModel.selectedColorScheme.value != scheme) {
-                                viewModel.setColorScheme(scheme)
+                        onAccentColorChange = { accent ->
+                            if (viewModel.selectedAccentColor.value != accent) {
+                                viewModel.setAccentColor(accent)
                                 recreate()
                             }
                         },
-                        onAmoledChange = { enabled ->
-                            if (viewModel.isAmoledEnabled.value != enabled) {
-                                viewModel.setAmoledTheme(enabled)
-                                recreate()
-                            }
-                        },
-                        onAmoledReset = { viewModel.setAmoledTheme(false) },
                         onSelectDestination = { router.showDirectorySelectDialog() },
                         onPermissionInstall = ::requestInstallPermission,
                         onPermissionNotifications = ::requestNotificationsPermission,
@@ -214,18 +200,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
             hasNotifications = hasNotificationPermission(),
             hasBattery = isIgnoringBatteryOptimizations(),
         )
-    }
-
-    private fun clearAmoledIfLightMode() {
-        if (!viewModel.isAmoledEnabled.value) return
-        val isCurrentlyDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val isDark = when (viewModel.selectedTheme.value) {
-            AppCompatDelegate.MODE_NIGHT_YES -> true
-            AppCompatDelegate.MODE_NIGHT_NO -> false
-            else -> isCurrentlyDark
-        }
-        if (!isDark) viewModel.setAmoledTheme(false)
     }
 
     private fun hasInstallPermission(): Boolean {

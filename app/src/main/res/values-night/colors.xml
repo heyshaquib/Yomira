@@ -1,16 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<color name="error">#FFB4A9</color>
-	<color name="errorContainer">#930006</color>
-	<color name="onError">#680003</color>
-	<color name="onErrorContainer">#FFDAD4</color>
+	<color name="error">#FF453A</color>
+	<color name="errorContainer">#4C1116</color>
+	<color name="onError">#000000</color>
+	<color name="onErrorContainer">#FFDADA</color>
+
+	<!-- Splash screen defaults (Dark OLED Red) -->
+	<color name="splash_background">#000000</color>
+	<color name="splash_shape">#FF453A</color>
+	<color name="splash_logo">#000000</color>
+
+	<!-- Accent palette tokens -->
+	<color name="yomira_red_primary">#FF453A</color>
+	<color name="yomira_red_onPrimary">#000000</color>
+	<color name="yomira_red_primaryContainer">#4C1116</color>
+	<color name="yomira_red_onPrimaryContainer">#FFDADA</color>
+	<color name="yomira_mono_primary">#FFFFFF</color>
+	<color name="yomira_mono_onPrimary">#000000</color>
+	<color name="yomira_mono_primaryContainer">#2C2C2E</color>
+	<color name="yomira_mono_onPrimaryContainer">#FFFFFF</color>
+
 	<color name="warning">#FB8C00</color>
-	<color name="ic_launcher_background">#1C1B2E</color>
-	<color name="common_green">#81C784</color>
+	<color name="ic_launcher_background">#000000</color>
+	<color name="common_green">#30D158</color>
 	<color name="common_yellow">#FFF176</color>
-	<color name="common_red">#E57373</color>
+	<color name="common_red">#FF453A</color>
 	<color name="dim_lite">#66FFFFFF</color>
 
-	<!-- Widget chart label — explicit so the bitmap renderer always gets the right color -->
 </resources>

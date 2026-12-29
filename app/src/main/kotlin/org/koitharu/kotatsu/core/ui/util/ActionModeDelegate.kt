@@ -26,7 +26,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.TextViewCompat
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
-import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import org.koitharu.kotatsu.core.util.ext.getThemeDimensionPixelOffset
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import com.google.android.material.R as materialR
@@ -371,13 +370,8 @@ class ActionModeDelegate(
 		}
 
 		private fun createTitleTextView(context: Context): TextView = TextView(context).apply {
-			if (YomiraFonts.useSystemFont) {
-				TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_SystemFont_CollapsedTitle)
-				typeface = Typeface.DEFAULT_BOLD
-			} else {
-				TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_CollapsedTitle)
-				ResourcesCompat.getFont(context, R.font.gflex_topbar)?.let { typeface = it }
-			}
+			TextViewCompat.setTextAppearance(this, R.style.TextAppearance_Kotatsu_CollapsedTitle)
+			ResourcesCompat.getFont(context, R.font.yomira_font_bold)?.let { typeface = it }
 			setTextColor(context.getThemeColor(materialR.attr.colorOnSurface))
 			fontFeatureSettings = "tnum"
 			includeFontPadding = false

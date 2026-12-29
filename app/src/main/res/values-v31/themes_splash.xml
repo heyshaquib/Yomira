@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<!-- The system plays the animated icon on Android 12+; older versions show its final frame -->
 	<style name="Theme.Kotatsu.Splash" parent="Theme.SplashScreen">
 		<item name="windowSplashScreenBackground">@color/splash_background</item>
 		<item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash</item>
@@ -9,6 +8,34 @@
 		<item name="splashShapeColor">@color/splash_shape</item>
 		<item name="splashLogoColor">@color/splash_logo</item>
 		<item name="postSplashScreenTheme">@style/Theme.Kotatsu</item>
+	</style>
+
+	<style name="Theme.Kotatsu.Splash.LightRed">
+		<item name="windowSplashScreenBackground">#FFFFFF</item>
+		<item name="splashShapeColor">#FF3B30</item>
+		<item name="splashLogoColor">#FFFFFF</item>
+		<item name="android:windowLightStatusBar">true</item>
+	</style>
+
+	<style name="Theme.Kotatsu.Splash.LightMonochrome">
+		<item name="windowSplashScreenBackground">#FFFFFF</item>
+		<item name="splashShapeColor">#000000</item>
+		<item name="splashLogoColor">#FFFFFF</item>
+		<item name="android:windowLightStatusBar">true</item>
+	</style>
+
+	<style name="Theme.Kotatsu.Splash.DarkRed">
+		<item name="windowSplashScreenBackground">#000000</item>
+		<item name="splashShapeColor">#FF453A</item>
+		<item name="splashLogoColor">#000000</item>
+		<item name="android:windowLightStatusBar">false</item>
+	</style>
+
+	<style name="Theme.Kotatsu.Splash.DarkMonochrome">
+		<item name="windowSplashScreenBackground">#000000</item>
+		<item name="splashShapeColor">#FFFFFF</item>
+		<item name="splashLogoColor">#000000</item>
+		<item name="android:windowLightStatusBar">false</item>
 	</style>
 
 </resources>

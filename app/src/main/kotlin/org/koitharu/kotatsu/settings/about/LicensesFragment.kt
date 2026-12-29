@@ -41,16 +41,21 @@ class LicensesFragment : BaseComposeSettingsFragment(R.string.licenses) {
 }
 
 /** Code and fonts from other projects; [files] in assets/licenses are shown one after the other. */
-private class License(val name: String, val type: String, vararg val files: String)
+internal class LicenseEntry(val name: String, val type: String, vararg val files: String)
 
-private val LICENSES = listOf(
-	License("Yomira, DropSauce, Kotatsu", "GPL 3.0", "gpl-3.0.txt"),
-	License("Mihon, Tsundoku, Komikku", "Apache 2.0, MIT", "mihon.txt", "apache-2.0.txt"),
-	License("LNReader", "MIT", "lnreader.txt"),
-	License("cheerio, htmlparser2, parse5, Day.js, noble-ciphers", "MIT, BSD, ISC", "lnreader-libs.txt"),
-	License("libjxl, Highway, skcms, Brotli", "BSD, MIT", "libjxl.txt"),
-	License("Google Sans Flex", "OFL 1.1", "google-sans-flex.txt"),
-	License("Material Symbols, RecyclerView fast scroller", "Apache 2.0", "google.txt", "apache-2.0.txt"),
+internal val YOMIRA_LICENSES = listOf(
+	LicenseEntry("Yomira, DropSauce, Kotatsu", "GPL 3.0", "gpl-3.0.txt"),
+	LicenseEntry("Melodrift, BitChord, Echo-Music, Convx", "GPL 3.0", "melodrift-ui.txt", "gpl-3.0.txt"),
+	LicenseEntry("Mornye Motion Specs (zarzet)", "LGPL 3.0", "melodrift-ui.txt"),
+	LicenseEntry("Kyant0/backdrop, FloatingTabBar, Haze", "Apache 2.0", "melodrift-ui.txt", "apache-2.0.txt"),
+	LicenseEntry("liquid_glass_easy 4.3.4", "MIT", "melodrift-ui.txt"),
+	LicenseEntry("Mihon, Tsundoku, Komikku", "Apache 2.0, MIT", "mihon.txt", "apache-2.0.txt"),
+	LicenseEntry("LNReader", "MIT", "lnreader.txt"),
+	LicenseEntry("cheerio, htmlparser2, parse5, Day.js, noble-ciphers", "MIT, BSD, ISC", "lnreader-libs.txt"),
+	LicenseEntry("libjxl, Highway, skcms, Brotli", "BSD, MIT", "libjxl.txt"),
+	LicenseEntry("SF Pro Display (Apple Inc.)", "Apple San Francisco Font", "apple-sf-pro.txt"),
+	LicenseEntry("Vazirmatn", "SIL OFL 1.1", "vazirmatn-ofl.txt"),
+	LicenseEntry("Material Symbols, RecyclerView fast scroller", "Apache 2.0", "google.txt", "apache-2.0.txt"),
 )
 
 // The files are wrapped at ~80 columns: join those lines again, so they fit any screen width.
@@ -58,12 +63,12 @@ private val INDENT = Regex("(?m)^[ \\t]+")
 private val LINE_WRAP = Regex("(?<=[^\\n]{54}[^\\n-])\\n(?=[^\\n])")
 
 @Composable
-private fun LicensesScreen() {
+fun LicensesScreen() {
 	var opened by rememberSaveable { mutableStateOf<Int?>(null) }
 	SettingsScaffold {
 		item {
 			SettingsGroup {
-				LICENSES.forEachIndexed { index, license ->
+				YOMIRA_LICENSES.forEachIndexed { index, license ->
 					item { pos ->
 						ActionSettingsItem(
 							title = license.name,
@@ -76,11 +81,11 @@ private fun LicensesScreen() {
 			}
 		}
 	}
-	opened?.let { LicenseDialog(LICENSES[it], onDismiss = { opened = null }) }
+	opened?.let { LicenseDialog(YOMIRA_LICENSES[it], onDismiss = { opened = null }) }
 }
 
 @Composable
-private fun LicenseDialog(license: License, onDismiss: () -> Unit) {
+private fun LicenseDialog(license: LicenseEntry, onDismiss: () -> Unit) {
 	val assets = LocalContext.current.assets
 	val text = remember(license) {
 		license.files.joinToString("\n\n") { file ->

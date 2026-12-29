@@ -205,14 +205,18 @@ dependencies {
     // Foldable/Window layout
     implementation libs.androidx.window
 
-    // Jetpack Compose (used for the floating bottom navigation bar)
+    // Jetpack Compose + Liquid Glass / Haze
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.compose.runtime
     implementation libs.androidx.compose.ui
     implementation libs.androidx.compose.foundation
     implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.material.icons.extended
     implementation libs.androidx.compose.activity
     implementation libs.androidx.graphics.shapes
+    implementation libs.androidx.palette
+    implementation libs.haze
+    implementation libs.haze.materials
 
 	implementation libs.androidx.room.runtime
 	implementation libs.androidx.room.ktx

@@ -1,0 +1,6 @@
+SF Pro Display (Apple San Francisco Font)
+
+Copyright 2015-2020 Apple Inc. All rights reserved.
+
+Carried from Melodrift / upstream BitChord under Apple's San Francisco Font
+license terms for UI typography rendering in Yomira.

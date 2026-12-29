@@ -107,7 +107,7 @@ abstract class ComposePageFragment :
 					if (composeScope === scope) composeScope = null
 				}
 			}
-			YomiraTheme(content)
+			YomiraTheme(content = content)
 		}
 	}
 

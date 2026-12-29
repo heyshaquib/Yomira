@@ -4,7 +4,6 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -12,7 +11,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +39,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,9 +62,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.prefs.ColorScheme
+import org.koitharu.kotatsu.core.prefs.AccentColor
+import org.koitharu.kotatsu.core.prefs.ThemeMode
 import org.koitharu.kotatsu.settings.compose.SegmentedRow
-import org.koitharu.kotatsu.settings.compose.ColorSchemePickerRow
 import org.koitharu.kotatsu.settings.compose.asHero
 
 private const val PAGE_COUNT = 4
@@ -87,10 +84,8 @@ data class OnboardingPermissions(
 )
 
 data class OnboardingActions(
-    val onThemeChange: (Int) -> Unit,
-    val onColorSchemeChange: (String) -> Unit,
-    val onAmoledChange: (Boolean) -> Unit,
-    val onAmoledReset: () -> Unit,
+    val onThemeModeChange: (ThemeMode) -> Unit,
+    val onAccentColorChange: (AccentColor) -> Unit,
     val onSelectDestination: () -> Unit,
     val onPermissionInstall: () -> Unit,
     val onPermissionNotifications: () -> Unit,
@@ -105,9 +100,8 @@ data class OnboardingActions(
 
 @Composable
 fun OnboardingScreen(
-    selectedTheme: Int,
-    selectedColorScheme: ColorScheme,
-    isAmoledEnabled: Boolean,
+    selectedThemeMode: ThemeMode,
+    selectedAccentColor: AccentColor,
     storageSummary: String?,
     isLoading: Boolean,
     permissions: OnboardingPermissions,
@@ -219,9 +213,8 @@ fun OnboardingScreen(
                 Spacer(Modifier.height(if (compact) 8.dp else 20.dp))
                 when (pageIndex) {
                     0 -> WelcomeSlide(
-                        selectedTheme = selectedTheme,
-                        selectedColorScheme = selectedColorScheme,
-                        isAmoledEnabled = isAmoledEnabled,
+                        selectedThemeMode = selectedThemeMode,
+                        selectedAccentColor = selectedAccentColor,
                         actions = actions,
                     )
                     1 -> StorageSlide(
@@ -297,24 +290,10 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeSlide(
-    selectedTheme: Int,
-    selectedColorScheme: ColorScheme,
-    isAmoledEnabled: Boolean,
+    selectedThemeMode: ThemeMode,
+    selectedAccentColor: AccentColor,
     actions: OnboardingActions,
 ) {
-    val isSystemDark = isSystemInDarkTheme()
-    val isDarkEnabled = when (selectedTheme) {
-        AppCompatDelegate.MODE_NIGHT_YES -> true
-        AppCompatDelegate.MODE_NIGHT_NO -> false
-        else -> isSystemDark
-    }
-
-    LaunchedEffect(isDarkEnabled) {
-        if (!isDarkEnabled && isAmoledEnabled) {
-            actions.onAmoledReset()
-        }
-    }
-
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -325,14 +304,6 @@ private fun WelcomeSlide(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        // Color scheme picker (has its own surfaceContainer card)
-        ColorSchemePickerRow(
-            title = stringResource(R.string.color_theme),
-            selectedValue = selectedColorScheme.name,
-            onValueChange = { actions.onColorSchemeChange(it) },
-        )
-
-        // Appearance card: M3-Expressive pill toggle + AMOLED switch
         Surface(
             shape = CARD_SHAPE,
             color = MaterialTheme.colorScheme.surfaceContainer,
@@ -353,56 +324,29 @@ private fun WelcomeSlide(
                         stringResource(R.string.light),
                         stringResource(R.string.dark),
                     ),
-                    selectedIndex = THEME_MODES.indexOf(selectedTheme),
-                    onSelected = { actions.onThemeChange(THEME_MODES[it]) },
+                    selectedIndex = ThemeMode.entries.indexOf(selectedThemeMode),
+                    onSelected = { actions.onThemeModeChange(ThemeMode.entries[it]) },
                     enabled = true,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                // AMOLED row
-                val contentAlpha = if (isDarkEnabled) 1f else 0.38f
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            enabled = isDarkEnabled,
-                            onClick = { actions.onAmoledChange(!isAmoledEnabled) },
-                        ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_eye_off),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.onboarding_full_black_oled),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-                        )
-                    }
-                    Switch(
-                        checked = isAmoledEnabled && isDarkEnabled,
-                        onCheckedChange = { if (isDarkEnabled) actions.onAmoledChange(it) },
-                        enabled = isDarkEnabled,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.accent_color),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SegmentedRow(
+                    labels = listOf(
+                        stringResource(R.string.accent_red),
+                        stringResource(R.string.accent_monochrome),
+                    ),
+                    selectedIndex = AccentColor.entries.indexOf(selectedAccentColor),
+                    onSelected = { actions.onAccentColorChange(AccentColor.entries[it]) },
+                    enabled = true,
+                )
             }
         }
     }
 }
-
-private val THEME_MODES = intArrayOf(
-    AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-    AppCompatDelegate.MODE_NIGHT_NO,
-    AppCompatDelegate.MODE_NIGHT_YES,
-)
 
 // ── Slide 1: Storage & Permissions ───────────────────────────────────────────
 

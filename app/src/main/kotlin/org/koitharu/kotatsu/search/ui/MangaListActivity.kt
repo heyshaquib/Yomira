@@ -159,12 +159,7 @@ class MangaListActivity :
 		button.translationY = viewBinding.buttonOrder.translationY
 		val row = button.parent as View
 		val titlePaint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-			// The toolbar loads its title font async (default font until the first frame), so measure with the real one.
-			typeface = if (YomiraFonts.useSystemFont) {
-				Typeface.DEFAULT_BOLD
-			} else {
-				ResourcesCompat.getFont(this@MangaListActivity, R.font.gflex_topbar)
-			}
+			typeface = ResourcesCompat.getFont(this@MangaListActivity, R.font.yomira_font_bold) ?: Typeface.DEFAULT_BOLD
 			textSize = ctl.expandedTitleTextSize
 		}
 		// Wrap the name exactly like the expanded title does (up to two lines), so the button goes

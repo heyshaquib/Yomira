@@ -53,6 +53,8 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.BuildConfig
@@ -165,8 +167,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		// Colours the splash of the next launch (older versions always draw the manifest's splash theme);
 		// the system stores it, so keep the binder call off the main thread
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			val splashTheme = settings.colorScheme.splashThemeResId
+			val splashTheme = settings.splashThemeResId(this)
 			lifecycleScope.launch(Dispatchers.Default) { splashScreen.setSplashScreenTheme(splashTheme) }
+			lifecycleScope.launch(Dispatchers.Default) {
+				combine(settings.themeMode, settings.accentColor) { _, _ ->
+					settings.splashThemeResId(this@MainActivity)
+				}.drop(1).collect { updatedTheme ->
+					splashScreen.setSplashScreenTheme(updatedTheme)
+				}
+			}
 		}
 		if (!settings.isOnboardingCompleted) {
 			startActivity(Intent(this, OnboardingActivity::class.java))

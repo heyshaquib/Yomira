@@ -1,0 +1,26 @@
+Liquid Glass, Motion & iOS UI Components
+
+1. Melodrift & BitChord UI / Theme / Motion Integration
+   License: GNU General Public License v3.0 (GPL-3.0)
+   Source: https://github.com/heyshaquib/Melodrift
+
+2. Kyant0/backdrop v2.0.0 (Copyright 2025 Kyant0)
+   License: Apache License 2.0
+   Source: https://github.com/Kyant0/AndroidLiquidGlass
+
+3. FloatingTabBar v1.0.1 (Copyright Elyes Mansour)
+   License: Apache License 2.0
+   Source: https://github.com/elyesmansour/compose-floating-tab-bar
+
+4. Haze 1.3.1 (Copyright Chris Banes)
+   License: Apache License 2.0
+
+5. liquid_glass_easy 4.3.4 Lens Motion Port (Copyright (c) 2025 Ahmed Gamil)
+   License: MIT License
+
+6. Mornye Motion Specifications (Copyright 2026 zarzet)
+   License: GNU Lesser General Public License v3.0 only (LGPL-3.0-only)
+   Source: https://github.com/mornyeapp/Mornye
+
+7. EchoMusicApp / Echo-Music & Convx (cosmictaserdev-creator)
+   License: GNU General Public License v3.0 (GPL-3.0)

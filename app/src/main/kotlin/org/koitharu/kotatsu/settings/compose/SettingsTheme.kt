@@ -1,11 +1,15 @@
 package org.koitharu.kotatsu.settings.compose
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
-import androidx.preference.PreferenceManager
-import org.koitharu.kotatsu.core.prefs.AppSettings
+import android.view.View
+import android.view.Window
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -13,227 +17,252 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import dagger.hilt.android.EntryPointAccessors
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.main.ui.nav.composeColorSchemeFromTheme
+import org.koitharu.kotatsu.core.prefs.AccentColor
+import org.koitharu.kotatsu.core.prefs.AppFont
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ThemeMode
+import org.koitharu.kotatsu.core.ui.BaseActivityEntryPoint
+import org.koitharu.kotatsu.core.ui.BaseFullscreenActivity
+import org.koitharu.kotatsu.core.util.ext.findActivity
 
-private const val ROND_ROUNDED = 100f
-private const val ROND_DISPLAY_TITLE = 25f
+// iOS System Red / Mornye accent colors (matched 1:1 to Melodrift Theme.kt).
+val AccentRed = Color(0xFFFA2D48)
+val SystemRedDark = Color(0xFFFF453A)
+val SystemRedLight = Color(0xFFFF3B30)
 
-/**
- * Variable-font family that mirrors the project's `gflex_variable.ttf` with the rounded
- * ROND axis enabled. Weights here are already +1 step over PixelPlayer's reference, to
- * match the project-wide font bump.
- */
-@OptIn(ExperimentalTextApi::class)
-private val GoogleSansRounded: FontFamily = FontFamily(
-	Font(R.font.gflex_variable, weight = FontWeight.Normal, variationSettings = roundVariation(500)),
-	Font(R.font.gflex_variable, weight = FontWeight.Medium, variationSettings = roundVariation(600)),
-	Font(R.font.gflex_variable, weight = FontWeight.SemiBold, variationSettings = roundVariation(700)),
-	Font(R.font.gflex_variable, weight = FontWeight.Bold, variationSettings = roundVariation(800)),
+val LocalAccentColor = staticCompositionLocalOf { AccentColor.RED }
+val LocalThemeDark = staticCompositionLocalOf { false }
+val LocalAppSettings = staticCompositionLocalOf<AppSettings?> { null }
+
+private val DarkColors = darkColorScheme(
+	primary = Color.White,
+	onPrimary = Color.Black,
+	primaryContainer = Color(0xFF2C2C2E),
+	onPrimaryContainer = Color.White,
+	secondary = Color(0xFF8E8E93),
+	onSecondary = Color.Black,
+	secondaryContainer = Color(0xFF1C1C1E),
+	onSecondaryContainer = Color.White,
+	tertiary = Color.White,
+	onTertiary = Color.Black,
+	tertiaryContainer = Color(0xFF2C2C2E),
+	onTertiaryContainer = Color.White,
+	background = Color.Black,
+	onBackground = Color.White,
+	surface = Color(0xFF0D0D0F),
+	onSurface = Color.White,
+	surfaceVariant = Color(0xFF1C1C1E),
+	onSurfaceVariant = Color(0xFF8E8E93),
+	surfaceDim = Color.Black,
+	surfaceBright = Color(0xFF2C2C2E),
+	surfaceContainerLowest = Color.Black,
+	surfaceContainerLow = Color(0xFF0D0D0F),
+	surfaceContainer = Color(0xFF1C1C1E),
+	surfaceContainerHigh = Color(0xFF242426),
+	surfaceContainerHighest = Color(0xFF2C2C2E),
+	inverseSurface = Color(0xFFF2F2F7),
+	inverseOnSurface = Color.Black,
+	error = SystemRedDark,
+	onError = Color.Black,
+	errorContainer = Color(0xFF4C1116),
+	onErrorContainer = Color(0xFFFFDADA),
+	outline = Color(0xFF2C2C2E),
+	outlineVariant = Color(0xFF2C2C2E),
 )
 
-/**
- * Sharper, wider, extra-heavy Google Sans Flex static instance (`wght` 900, `wdth` 112.5,
- * `ROND` 35) shared with XML's `@font/gflex_topbar`. Reserved for standalone hero titles
- * (About, Onboarding, App Lock, Eye Reminder) and hero KPI numbers in Stats so contrast
- * stays intentional.
- */
-val YomiraHeroFont: FontFamily = FontFamily(
-	Font(R.font.gflex_topbar, weight = FontWeight.Black),
+private val LightColors = lightColorScheme(
+	primary = Color.Black,
+	onPrimary = Color.White,
+	primaryContainer = Color(0xFFE5E5EA),
+	onPrimaryContainer = Color.Black,
+	secondary = Color(0xFF6E6E73),
+	onSecondary = Color.White,
+	secondaryContainer = Color(0xFFF2F2F7),
+	onSecondaryContainer = Color.Black,
+	tertiary = Color.Black,
+	onTertiary = Color.White,
+	tertiaryContainer = Color(0xFFE5E5EA),
+	onTertiaryContainer = Color.Black,
+	background = Color.White,
+	onBackground = Color.Black,
+	surface = Color(0xFFF7F7F9),
+	onSurface = Color.Black,
+	surfaceVariant = Color(0xFFF2F2F7),
+	onSurfaceVariant = Color(0xFF6E6E73),
+	surfaceDim = Color(0xFFF2F2F7),
+	surfaceBright = Color.White,
+	surfaceContainerLowest = Color.White,
+	surfaceContainerLow = Color(0xFFF7F7F9),
+	surfaceContainer = Color(0xFFF2F2F7),
+	surfaceContainerHigh = Color(0xFFEBEBF0),
+	surfaceContainerHighest = Color(0xFFE5E5EA),
+	inverseSurface = Color(0xFF1C1C1E),
+	inverseOnSurface = Color.White,
+	error = SystemRedLight,
+	onError = Color.White,
+	errorContainer = Color(0xFFFFDAD6),
+	onErrorContainer = Color(0xFF410002),
+	outline = Color(0xFFE5E5EA),
+	outlineVariant = Color(0xFFE5E5EA),
 )
 
-/**
- * Medium-sharp Google Sans Flex preset (`wght` 800, `ROND` 25) built on the existing
- * variable font (0 KB added, full script coverage). Gives multi-line showcase titles
- * (Details page) the same crisp edge as [YomiraHeroFont] without extra width.
- */
-@OptIn(ExperimentalTextApi::class)
-val YomiraDisplayTitleFont: FontFamily = FontFamily(
-	Font(
-		R.font.gflex_variable,
-		weight = FontWeight.ExtraBold,
-		variationSettings = FontVariation.Settings(
-			FontVariation.weight(800),
-			FontVariation.Setting("ROND", ROND_DISPLAY_TITLE),
-		),
-	),
+private val RedDarkColors = DarkColors.copy(
+	primary = SystemRedDark,
+	onPrimary = Color.Black,
+	primaryContainer = Color(0xFF4C1116),
+	onPrimaryContainer = Color(0xFFFFDADA),
+	tertiary = SystemRedDark,
+	onTertiary = Color.Black,
+	tertiaryContainer = Color(0xFF4C1116),
+	onTertiaryContainer = Color(0xFFFFDADA),
+	inversePrimary = SystemRedLight,
 )
 
-/**
- * Tracks whether the optional "Use system font" appearance override is active. Synced at app
- * startup and on activity recreation so both Compose and View/TextStyle helpers stay consistent
- * without hitting SharedPreferences during draws or recompositions.
- */
-object YomiraFonts {
-	@Volatile
-	private var _useSystemFont: Boolean = false
+private val RedLightColors = LightColors.copy(
+	primary = SystemRedLight,
+	onPrimary = Color.White,
+	primaryContainer = Color(0xFFFFDAD6),
+	onPrimaryContainer = Color(0xFF410002),
+	tertiary = SystemRedLight,
+	onTertiary = Color.White,
+	tertiaryContainer = Color(0xFFFFDAD6),
+	onTertiaryContainer = Color(0xFF410002),
+	inversePrimary = SystemRedDark,
+)
 
-	@Volatile
-	private var initialized: Boolean = false
-
-	var useSystemFont: Boolean
-		get() = _useSystemFont
-		set(value) {
-			_useSystemFont = value
-			initialized = true
-		}
-
-	fun sync(context: Context): Boolean {
-		val enabled = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-			.getBoolean(AppSettings.KEY_USE_SYSTEM_FONT, false)
-		useSystemFont = enabled
-		return enabled
-	}
-
-	fun isSystemFont(context: Context): Boolean = if (initialized) _useSystemFont else sync(context)
+fun yomiraColorScheme(
+	darkTheme: Boolean,
+	accent: AccentColor = AccentColor.RED,
+): ColorScheme = when (accent) {
+	AccentColor.RED -> if (darkTheme) RedDarkColors else RedLightColors
+	AccentColor.MONOCHROME -> if (darkTheme) DarkColors else LightColors
 }
 
 /**
- * Applies the sharper, wider, extra-heavy [YomiraHeroFont] while preserving the style's
- * exact size and spacing. Falls back to bold system font when [YomiraFonts.useSystemFont] is on.
- * Pass [tabularNumbers] = true for live-updating KPI figures so widths stay steady.
+ * SF Pro Display, drawn one weight lighter than it is asked for (exact Melodrift mapping).
  */
-fun TextStyle.asHero(tabularNumbers: Boolean = false): TextStyle = copy(
-	fontFamily = if (YomiraFonts.useSystemFont) FontFamily.Default else YomiraHeroFont,
-	fontWeight = if (YomiraFonts.useSystemFont) FontWeight.Bold else FontWeight.Black,
-	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
+val SFProDisplay = FontFamily(
+	Font(R.font.sf_pro_display_regular, FontWeight.W400),
+	Font(R.font.sf_pro_display_regular, FontWeight.W500),
+	Font(R.font.sf_pro_display_medium, FontWeight.W600),
+	Font(R.font.sf_pro_display_semibold, FontWeight.W700),
+	Font(R.font.sf_pro_display_bold, FontWeight.W800),
 )
 
-/**
- * Applies [YomiraDisplayTitleFont] (`wght` 800, `ROND` 25) while keeping the style's
- * exact size and spacing, or bold system font when [YomiraFonts.useSystemFont] is on.
- */
-fun TextStyle.asDisplayTitle(tabularNumbers: Boolean = false): TextStyle = copy(
-	fontFamily = if (YomiraFonts.useSystemFont) FontFamily.Default else YomiraDisplayTitleFont,
-	fontWeight = if (YomiraFonts.useSystemFont) FontWeight.Bold else FontWeight.ExtraBold,
-	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
+val SFProDisplayLegacy = FontFamily(
+	Font(R.font.sf_pro_display_regular, FontWeight.W400),
+	Font(R.font.sf_pro_display_medium, FontWeight.W500),
+	Font(R.font.sf_pro_display_semibold, FontWeight.W600),
+	Font(R.font.sf_pro_display_bold, FontWeight.W700),
+	Font(R.font.sf_pro_display_heavy, FontWeight.W800),
 )
 
-private fun roundVariation(weight: Int) = FontVariation.Settings(
-	FontVariation.weight(weight),
-	FontVariation.Setting("ROND", ROND_ROUNDED),
+val Vazirmatn = FontFamily(
+	Font(R.font.vazirmatn_regular, FontWeight.W400),
+	Font(R.font.vazirmatn_medium, FontWeight.W500),
+	Font(R.font.vazirmatn_semibold, FontWeight.W600),
+	Font(R.font.vazirmatn_bold, FontWeight.W700),
+	Font(R.font.vazirmatn_extrabold, FontWeight.W800),
 )
 
-private fun buildTypography(family: FontFamily): Typography {
-	val noPadding = PlatformTextStyle(includeFontPadding = false)
-	return Typography(
-		displayLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Bold,
-			fontSize = 48.sp, lineHeight = 56.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		displayMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Bold,
-			fontSize = 36.sp, lineHeight = 44.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		displaySmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.SemiBold,
-			fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.SemiBold,
-			fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		headlineSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.SemiBold,
-			fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		titleLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp,
-			platformStyle = noPadding,
-		),
-		titleMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = 0.15.sp,
-			platformStyle = noPadding,
-		),
-		titleSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-			platformStyle = noPadding,
-		),
-		bodyLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-		bodyMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.25.sp,
-			platformStyle = noPadding,
-		),
-		bodySmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Normal,
-			fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp,
-			platformStyle = noPadding,
-		),
-		labelLarge = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 16.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp,
-			platformStyle = noPadding,
-		),
-		labelMedium = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 14.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-		labelSmall = TextStyle(
-			fontFamily = family, fontWeight = FontWeight.Medium,
-			fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp,
-			platformStyle = noPadding,
-		),
-	)
-}
+private val NoFontPadding = PlatformTextStyle(includeFontPadding = false)
 
-private val BumpedTypography: Typography = buildTypography(GoogleSansRounded)
+private fun Typography.withFamily(family: FontFamily) = Typography(
+	displayLarge = displayLarge.copy(fontFamily = family, platformStyle = NoFontPadding),
+	displayMedium = displayMedium.copy(fontFamily = family, platformStyle = NoFontPadding),
+	displaySmall = displaySmall.copy(fontFamily = family, platformStyle = NoFontPadding),
+	headlineLarge = headlineLarge.copy(fontFamily = family, platformStyle = NoFontPadding),
+	headlineMedium = headlineMedium.copy(fontFamily = family, platformStyle = NoFontPadding),
+	headlineSmall = headlineSmall.copy(fontFamily = family, platformStyle = NoFontPadding),
+	titleLarge = titleLarge.copy(fontFamily = family, platformStyle = NoFontPadding),
+	titleMedium = titleMedium.copy(fontFamily = family, platformStyle = NoFontPadding),
+	titleSmall = titleSmall.copy(fontFamily = family, platformStyle = NoFontPadding),
+	bodyLarge = bodyLarge.copy(fontFamily = family, platformStyle = NoFontPadding),
+	bodyMedium = bodyMedium.copy(fontFamily = family, platformStyle = NoFontPadding),
+	bodySmall = bodySmall.copy(fontFamily = family, platformStyle = NoFontPadding),
+	labelLarge = labelLarge.copy(fontFamily = family, platformStyle = NoFontPadding),
+	labelMedium = labelMedium.copy(fontFamily = family, platformStyle = NoFontPadding),
+	labelSmall = labelSmall.copy(fontFamily = family, platformStyle = NoFontPadding),
+)
 
-/**
- * Standard Material 3 system typography (un-bumped sizes and default system [FontFamily.Default])
- * so enabling "Use system font" matches both the device's typeface and its standard font sizing
- * (and scales natively with Android's system font size setting via sp).
- */
-private val SystemTypography: Typography = buildTypography(FontFamily.Default).run {
-	copy(
-		headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Normal),
-		headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Normal),
-		headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Normal),
-		titleMedium = titleMedium.copy(fontSize = 16.sp),
-		labelLarge = labelLarge.copy(fontSize = 14.sp),
-		labelMedium = labelMedium.copy(fontSize = 12.sp),
-	)
-}
+private val MelodriftTypography = Typography(
+	displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
+	displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
+	displaySmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.3).sp),
+	headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
+	headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.25).sp),
+	headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+	titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+	titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = 0.05.sp),
+	titleSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+	bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = 0.2.sp),
+	bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.3.sp),
+	bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.3.sp),
+	labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.15.sp),
+	labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.25.sp),
+	labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.3.sp),
+).withFamily(SFProDisplay)
 
-/**
- * The app's corner scale, mirroring the Views side (`ShapeAppearance.Kotatsu.Corner*` in
- * styles.xml) so a Compose dialog and an XML bottom sheet round identically.
- *
- * Compose's own defaults are medium=12dp / large=16dp, which is *not* what the rest of the app
- * uses — without this, every Compose card and sheet was subtly squarer than its Views twin.
- */
+private val LegacyTypography = Typography(
+	displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.8).sp),
+	displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.7).sp),
+	displaySmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.5).sp),
+	headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.7).sp),
+	headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.4).sp),
+	headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.3).sp),
+	titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.3).sp),
+	titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.2).sp),
+	titleSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 14.sp, lineHeight = 20.sp),
+	bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, lineHeight = 22.sp),
+	bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, lineHeight = 20.sp),
+	bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = 12.sp, lineHeight = 16.sp),
+	labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 15.sp, lineHeight = 20.sp),
+	labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, lineHeight = 16.sp),
+	labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, lineHeight = 14.sp),
+).withFamily(SFProDisplayLegacy)
+
+private val VazirmatnTypography = Typography(
+	displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, lineHeight = 40.sp),
+	displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp),
+	displaySmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 26.sp, lineHeight = 32.sp),
+	headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp),
+	headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 28.sp),
+	headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp),
+	titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp),
+	titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 22.sp),
+	titleSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 14.sp, lineHeight = 20.sp),
+	bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, lineHeight = 22.sp),
+	bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, lineHeight = 20.sp),
+	bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = 12.sp, lineHeight = 16.sp),
+	labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 15.sp, lineHeight = 20.sp),
+	labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, lineHeight = 16.sp),
+	labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, lineHeight = 14.sp),
+).withFamily(Vazirmatn)
+
 private val YomiraShapes = Shapes(
 	extraSmall = RoundedCornerShape(4.dp),
 	small = RoundedCornerShape(8.dp),
@@ -242,44 +271,122 @@ private val YomiraShapes = Shapes(
 	extraLarge = RoundedCornerShape(28.dp),
 )
 
+object YomiraFonts {
+	@Volatile
+	var appFont: AppFont = AppFont.DEFAULT
+}
+
+fun TextStyle.asHero(tabularNumbers: Boolean = false): TextStyle = copy(
+	fontFamily = if (YomiraFonts.appFont == AppFont.LEGACY) SFProDisplayLegacy else SFProDisplay,
+	fontWeight = FontWeight.W800,
+	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
+)
+
+fun TextStyle.asDisplayTitle(tabularNumbers: Boolean = false): TextStyle = copy(
+	fontFamily = if (YomiraFonts.appFont == AppFont.LEGACY) SFProDisplayLegacy else SFProDisplay,
+	fontWeight = FontWeight.W700,
+	fontFeatureSettings = if (tabularNumbers) "tnum" else fontFeatureSettings,
+)
+
 /**
- * MaterialExpressiveTheme wrapper that pulls colors from the host Android theme and uses
- * the project's rounded variable-font typography. Use this at the top of any
- * Compose subtree we host inside an existing Fragment/Activity so it inherits
- * the user's chosen theme (Dynamic, Monet, AMOLED, etc).
- *
- * Going through [MaterialExpressiveTheme] (rather than plain `MaterialTheme`) is what gives every
- * material3 component in the app the Expressive spring motion and shapes by default — sheets,
- * dialogs, switches, sliders, chips and the nav bar all pick it up with no per-screen work.
- * Read the springs back out via `MaterialTheme.motionScheme` instead of hand-writing `spring(...)`.
+ * Draws the status and navigation bar glyphs dark or light.
  */
 @Composable
-fun YomiraTheme(content: @Composable () -> Unit) {
+fun SystemBarIcons(dark: Boolean) {
+	val view = LocalView.current
+	if (view.isInEditMode) return
+	val window = findWindow(view) ?: return
+	SideEffect {
+		WindowCompat.getInsetsController(window, view).apply {
+			isAppearanceLightStatusBars = dark
+			isAppearanceLightNavigationBars = dark
+		}
+	}
+}
+
+private fun findWindow(view: View): Window? {
+	var parent: Any? = view.parent
+	while (parent is View) {
+		parent = parent.parent
+	}
+	if (parent is DialogWindowProvider) return parent.window
+	var ctx = view.context
+	while (ctx is ContextWrapper) {
+		if (ctx is Activity) return ctx.window
+		ctx = ctx.baseContext
+	}
+	return null
+}
+
+@Composable
+fun YomiraTheme(
+	darkThemeOverride: Boolean? = null,
+	syncSystemBars: Boolean = true,
+	content: @Composable () -> Unit,
+) {
 	val ctx = LocalContext.current
-	val isDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-		Configuration.UI_MODE_NIGHT_YES
-	val scheme = remember(ctx, isDark) { composeColorSchemeFromTheme(ctx, isDark) }
-	// Match Android Views' crisp sparkle-ripple contrast (M3's default 10% press alpha is barely
-	// visible on dark/OLED surfaces, and without LocalContentColor Compose defaults ripples to black).
+	val settings = remember(ctx) {
+		runCatching {
+			EntryPointAccessors.fromApplication<BaseActivityEntryPoint>(ctx.applicationContext).settings
+		}.getOrNull()
+	}
+	val themeMode by settings?.themeMode?.collectAsState() ?: remember {
+		androidx.compose.runtime.mutableStateOf(ThemeMode.SYSTEM)
+	}
+	val accent by settings?.accentColor?.collectAsState() ?: remember {
+		androidx.compose.runtime.mutableStateOf(AccentColor.RED)
+	}
+	val appFont by settings?.appFont?.collectAsState() ?: remember {
+		androidx.compose.runtime.mutableStateOf(AppFont.DEFAULT)
+	}
+	YomiraFonts.appFont = appFont
+
+	val systemDark = isSystemInDarkTheme()
+	val darkTheme = darkThemeOverride ?: when (themeMode) {
+		ThemeMode.SYSTEM -> systemDark
+		ThemeMode.LIGHT -> false
+		ThemeMode.DARK -> true
+	}
+
+	val scheme = remember(darkTheme, accent) {
+		yomiraColorScheme(darkTheme = darkTheme, accent = accent)
+	}
+	val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
+	val typography = when {
+		isPersian -> VazirmatnTypography
+		appFont == AppFont.LEGACY -> LegacyTypography
+		else -> MelodriftTypography
+	}
+
 	@Suppress("DEPRECATION")
-	val rippleConfig = remember(isDark) {
+	val rippleConfig = remember(darkTheme) {
 		RippleConfiguration(
 			rippleAlpha = RippleAlpha(
 				draggedAlpha = 0.16f,
 				focusedAlpha = 0.12f,
 				hoveredAlpha = 0.08f,
-				pressedAlpha = if (isDark) 0.22f else 0.16f,
+				pressedAlpha = if (darkTheme) 0.22f else 0.16f,
 			),
 		)
 	}
-	val useSystemFont = YomiraFonts.isSystemFont(ctx)
+
+	val isFullscreenActivity = remember(ctx) {
+		ctx.findActivity() is BaseFullscreenActivity<*>
+	}
+	if (syncSystemBars && !isFullscreenActivity) {
+		SystemBarIcons(dark = !darkTheme)
+	}
+
 	MaterialExpressiveTheme(
 		colorScheme = scheme,
 		motionScheme = MotionScheme.expressive(),
 		shapes = YomiraShapes,
-		typography = if (useSystemFont) SystemTypography else BumpedTypography,
+		typography = typography,
 	) {
 		CompositionLocalProvider(
+			LocalAccentColor provides accent,
+			LocalThemeDark provides darkTheme,
+			LocalAppSettings provides settings,
 			LocalContentColor provides scheme.onSurface,
 			LocalRippleConfiguration provides rippleConfig,
 			content = content,

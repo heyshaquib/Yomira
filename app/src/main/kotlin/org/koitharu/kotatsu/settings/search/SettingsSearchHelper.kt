@@ -74,8 +74,12 @@ class SettingsSearchHelper @Inject constructor(
 
 		section(R.string.appearance, AppearanceSettingsFragment::class.java) { sectionCrumbs ->
 			group(sectionCrumbs, "Theme") { crumbs ->
-				addItem(AppSettings.KEY_COLOR_THEME, R.string.color_theme, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
-				addItem(AppSettings.KEY_THEME, R.string.theme, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordRes = intArrayOf(R.string.black_dark_theme, R.string.black_dark_theme_summary), keywordArrayRes = intArrayOf(R.array.themes))
+				addItem(AppSettings.KEY_THEME, R.string.theme, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordArrayRes = intArrayOf(R.array.themes))
+				addItem(AppSettings.KEY_ACCENT_COLOR, R.string.accent_color, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordRes = intArrayOf(R.string.accent_red, R.string.accent_monochrome))
+				addItem(AppSettings.KEY_APP_FONT, R.string.font, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordText = listOf("font", "typeface", "sf pro"))
+				addItem(AppSettings.KEY_LIQUID_GLASS, R.string.liquid_glass, R.string.liquid_glass_subtitle, crumbs, AppearanceSettingsFragment::class.java)
+				addItem(AppSettings.KEY_REDUCE_ANIMATION, R.string.reduce_animation, R.string.reduce_animation_subtitle, crumbs, AppearanceSettingsFragment::class.java)
+				addItem(AppSettings.KEY_GLASS_PERFORMANCE, R.string.high_performance_mode, R.string.high_performance_mode_subtitle, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_APP_LOCALE, R.string.language, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_HIDE_STATUS_BAR, R.string.hide_status_bar, R.string.hide_status_bar_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_UI_SCALE, R.string.ui_scale, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java, keywordRes = intArrayOf(R.string.ui_scale_smallest, R.string.ui_scale_smaller, R.string.ui_scale_default, R.string.ui_scale_larger, R.string.ui_scale_largest))
@@ -106,7 +110,6 @@ class SettingsSearchHelper @Inject constructor(
 				addItem(AppSettings.KEY_NAV_LABELS, R.string.show_labels_in_navbar, breadcrumbs = crumbs, fragmentClass = AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_NAV_LEGACY, R.string.use_legacy_navigation_bar, R.string.use_legacy_navigation_bar_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_BAR_BLUR, R.string.bar_blur, R.string.bar_blur_summary, crumbs, AppearanceSettingsFragment::class.java)
-				addItem(AppSettings.KEY_USE_SYSTEM_FONT, R.string.use_system_font, R.string.use_system_font_summary, crumbs, AppearanceSettingsFragment::class.java, keywordText = listOf("font", "typeface", "google sans"))
 				addItem(AppSettings.KEY_NAV_PINNED, R.string.pin_navigation_ui, R.string.pin_navigation_ui_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_EXIT_CONFIRM, R.string.exit_confirmation, R.string.exit_confirmation_summary, crumbs, AppearanceSettingsFragment::class.java)
 				addItem(AppSettings.KEY_SHORTCUTS, R.string.history_shortcuts, R.string.history_shortcuts_summary, crumbs, AppearanceSettingsFragment::class.java)

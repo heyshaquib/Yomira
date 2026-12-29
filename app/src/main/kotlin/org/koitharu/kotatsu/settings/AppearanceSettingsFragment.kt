@@ -29,12 +29,15 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.AppShortcutManager
+import android.os.Build
+import org.koitharu.kotatsu.core.prefs.AccentColor
+import org.koitharu.kotatsu.core.prefs.AppFont
 import org.koitharu.kotatsu.core.prefs.AppProtectionTimeout
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.prefs.ColorScheme
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy
 import org.koitharu.kotatsu.core.prefs.SearchSuggestionType
+import org.koitharu.kotatsu.core.prefs.ThemeMode
 import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
 import org.koitharu.kotatsu.core.util.LocaleComparator
 import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
@@ -45,13 +48,13 @@ import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.parsers.util.toTitleCase
 import org.koitharu.kotatsu.settings.appearance.PreviewSettingsFragment
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
-import org.koitharu.kotatsu.settings.compose.ColorSchemePickerRow
 import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
 import org.koitharu.kotatsu.settings.compose.MultiSelectSettingsItem
 import org.koitharu.kotatsu.settings.compose.NavigationSettingsItem
 import org.koitharu.kotatsu.settings.compose.PreviewChoiceSettingsItem
+import org.koitharu.kotatsu.settings.compose.SegmentedSettingsItem
 import org.koitharu.kotatsu.settings.compose.ThemeModeChoice
 import org.koitharu.kotatsu.settings.compose.ThemeModePickerItem
 import org.koitharu.kotatsu.settings.compose.listModePreviewOptions
@@ -82,24 +85,15 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 	lateinit var appShortcutManager: AppShortcutManager
 
 	private var pendingProtectState: Boolean? = null
-	private var isHandlingThemeSwitch = false
 
-	// Mirror the legacy fragment behavior: color / AMOLED toggles must trigger an activity
-	// recreation so the new color scheme takes effect immediately.
 	private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
 		when (key) {
-			AppSettings.KEY_THEME_AMOLED -> {
-				if (!isHandlingThemeSwitch) {
-					activityRecreationHandle.recreateAll()
-				}
-			}
-			AppSettings.KEY_COLOR_THEME,
+			AppSettings.KEY_ACCENT_COLOR,
 			AppSettings.KEY_UI_SCALE -> {
 				activityRecreationHandle.recreateAll()
 			}
-			AppSettings.KEY_USE_SYSTEM_FONT -> {
-				YomiraFonts.useSystemFont = settings.isSystemFontEnabled
-				activityRecreationHandle.recreateAll()
+			AppSettings.KEY_APP_FONT -> {
+				YomiraFonts.appFont = settings.appFont.value
 			}
 			AppSettings.KEY_APP_LOCALE -> {
 				AppCompatDelegate.setApplicationLocales(settings.appLocales)
@@ -108,34 +102,23 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 	}
 
 	private fun onThemeChoiceSelected(choice: ThemeModeChoice) {
-		val targetMode = when (choice) {
-			ThemeModeChoice.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-			ThemeModeChoice.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-			ThemeModeChoice.DARK, ThemeModeChoice.BLACK -> AppCompatDelegate.MODE_NIGHT_YES
+		val targetTheme = when (choice) {
+			ThemeModeChoice.SYSTEM -> ThemeMode.SYSTEM
+			ThemeModeChoice.LIGHT -> ThemeMode.LIGHT
+			ThemeModeChoice.DARK -> ThemeMode.DARK
 		}
-		val targetAmoled = choice == ThemeModeChoice.BLACK
-		val modeChanged = settings.theme != targetMode
-		val amoledChanged = settings.isAmoledTheme != targetAmoled
-		if (!modeChanged && !amoledChanged) return
-		val applyPrefs = {
-			isHandlingThemeSwitch = true
-			try {
-				if (amoledChanged) settings.setAmoledTheme(targetAmoled)
-				if (modeChanged) settings.setTheme(targetMode)
-			} finally {
-				isHandlingThemeSwitch = false
-			}
-		}
+		if (settings.themeMode.value == targetTheme) return
+		val targetMode = targetTheme.nightModeInt
+		val applyPrefs = { settings.setThemeMode(targetTheme) }
 		val host = activity
 		if (host == null) {
 			applyPrefs()
-			if (amoledChanged) activityRecreationHandle.recreateAll()
 			return
 		}
 		ThemeSwitchCoverActivity.switchTheme(
 			activity = host,
 			mode = targetMode,
-			needsRecreate = amoledChanged,
+			needsRecreate = false,
 			onBeforeApply = applyPrefs,
 			onRecreate = {
 				activityRecreationHandle.recreateAll(immediateTarget = host, fadeIn = false)
@@ -265,11 +248,13 @@ private fun AppearanceScreen(
 	}
 
 	// Bound preferences
-	var colorScheme by rememberStringPref(AppSettings.KEY_COLOR_THEME, ColorScheme.default.name)
-	val theme by rememberStringPref(AppSettings.KEY_THEME, "-1")
-	val amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
+	var accentColor by rememberStringPref(AppSettings.KEY_ACCENT_COLOR, AccentColor.RED.name)
+	val theme by rememberStringPref(AppSettings.KEY_THEME, ThemeMode.SYSTEM.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
-	var useSystemFont by rememberBooleanPref(AppSettings.KEY_USE_SYSTEM_FONT, false)
+	var appFont by rememberStringPref(AppSettings.KEY_APP_FONT, AppFont.DEFAULT.name)
+	var liquidGlass by rememberBooleanPref(AppSettings.KEY_LIQUID_GLASS, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+	var reduceAnimation by rememberBooleanPref(AppSettings.KEY_REDUCE_ANIMATION, false)
+	var glassPerformance by rememberBooleanPref(AppSettings.KEY_GLASS_PERFORMANCE, false)
 	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
 	var hideStatusBar by rememberBooleanPref(AppSettings.KEY_HIDE_STATUS_BAR, false)
 	var locale by rememberStringPref(AppSettings.KEY_APP_LOCALE, "")
@@ -301,28 +286,82 @@ private fun AppearanceScreen(
 	)
 
 	SettingsScaffold {
-		// The color scheme picker is its own inline widget (horizontal cards), rendered
-		// directly here rather than via a SettingsGroup row.
 		item {
-			ColorSchemePickerRow(
-				title = stringResource(R.string.color_theme),
-				selectedValue = colorScheme,
-				onValueChange = { colorScheme = it },
-				shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-			)
-		}
-		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
-		item {
-			val selectedThemeChoice = when (theme.toIntOrNull()) {
-				AppCompatDelegate.MODE_NIGHT_NO -> ThemeModeChoice.LIGHT
-				AppCompatDelegate.MODE_NIGHT_YES -> if (amoled) ThemeModeChoice.BLACK else ThemeModeChoice.DARK
+			val selectedThemeChoice = when (theme.uppercase()) {
+				ThemeMode.LIGHT.name, "1" -> ThemeModeChoice.LIGHT
+				ThemeMode.DARK.name, "2" -> ThemeModeChoice.DARK
 				else -> ThemeModeChoice.SYSTEM
 			}
-			SettingsGroup(title = "Theme") {
+			val accentLabels = listOf(stringResource(R.string.accent_red), stringResource(R.string.accent_monochrome))
+			val accentIndex = if (accentColor == AccentColor.MONOCHROME.name) 1 else 0
+			val fontLabels = listOf(stringResource(R.string.font_default), stringResource(R.string.font_legacy))
+			val fontIndex = if (appFont == AppFont.LEGACY.name) 1 else 0
+			SettingsGroup(title = stringResource(R.string.theme)) {
 				item { pos ->
 					ThemeModePickerItem(
 						selected = selectedThemeChoice,
 						onSelected = onThemeChoiceSelected,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SegmentedSettingsItem(
+						title = stringResource(R.string.accent_color),
+						labels = accentLabels,
+						selectedIndex = accentIndex,
+						onSelected = { idx ->
+							accentColor = if (idx == 1) AccentColor.MONOCHROME.name else AccentColor.RED.name
+						},
+						icon = R.drawable.ic_appearance,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SegmentedSettingsItem(
+						title = stringResource(R.string.font),
+						subtitle = if (fontIndex == 1) {
+							stringResource(R.string.font_legacy_subtitle)
+						} else {
+							stringResource(R.string.font_default_subtitle)
+						},
+						labels = fontLabels,
+						selectedIndex = fontIndex,
+						onSelected = { idx ->
+							appFont = if (idx == 1) AppFont.LEGACY.name else AppFont.DEFAULT.name
+						},
+						icon = R.drawable.ic_system_font,
+						shape = pos.shape,
+					)
+				}
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+					item { pos ->
+						SwitchSettingsItem(
+							title = stringResource(R.string.liquid_glass),
+							subtitle = stringResource(R.string.liquid_glass_subtitle),
+							checked = liquidGlass,
+							onCheckedChange = { liquidGlass = it },
+							icon = R.drawable.ic_blur,
+							shape = pos.shape,
+						)
+					}
+				}
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.reduce_animation),
+						subtitle = stringResource(R.string.reduce_animation_subtitle),
+						checked = reduceAnimation,
+						onCheckedChange = { reduceAnimation = it },
+						icon = R.drawable.ic_eye_off,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.high_performance_mode),
+						subtitle = stringResource(R.string.high_performance_mode_subtitle),
+						checked = glassPerformance,
+						onCheckedChange = { glassPerformance = it },
+						icon = R.drawable.ic_blur,
 						shape = pos.shape,
 					)
 				}
@@ -619,16 +658,6 @@ private fun AppearanceScreen(
 						checked = barBlur,
 						onCheckedChange = { barBlur = it },
 						icon = R.drawable.ic_blur,
-						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.use_system_font),
-						subtitle = stringResource(R.string.use_system_font_summary),
-						checked = useSystemFont,
-						onCheckedChange = { useSystemFont = it },
-						icon = R.drawable.ic_system_font,
 						shape = pos.shape,
 					)
 				}

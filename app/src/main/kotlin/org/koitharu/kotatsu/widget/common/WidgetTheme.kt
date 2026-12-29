@@ -60,15 +60,15 @@ object WidgetTheme {
 		}
 		val settings = context.widgetEntryPoint().settings
 		val isNight = isNight(context, settings.theme)
-		val isAmoled = isNight && settings.isAmoledTheme
-		val key = "${settings.colorScheme.name}/$isNight/$isAmoled"
+		val accent = settings.accentColor.value
+		val key = "${accent.name}/$isNight"
 		cache?.let { (cachedKey, cached) ->
 			if (cachedKey == key) {
 				return cached
 			}
 		}
 		val colors = runCatching {
-			resolve(context, isNight, isAmoled)
+			resolve(context, isNight)
 		}.onFailure {
 			Log.e(TAG, "unable to resolve widget colors", it)
 		}.getOrNull() ?: return null
@@ -81,24 +81,22 @@ object WidgetTheme {
 		cache = null
 	}
 
-	private fun resolve(context: Context, isNight: Boolean, isAmoled: Boolean): WidgetColors {
-		val themed = themedContext(context, isNight, isAmoled)
+	private fun resolve(context: Context, isNight: Boolean): WidgetColors {
+		val themed = themedContext(context, isNight)
 		fun color(attr: Int, @ColorRes fallback: Int) =
 			MaterialColors.getColor(themed, attr, ContextCompat.getColor(themed, fallback))
-		// The app's AMOLED overlay only blackens `colorSurface`/`colorBackground`, which widgets
-		// never use — so derive the container shades here instead of silently ignoring the setting.
 		return WidgetColors(
-			surfaceContainer = if (isAmoled) {
+			surfaceContainer = if (isNight) {
 				Color.BLACK
 			} else {
 				color(materialR.attr.colorSurfaceContainer, R.color.kotatsu_surfaceContainer)
 			},
-			surfaceContainerHigh = if (isAmoled) {
+			surfaceContainerHigh = if (isNight) {
 				AMOLED_CONTAINER_HIGH
 			} else {
 				color(materialR.attr.colorSurfaceContainerHigh, R.color.kotatsu_surfaceContainerHigh)
 			},
-			surfaceContainerHighest = if (isAmoled) {
+			surfaceContainerHighest = if (isNight) {
 				AMOLED_CONTAINER_HIGHEST
 			} else {
 				color(materialR.attr.colorSurfaceContainerHighest, R.color.kotatsu_surfaceContainerHighest)
@@ -191,17 +189,14 @@ object WidgetTheme {
 			Configuration.UI_MODE_NIGHT_YES
 	}
 
-	private fun themedContext(context: Context, isNight: Boolean, isAmoled: Boolean): Context {
+	private fun themedContext(context: Context, isNight: Boolean): Context {
 		val settings = context.widgetEntryPoint().settings
 		val config = Configuration(context.resources.configuration).apply {
 			uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
 				if (isNight) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
 		}
 		val wrapper = ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_Kotatsu)
-		wrapper.theme.applyStyle(settings.colorScheme.styleResId, true)
-		if (isAmoled) {
-			wrapper.theme.applyStyle(R.style.ThemeOverlay_Kotatsu_Amoled, true)
-		}
+		wrapper.theme.applyStyle(settings.accentColor.value.overlayStyleResId, true)
 		return wrapper
 	}
 

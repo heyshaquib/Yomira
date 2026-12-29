@@ -47,14 +47,14 @@ import org.koitharu.kotatsu.core.util.ext.isWebViewUnavailable
 import org.koitharu.kotatsu.core.util.ext.setOptionalIconsVisibleCompat
 import org.koitharu.kotatsu.core.util.ext.withHiddenStatusBar
 import org.koitharu.kotatsu.main.ui.protect.ScreenshotPolicyHelper
+import org.koitharu.kotatsu.core.prefs.ThemeMode
+import org.koitharu.kotatsu.core.util.ext.isNightMode
 import org.koitharu.kotatsu.settings.compose.YomiraFonts
 
 abstract class BaseActivity<B : ViewBinding> :
 	AppCompatActivity(),
 	OnApplyWindowInsetsListener,
 	ScreenshotPolicyHelper.ContentContainer {
-
-	private var isAmoledTheme = false
 
 	lateinit var viewBinding: B
 		private set
@@ -86,22 +86,25 @@ abstract class BaseActivity<B : ViewBinding> :
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val settings = entryPoint.settings
-		isAmoledTheme = settings.isAmoledTheme
-		setTheme(settings.colorScheme.styleResId)
-		if (isAmoledTheme) {
-			setTheme(R.style.ThemeOverlay_Kotatsu_Amoled)
-		}
-		val useSystemFont = settings.isSystemFontEnabled
-		YomiraFonts.useSystemFont = useSystemFont
-		if (useSystemFont) {
-			setTheme(R.style.ThemeOverlay_Kotatsu_SystemFont)
-		}
+		setTheme(settings.accentColor.value.overlayStyleResId)
+		YomiraFonts.appFont = settings.appFont.value
 		// The window keeps the background of the theme it was created with: installSplashScreen() creates it on
 		// Android 12L and below before these themes, which left OLED black only where views draw their own background.
 		window.setBackgroundDrawable(getThemeDrawable(android.R.attr.windowBackground))
 		putDataToExtras(intent)
 		exceptionResolver = entryPoint.exceptionResolverFactory.create(this)
 		enableEdgeToEdge()
+		if (this !is BaseFullscreenActivity<*>) {
+			val isDark = when (settings.themeMode.value) {
+				ThemeMode.DARK -> true
+				ThemeMode.LIGHT -> false
+				ThemeMode.SYSTEM -> resources.isNightMode
+			}
+			WindowCompat.getInsetsController(window, window.decorView).apply {
+				isAppearanceLightStatusBars = !isDark
+				isAppearanceLightNavigationBars = !isDark
+			}
+		}
 		super.onCreate(savedInstanceState)
 		maybePlayRecreateFadeIn()
 		settings.subscribe(statusBarPrefListener)

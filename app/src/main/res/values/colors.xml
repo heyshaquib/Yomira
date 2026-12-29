@@ -1,35 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<color name="error">#BA1B1B</color>
-	<color name="errorContainer">#FFDAD4</color>
+	<color name="error">#FF3B30</color>
+	<color name="errorContainer">#FFDAD6</color>
 	<color name="onError">#FFFFFF</color>
-	<color name="onErrorContainer">#410001</color>
+	<color name="onErrorContainer">#410002</color>
 
-	<!-- Splash screen of the default colour scheme (wallpaper colours on Android 12+) -->
-	<color name="splash_background">@color/totoro_surfaceContainer</color>
-	<color name="splash_shape">@color/totoro_primary</color>
-	<color name="splash_logo">@color/totoro_onPrimary</color>
+	<!-- Splash screen defaults (Light Red; night overrides in values-night) -->
+	<color name="splash_background">#FFFFFF</color>
+	<color name="splash_shape">#FF3B30</color>
+	<color name="splash_logo">#FFFFFF</color>
 
-	<!-- AMOLED Theme -->
-	<color name="background_amoled">#000000</color>
+	<!-- Accent palette tokens -->
+	<color name="yomira_red_primary">#FF3B30</color>
+	<color name="yomira_red_onPrimary">#FFFFFF</color>
+	<color name="yomira_red_primaryContainer">#FFDAD6</color>
+	<color name="yomira_red_onPrimaryContainer">#410002</color>
+	<color name="yomira_mono_primary">#000000</color>
+	<color name="yomira_mono_onPrimary">#FFFFFF</color>
+	<color name="yomira_mono_primaryContainer">#E5E5EA</color>
+	<color name="yomira_mono_onPrimaryContainer">#000000</color>
 
 	<!-- Other Colors -->
-
 	<color name="blue_primary">#1976D2</color>
 	<color name="grey">#424242</color>
 	<color name="dim">#99000000</color>
 	<color name="dim_lite">#66000000</color>
 	<color name="warning">#E65100</color>
-	<color name="ic_launcher_background">#1C1B2E</color>
-	<color name="common_green">#388E3C</color>
-	<color name="common_red">#D32F2F</color>
+	<color name="ic_launcher_background">#000000</color>
+	<color name="common_green">#34C759</color>
+	<color name="common_red">#FF3B30</color>
 	<color name="common_yellow">#FBC02D</color>
 	<!-- Icons in the frosted saved/favourite pill over covers -->
 	<color name="list_badge_favourite">#FF8FAB</color>
 	<color name="list_badge_saved">#8FD0FF</color>
 
-	<!-- Widget chart label — explicit so the bitmap renderer always gets the right color -->
-	<!-- Dynamic theme only exists on 31+; see values-v31 -->
-	<color name="dynamic_on_secondary_container">@color/totoro_onSecondaryContainer</color>
 </resources>

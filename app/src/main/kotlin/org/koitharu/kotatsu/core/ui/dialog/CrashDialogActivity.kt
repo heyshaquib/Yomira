@@ -25,10 +25,7 @@ class CrashDialogActivity : ComponentActivity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val settings = AppSettings(this)
-		setTheme(settings.colorScheme.styleResId)
-		if (settings.isAmoledTheme) {
-			setTheme(R.style.ThemeOverlay_Kotatsu_Amoled)
-		}
+		setTheme(settings.accentColor.value.overlayStyleResId)
 		super.onCreate(savedInstanceState)
 		val helper = try {
 			CrashReportDialogHelper(this, intent)

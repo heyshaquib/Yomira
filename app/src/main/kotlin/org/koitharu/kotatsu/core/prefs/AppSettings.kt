@@ -15,11 +15,15 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.kanade.tachiyomi.util.lang.Hash
+import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
+import org.koitharu.kotatsu.core.util.ext.isNightMode
+import kotlin.math.abs
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -73,6 +77,31 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	private val onboardingInstallIdFile = File(context.noBackupFilesDir, "onboarding_install_id")
 	private val connectivityManager = context.connectivityManager
 	private val mangaListBadgesDefault = ArraySet(context.resources.getStringArray(R.array.values_list_badges_default))
+	private val appContext = context.applicationContext
+
+	val themeMode: MutableStateFlow<ThemeMode>
+	val accentColor: MutableStateFlow<AccentColor>
+	val appFont: MutableStateFlow<AppFont>
+	val liquidGlass: MutableStateFlow<Boolean>
+	val reduceDynamicBlur: MutableStateFlow<Boolean>
+	val reduceAnimation: MutableStateFlow<Boolean>
+	val motionPace: MutableStateFlow<Float>
+	val glassPerformance: MutableStateFlow<Boolean>
+	val hapticsEnabledFlow: MutableStateFlow<Boolean>
+
+	private val internalFlowSyncListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+		when (key) {
+			KEY_THEME -> themeMode.value = readMigratedThemeMode()
+			KEY_ACCENT_COLOR -> accentColor.value = readMigratedAccentColor()
+			KEY_APP_FONT -> appFont.value = migrateLegacyAppFont(prefs.getString(KEY_APP_FONT, null))
+			KEY_LIQUID_GLASS -> liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, defaultLiquidGlass())
+			KEY_BAR_BLUR, KEY_REDUCE_DYNAMIC_BLUR -> reduceDynamicBlur.value = readReduceDynamicBlur()
+			KEY_REDUCE_ANIMATION -> reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+			KEY_MOTION_PACE -> motionPace.value = snapAllowedMotionPace(prefs.getFloat(KEY_MOTION_PACE, 1.0f))
+			KEY_GLASS_PERFORMANCE -> glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
+			KEY_HAPTIC_FEEDBACK -> hapticsEnabledFlow.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
+		}
+	}
 
 	init {
 		// Checked before the one-time flags below get written: true when the app was used before this start.
@@ -112,6 +141,67 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		if (prefs.contains(KEY_DISCORD_TOKEN_OLD)) {
 			prefs.edit { remove(KEY_DISCORD_TOKEN_OLD) }
 		}
+
+		// Migrate legacy multi-theme / AMOLED prefs once to Melodrift's 3 modes + 2 accents.
+		val migratedMode = readMigratedThemeMode()
+		val migratedAccent = readMigratedAccentColor()
+		if (prefs.contains(KEY_COLOR_THEME) || prefs.contains(KEY_THEME_AMOLED) ||
+			prefs.getString(KEY_THEME, null)?.toIntOrNull() != null
+		) {
+			prefs.edit {
+				putString(KEY_THEME, migratedMode.name)
+				putString(KEY_ACCENT_COLOR, migratedAccent.name)
+				remove(KEY_COLOR_THEME)
+				remove(KEY_THEME_AMOLED)
+			}
+		}
+		themeMode = MutableStateFlow(migratedMode)
+		accentColor = MutableStateFlow(migratedAccent)
+		appFont = MutableStateFlow(migrateLegacyAppFont(prefs.getString(KEY_APP_FONT, null)))
+		liquidGlass = MutableStateFlow(prefs.getBoolean(KEY_LIQUID_GLASS, defaultLiquidGlass()))
+		reduceDynamicBlur = MutableStateFlow(readReduceDynamicBlur())
+		reduceAnimation = MutableStateFlow(prefs.getBoolean(KEY_REDUCE_ANIMATION, false))
+		motionPace = MutableStateFlow(snapAllowedMotionPace(prefs.getFloat(KEY_MOTION_PACE, 1.0f)))
+		glassPerformance = MutableStateFlow(prefs.getBoolean(KEY_GLASS_PERFORMANCE, false))
+		hapticsEnabledFlow = MutableStateFlow(prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true))
+		prefs.registerOnSharedPreferenceChangeListener(internalFlowSyncListener)
+	}
+
+	private fun defaultLiquidGlass(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+	private fun readMigratedThemeMode(): ThemeMode {
+		val rawTheme = prefs.getString(KEY_THEME, null)
+		val isAmoled = prefs.getBoolean(KEY_THEME_AMOLED, false)
+		return migrateLegacyThemeMode(rawTheme, isAmoled)
+	}
+
+	private fun readMigratedAccentColor(): AccentColor {
+		val rawAccent = prefs.getString(KEY_ACCENT_COLOR, null)
+		val legacyScheme = prefs.getString(KEY_COLOR_THEME, null)
+		return migrateLegacyAccentColor(rawAccent, legacyScheme)
+	}
+
+	private fun readReduceDynamicBlur(): Boolean {
+		return if (prefs.contains(KEY_REDUCE_DYNAMIC_BLUR)) {
+			prefs.getBoolean(KEY_REDUCE_DYNAMIC_BLUR, false)
+		} else {
+			!prefs.getBoolean(KEY_BAR_BLUR, true)
+		}
+	}
+
+	private fun snapAllowedMotionPace(raw: Float): Float {
+		if (!raw.isFinite() || raw <= 0f) return 1.0f
+		val allowed = floatArrayOf(0.5f, 1.0f, 1.5f, 2.0f)
+		var best = 1.0f
+		var bestDist = Float.MAX_VALUE
+		for (candidate in allowed) {
+			val d = abs(candidate - raw)
+			if (d < bestDist) {
+				bestDist = d
+				best = candidate
+			}
+		}
+		return best
 	}
 	private val onboardingInstallId: String
 		get() {
@@ -140,26 +230,73 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		set(value) = prefs.edit { putEnumValue(KEY_LIST_MODE, value) }
 
 	val theme: Int
-		get() = prefs.getString(KEY_THEME, null)?.toIntOrNull()
-			?: AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+		get() = themeMode.value.nightModeInt
 
-	fun setTheme(mode: Int) = prefs.edit {
-		putString(KEY_THEME, mode.toString())
+	fun setTheme(mode: Int) {
+		val target = when (mode) {
+			AppCompatDelegate.MODE_NIGHT_NO -> ThemeMode.LIGHT
+			AppCompatDelegate.MODE_NIGHT_YES -> ThemeMode.DARK
+			else -> ThemeMode.SYSTEM
+		}
+		setThemeMode(target)
 	}
 
-	val colorScheme: ColorScheme
-		get() = prefs.getEnumValue(KEY_COLOR_THEME, ColorScheme.default)
-
-	fun setColorScheme(value: ColorScheme) = prefs.edit {
-		putEnumValue(KEY_COLOR_THEME, value)
+	fun setThemeMode(mode: ThemeMode) {
+		themeMode.value = mode
+		prefs.edit {
+			putString(KEY_THEME, mode.name)
+			remove(KEY_THEME_AMOLED)
+		}
 	}
 
-	val isAmoledTheme: Boolean
-		get() = prefs.getBoolean(KEY_THEME_AMOLED, false)
-
-	fun setAmoledTheme(enabled: Boolean) = prefs.edit {
-		putBoolean(KEY_THEME_AMOLED, enabled)
+	fun setAccentColor(accent: AccentColor) {
+		accentColor.value = accent
+		prefs.edit {
+			putString(KEY_ACCENT_COLOR, accent.name)
+			remove(KEY_COLOR_THEME)
+		}
 	}
+
+	fun setAppFont(font: AppFont) {
+		appFont.value = font
+		prefs.edit { putString(KEY_APP_FONT, font.name) }
+	}
+
+	fun setLiquidGlass(enabled: Boolean) {
+		val safe = enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+		liquidGlass.value = safe
+		prefs.edit { putBoolean(KEY_LIQUID_GLASS, safe) }
+	}
+
+	fun setReduceDynamicBlur(reduce: Boolean) {
+		reduceDynamicBlur.value = reduce
+		prefs.edit {
+			putBoolean(KEY_REDUCE_DYNAMIC_BLUR, reduce)
+			putBoolean(KEY_BAR_BLUR, !reduce)
+		}
+	}
+
+	fun setReduceAnimation(reduce: Boolean) {
+		reduceAnimation.value = reduce
+		prefs.edit { putBoolean(KEY_REDUCE_ANIMATION, reduce) }
+	}
+
+	fun setMotionPace(pace: Float) {
+		val snapped = snapAllowedMotionPace(pace)
+		motionPace.value = snapped
+		prefs.edit { putFloat(KEY_MOTION_PACE, snapped) }
+	}
+
+	fun setGlassPerformance(enabled: Boolean) {
+		glassPerformance.value = enabled
+		prefs.edit { putBoolean(KEY_GLASS_PERFORMANCE, enabled) }
+	}
+
+	fun splashThemeResId(context: Context = appContext): Int = resolveSplashThemeResId(
+		mode = themeMode.value,
+		accent = accentColor.value,
+		isSystemDark = context.resources.isNightMode,
+	)
 
 	val isStatusBarHidden: Boolean
 		get() = prefs.getBoolean(KEY_HIDE_STATUS_BAR, false)
@@ -199,7 +336,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_NAV_PINNED, true)
 
 	val isBarBlurEnabled: Boolean
-		get() = prefs.getBoolean(KEY_BAR_BLUR, true)
+		get() = !reduceDynamicBlur.value
 
 	val isLegacyNavigationBar: Boolean
 		get() = prefs.getBoolean(KEY_NAV_LEGACY, false)
@@ -225,10 +362,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var uiScalePercent: Int
 		get() = prefs.getInt(KEY_UI_SCALE, 100)
 		set(value) = prefs.edit { putInt(KEY_UI_SCALE, value) }
-
-	var isSystemFontEnabled: Boolean
-		get() = prefs.getBoolean(KEY_USE_SYSTEM_FONT, false)
-		set(value) = prefs.edit { putBoolean(KEY_USE_SYSTEM_FONT, value) }
 
 	var isTitleOverCover: Boolean
 		get() = prefs.getBoolean(KEY_TITLE_OVER_COVER, true)
@@ -1606,6 +1739,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_LIST_MODE_SUGGESTIONS = "list_mode_suggestions"
 		const val KEY_THEME = "theme"
 		const val KEY_COLOR_THEME = "color_theme"
+		const val KEY_ACCENT_COLOR = "accent_color"
+		const val KEY_APP_FONT = "app_font"
+		const val KEY_LIQUID_GLASS = "liquid_glass"
+		const val KEY_REDUCE_DYNAMIC_BLUR = "reduce_dynamic_blur"
+		const val KEY_REDUCE_ANIMATION = "reduce_animation"
+		const val KEY_MOTION_PACE = "motion_pace"
+		const val KEY_GLASS_PERFORMANCE = "glass_performance"
 		const val KEY_APP_ICON = "app_icon"
 		const val KEY_THEME_AMOLED = "amoled_theme"
 		const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
@@ -1622,7 +1762,6 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_UPDATES_FEED_CLEAR = "updates_feed_clear"
 		const val KEY_GRID_SIZE = "grid_size"
 		const val KEY_UI_SCALE = "ui_scale"
-		const val KEY_USE_SYSTEM_FONT = "use_system_font"
 		// Bumped from "ui_scale_migrated": that pass skipped wide screens, so the reset has to run once
 		// more to reach the phones it left alone.
 		const val KEY_UI_SCALE_RESET = "ui_scale_reset_v2"

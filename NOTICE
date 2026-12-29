@@ -1,0 +1,45 @@
+Yomira
+Copyright (C) 2026 Yomira Contributors
+
+This program is free software licensed under the GNU General Public License,
+version 3 (or any later version where preserved from upstream source headers).
+See LICENSE for the full license text.
+
+================================================================================
+UPSTREAM ORIGIN & THIRD-PARTY NOTICES
+================================================================================
+
+1. Kotatsu / DropSauce / Yomira
+   License : GNU General Public License v3.0 or later (GPL-3.0-or-later)
+   Scope   : Core comic, manga, manhwa, manhua, and EPUB/novel reader architecture.
+
+2. Melodrift (`https://github.com/heyshaquib/Melodrift`) & BitChord
+   License : GNU General Public License v3.0 (GPL-3.0)
+   Scope   : Apple Music / iOS 26 / Liquid Glass theme tokens, SF Pro Display
+             typography configuration, Cupertino navigation host, card-zoom
+             transitions, underlay stack, grouped iOS settings, and UI motion
+             integration.
+
+3. Mornye (`https://github.com/mornyeapp/Mornye`)
+   Copyright 2026 zarzet
+   License : GNU Lesser General Public License v3.0 only (LGPL-3.0-only)
+   Scope   : Mornye physical spring motion constants, steady-start guards,
+             tactile glass press, and hero/popup/menu motion geometry.
+
+4. UI & Glass Libraries
+   - Kyant0/backdrop v2.0.0 (Copyright 2025 Kyant0, Apache License 2.0)
+   - FloatingTabBar v1.0.1 by Elyes Mansour (Apache License 2.0)
+   - Haze 1.3.1 by Chris Banes (Apache License 2.0)
+   - liquid_glass_easy 4.3.4 motion port (Copyright (c) 2025 Ahmed Gamil, MIT License)
+   - EchoMusicApp/Echo-Music UI adaptations (GPL-3.0, GlassNavBar, LiquidGlass)
+   - Convx `IosOverscroll.kt` adaptation (GPL-3.0, `https://github.com/cosmictaserdev-creator/Convx`)
+
+5. Extensions, Formats & Parsers
+   - Mihon, Tsundoku, Komikku (Apache License 2.0 / MIT License)
+   - LNReader (`https://github.com/LNReader/lnreader`, MIT License) & JS libs
+   - libjxl, Highway, skcms, Brotli (BSD / MIT)
+
+6. Bundled Typefaces
+   - Vazirmatn (`33.003`, Copyright 2015 The Vazirmatn Project Authors): SIL OFL-1.1
+   - SF Pro Display (`16.0d18e1`, Copyright 2015-2020 Apple Inc.): carried from
+     Melodrift / upstream BitChord under Apple's San Francisco Font license terms.

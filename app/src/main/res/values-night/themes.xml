@@ -12,13 +12,4 @@
 		<item name="popupMenuBackground">@drawable/m3_menu_background</item>
 	</style>
 
-	<style name="ThemeOverlay.Kotatsu.Amoled" parent="">
-		<item name="colorSurface">@color/background_amoled</item>
-		<item name="android:colorBackground">@color/background_amoled</item>
-		<item name="android:windowBackground">@color/background_amoled</item>
-		<item name="colorBackgroundFloating">@color/background_amoled</item>
-		<item name="android:navigationBarColor">@color/background_amoled</item>
-		<item name="android:statusBarColor">@color/background_amoled</item>
-	</style>
-
 </resources>

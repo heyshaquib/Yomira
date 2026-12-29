@@ -78,9 +78,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.prefs.AppFont
 import org.koitharu.kotatsu.core.ui.compose.onSecondaryClick
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
+import org.koitharu.kotatsu.settings.compose.SFProDisplay
+import org.koitharu.kotatsu.settings.compose.SFProDisplayLegacy
 import org.koitharu.kotatsu.settings.compose.YomiraFonts
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -97,33 +100,6 @@ private val DragHitBelow = 24.dp
 
 private val TabSlideSpec = tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
 private val TabWeightSpec = tween<Float>(durationMillis = 220, easing = FastOutSlowInEasing)
-
-private const val TAB_WEIGHT_MIN = 600
-private const val TAB_WEIGHT_MAX = 800
-private const val TAB_WEIGHT_STEP = 10
-private const val TAB_ROND_ROUNDED = 100f
-
-/**
- * Pre-built variable-font weight steps for Google Sans Flex so tab labels morph smoothly between
- * regular and bold without per-frame typeface allocations.
- */
-@OptIn(ExperimentalTextApi::class)
-private val TabWeightFontFamilies: Array<FontFamily> by lazy(LazyThreadSafetyMode.NONE) {
-	val count = (TAB_WEIGHT_MAX - TAB_WEIGHT_MIN) / TAB_WEIGHT_STEP + 1
-	Array(count) { i ->
-		val wght = TAB_WEIGHT_MIN + i * TAB_WEIGHT_STEP
-		FontFamily(
-			Font(
-				resId = R.font.gflex_variable,
-				weight = FontWeight.Normal,
-				variationSettings = FontVariation.Settings(
-					FontVariation.weight(wght),
-					FontVariation.Setting("ROND", TAB_ROND_ROUNDED),
-				),
-			),
-		)
-	}
-}
 
 private data class TabSlotMetrics(
 	val left: Float,
@@ -413,20 +389,12 @@ fun FavouritesCategoryTabStrip(
 						animationSpec = TabWeightSpec,
 						label = "tabWeight",
 					)
-					val useSystemFont = YomiraFonts.useSystemFont
-					val animatedFamily = if (!useSystemFont && weightProgress > 0.01f && weightProgress < 0.99f) {
-						TabWeightFontFamilies[
-							(weightProgress * TabWeightFontFamilies.lastIndex).roundToInt()
-								.coerceIn(0, TabWeightFontFamilies.lastIndex),
-						]
-					} else {
-						null
-					}
+					val isLegacyFont = YomiraFonts.appFont == AppFont.LEGACY
+					val animatedFamily = if (isLegacyFont) SFProDisplayLegacy else SFProDisplay
 					val animatedWeight = when {
-						animatedFamily != null -> FontWeight.Normal
-						useSystemFont -> if (weightProgress >= 0.5f) FontWeight.Bold else FontWeight.Medium
-						weightProgress >= 0.99f -> FontWeight.Bold
-						else -> FontWeight.Medium
+						weightProgress >= 0.75f -> FontWeight.W800
+						weightProgress >= 0.35f -> FontWeight.W700
+						else -> FontWeight.W600
 					}
 					val title = tab.title ?: stringResource(R.string.all_favourites)
 

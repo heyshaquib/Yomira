@@ -257,17 +257,15 @@ fun readerModePreviewOptions(labels: List<String>): List<PreviewOption> {
 	)
 }
 
-/** The four theme modes shown in Appearance settings (Chocola-style cookie icon tiles). */
+/** The 3 Melodrift theme modes shown in Appearance settings (`System`, `Light`, `Dark` OLED). */
 enum class ThemeModeChoice {
 	SYSTEM,
 	LIGHT,
 	DARK,
-	BLACK,
 }
 
 /**
- * Chocola-inspired 4-option theme switcher adjusted to Yomira's Material 3 Expressive surface:
- * System, Light, Dark, and Black (AMOLED) shown as expressive scalloped cookie icon tiles.
+ * 3-option theme switcher (`System`, `Light`, `Dark` OLED `#000000`).
  */
 @Composable
 fun ThemeModePickerItem(
@@ -278,10 +276,10 @@ fun ThemeModePickerItem(
 ) {
 	val cs = MaterialTheme.colorScheme
 	val isSystemDark = isSystemInDarkTheme()
-	val lightTileBg = remember(cs.primary) { lerp(Color(0xFFECE6F0), cs.primary, 0.06f) }
-	val lightTileIcon = Color(0xFF1D1B20)
-	val darkTileBg = remember(cs.primary) { lerp(Color(0xFF2B2930), cs.primary, 0.07f) }
-	val darkTileIcon = Color(0xFFE6E0E9)
+	val lightTileBg = remember(cs.primary) { lerp(Color(0xFFF2F2F7), cs.primary, 0.05f) }
+	val lightTileIcon = Color.Black
+	val darkTileBg = Color.Black
+	val darkTileIcon = Color.White
 
 	val options = listOf(
 		ThemeCookieOption(
@@ -304,13 +302,6 @@ fun ThemeModePickerItem(
 			icon = R.drawable.ic_theme_dark,
 			containerColor = darkTileBg,
 			iconColor = darkTileIcon,
-		),
-		ThemeCookieOption(
-			choice = ThemeModeChoice.BLACK,
-			label = stringResource(R.string.black_dark_theme),
-			icon = R.drawable.ic_theme_amoled,
-			containerColor = Color.Black,
-			iconColor = Color.White,
 		),
 	)
 

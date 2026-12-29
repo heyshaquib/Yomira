@@ -1499,4 +1499,28 @@
         <item quantity="one">%d chapter missing</item>
         <item quantity="other">%d chapters missing</item>
     </plurals>
+    <string name="accent_color">Accent color</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_monochrome">Monochrome</string>
+    <string name="font">Font</string>
+    <string name="font_default">Default</string>
+    <string name="font_legacy">Legacy</string>
+    <string name="font_default_subtitle">SF Pro Display · Apple Music weights</string>
+    <string name="font_legacy_subtitle">SF Pro Display · Original heavy weights</string>
+    <string name="font_footer">Legacy brings back the heavier, tighter type scale.</string>
+    <string name="liquid_glass">Liquid Glass</string>
+    <string name="liquid_glass_subtitle">Refracting glass on floating navigation and reader bars. Android 12+ only.</string>
+    <string name="liquid_glass_unavailable">Requires Android 12 or newer</string>
+    <string name="reduce_dynamic_blur">Blur</string>
+    <string name="reduce_dynamic_blur_subtitle">Frosted backdrop blur behind bars, menus, and sheets</string>
+    <string name="reduce_animation">Reduce animation</string>
+    <string name="reduce_animation_subtitle">Replaces springs and hero transitions with quick fades</string>
+    <string name="animation_speed">Animation speed</string>
+    <string name="animation_speed_subtitle">Adjusts the speed of screen transitions and spring effects</string>
+    <string name="high_performance_mode">High performance mode</string>
+    <string name="high_performance_mode_subtitle">Uses lighter blur sampling and skips heavy glass effects for maximum frame pacing</string>
+    <string name="performance">Performance</string>
+    <string name="about_and_licenses">About &amp; Licenses</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_empty">No settings match “%1$s”</string>
 </resources>

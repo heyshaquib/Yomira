@@ -96,7 +96,7 @@ open class BaseApp : Application(), Configuration.Provider {
 
 	override fun onCreate() {
 		super.onCreate()
-		YomiraFonts.useSystemFont = settings.isSystemFontEnabled
+		YomiraFonts.appFont = settings.appFont.value
 		PlatformRegistry.applicationContext = this // TODO replace with OkHttp.initialize
 		if (ACRA.isACRASenderServiceProcess()) {
 			return

@@ -8,11 +8,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.backup.MihonBackupManager
 import org.koitharu.kotatsu.backup.MihonBackupManager.RestoreReport
-import org.koitharu.kotatsu.core.prefs.ColorScheme
+import org.koitharu.kotatsu.core.prefs.AccentColor
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.ThemeMode
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
-import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.local.data.LocalStorageManager
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.sync.domain.GoogleDriveSyncRepository
@@ -33,9 +34,8 @@ class WelcomeViewModel @Inject constructor(
 	private val syncScheduler: SyncWorker.Scheduler,
 ) : BaseViewModel() {
 
-	val selectedTheme = MutableStateFlow(settings.theme)
-	val selectedColorScheme = MutableStateFlow(settings.colorScheme)
-	val isAmoledEnabled = MutableStateFlow(settings.isAmoledTheme)
+	val selectedThemeMode = settings.themeMode
+	val selectedAccentColor = settings.accentColor
 	val storageSummary = MutableStateFlow<String?>(null)
 	val onBackupRestored = MutableEventFlow<RestoreBackupResult>()
 	val onGoogleSignInLaunch = MutableEventFlow<PendingIntent>()
@@ -47,28 +47,14 @@ class WelcomeViewModel @Inject constructor(
 		}
 	}
 
-	fun setTheme(mode: Int) {
-		if (selectedTheme.value == mode) {
-			return
-		}
-		selectedTheme.value = mode
-		settings.setTheme(mode)
+	fun setThemeMode(mode: ThemeMode) {
+		if (selectedThemeMode.value == mode) return
+		settings.setThemeMode(mode)
 	}
 
-	fun setColorScheme(colorScheme: ColorScheme) {
-		if (selectedColorScheme.value == colorScheme) {
-			return
-		}
-		selectedColorScheme.value = colorScheme
-		settings.setColorScheme(colorScheme)
-	}
-
-	fun setAmoledTheme(isEnabled: Boolean) {
-		if (isAmoledEnabled.value == isEnabled) {
-			return
-		}
-		isAmoledEnabled.value = isEnabled
-		settings.setAmoledTheme(isEnabled)
+	fun setAccentColor(accent: AccentColor) {
+		if (selectedAccentColor.value == accent) return
+		settings.setAccentColor(accent)
 	}
 
 	fun refreshStorageSummary() {
