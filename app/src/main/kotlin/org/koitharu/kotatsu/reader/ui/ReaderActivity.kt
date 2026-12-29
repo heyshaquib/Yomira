@@ -1156,6 +1156,9 @@ class ReaderActivity :
             viewBinding.toolbarDocked?.isGone = true
             viewBinding.infoBar.isGone = isUiVisible || (!viewModel.isInfoBarEnabled.value)
             viewBinding.infoBar.isTimeVisible = isFullscreen
+            if (isUiVisible && viewBinding.toastView.isShowingTemporary) {
+                viewBinding.toastView.hide()
+            }
             updateScrollTimerButton()
             updateTimerPanelOffset(animate = true)
             systemUiController.setSystemUiVisible(isUiVisible || !isFullscreen)
@@ -1478,7 +1481,8 @@ class ReaderActivity :
         }
         if (
             chapterTitle != prevChapterTitle &&
-            chapterTitle.isNotEmpty()
+            chapterTitle.isNotEmpty() &&
+            !hudState.visible
         ) {
             viewBinding.toastView.showTemporary(chapterTitle, TOAST_DURATION)
         }
@@ -1513,6 +1517,7 @@ class ReaderActivity :
             viewBinding.groupTimerFab.root,
             viewBinding.guidedReading.root,
             viewBinding.spreadControl.root,
+            viewBinding.toastView,
         )
         // Hiding the system bars makes insets settle over several frames, and every one of those
         // callbacks lands here. Without this guard they snap translationY straight to the target

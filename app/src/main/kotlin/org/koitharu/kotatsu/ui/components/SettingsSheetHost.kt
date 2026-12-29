@@ -538,18 +538,23 @@ fun SettingsSheetHost(
 						.hazeSource(hazeState)
 						.background(canvasColor),
 				) {
-					CupertinoSlideNavHost(
-						stack = mountedStack,
-						itemKey = { it.id },
-						canInteractivePop = { !dismissing && !hasBlockingChildOverlay },
-						canBackPop = !dismissing && !hasBlockingChildOverlay && mountedStack.size > 1,
-						underlayPauseKey = "settings_sheet_slide",
-						onBackAttempt = handleSubpageBack,
-						onVisualTopChanged = { visualEntry = it },
-						pageBackground = { canvasColor },
-					) { entry ->
-						pageStates.SaveableStateProvider("route:${entry.id}") {
-							renderRoute(entry.route, sheetContentPadding)
+					CompositionLocalProvider(
+						LocalAppBackdrop provides null,
+						LocalHazeState provides null,
+					) {
+						CupertinoSlideNavHost(
+							stack = mountedStack,
+							itemKey = { it.id },
+							canInteractivePop = { !dismissing && !hasBlockingChildOverlay },
+							canBackPop = !dismissing && !hasBlockingChildOverlay && mountedStack.size > 1,
+							underlayPauseKey = "settings_sheet_slide",
+							onBackAttempt = handleSubpageBack,
+							onVisualTopChanged = { visualEntry = it },
+							pageBackground = { canvasColor },
+						) { entry ->
+							pageStates.SaveableStateProvider("route:${entry.id}") {
+								renderRoute(entry.route, sheetContentPadding)
+							}
 						}
 					}
 				}

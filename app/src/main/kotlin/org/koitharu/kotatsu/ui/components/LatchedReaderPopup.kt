@@ -210,21 +210,22 @@ fun <T : Any> LatchedReaderPopup(
 		val panelFill = menuColors.fill.copy(
 			alpha = when {
 				reduceBlur -> 0.96f
-				useGlass -> if (dark) 0.72f else 0.80f
-				else -> if (dark) 0.88f else 0.92f
+				backdrop != null && useGlass -> if (dark) 0.78f else 0.84f
+				hazeState != null -> if (dark) 0.78f else 0.84f
+				else -> 0.95f
 			},
 		)
 		val surfaceMod = when {
 			!reduceBlur && hazeState != null -> Modifier
 				.clip(panelShape)
 				.liveMenuFrost(state = hazeState, fill = menuColors.fill, alpha = panelFill.alpha)
-			useGlass && !reduceBlur && backdrop != null -> Modifier.lightweightLiquidGlass(
-				shape = panelShape,
-				fallbackColor = panelFill,
-			)
+			!reduceBlur && useGlass && backdrop != null -> Modifier
+				.menuBackdropFrost(backdrop = backdrop, shape = panelShape, fill = panelFill)
+				.liquidGlassRim(panelShape)
 			else -> Modifier
 				.clip(panelShape)
 				.background(panelFill)
+				.then(if (useGlass && !reduceBlur) Modifier.liquidGlassRim(panelShape) else Modifier)
 		}
 		Box(
 			modifier = modifier

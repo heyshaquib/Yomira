@@ -8,7 +8,6 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -34,8 +33,10 @@ import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Snapshot of a held card or row in window coordinates, lifted onto a frosted plate in [HeldContextMenu].
@@ -162,7 +163,25 @@ fun Modifier.longPressHoldCapture(
 		.pointerInput(key, enabled) {
 			awaitEachGesture {
 				val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-				if (awaitLongPressOrCancellation(down.id) != null) {
+				val captureDelayMs = (viewConfiguration.longPressTimeoutMillis - 40L).coerceAtLeast(80L)
+				val touchSlop = viewConfiguration.touchSlop
+				var cancelled = false
+				withTimeoutOrNull(captureDelayMs) {
+					while (true) {
+						val event = awaitPointerEvent(PointerEventPass.Initial)
+						val change = event.changes.firstOrNull { it.id == down.id }
+						if (change == null || !change.pressed) {
+							cancelled = true
+							break
+						}
+						val d = change.position - down.position
+						if (hypot(d.x, d.y) > touchSlop) {
+							cancelled = true
+							break
+						}
+					}
+				}
+				if (!cancelled) {
 					capture.capture()
 				}
 			}

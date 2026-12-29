@@ -182,6 +182,7 @@ fun OverlayUnderlayContainer(
 	controller: OverlayUnderlayController,
 	reduceMotion: Boolean,
 	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
 	content: @Composable () -> Unit,
 ) {
 	val density = LocalDensity.current
@@ -189,7 +190,8 @@ fun OverlayUnderlayContainer(
 
 	Box(
 		modifier = modifier
-			.pointerInput(controller) {
+			.pointerInput(controller, enabled) {
+				if (!enabled) return@pointerInput
 				awaitPointerEventScope {
 					while (true) {
 						val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -200,8 +202,9 @@ fun OverlayUnderlayContainer(
 				}
 			}
 			.graphicsLayer {
+				val depth = if (enabled) controller.liveDepthProgress() else 0f
 				val visual = computeUnderlayVisualState(
-					depth = controller.liveDepthProgress(),
+					depth = depth,
 					reduceMotion = reduceMotion,
 				)
 				scaleX = visual.scale
@@ -228,6 +231,7 @@ fun OverlayUnderlayContainer(
 			Modifier
 				.fillMaxSize()
 				.drawBehind {
+					if (!enabled) return@drawBehind
 					val alpha = computeUnderlayVisualState(
 						depth = controller.liveDepthProgress(),
 						reduceMotion = reduceMotion,

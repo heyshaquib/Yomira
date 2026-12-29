@@ -5,6 +5,7 @@
 
 package org.koitharu.kotatsu.main.ui.nav
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -157,7 +158,7 @@ fun GlassNavBar(
 							},
 						) {
 							Icon(
-								painter = painterResource(item.icon),
+								painter = painterResource(resolveTabVectorIcon(item.icon, isSelected)),
 								contentDescription = title,
 								tint = tint,
 								modifier = Modifier.size(TAB_ICON_SIZE),
@@ -214,4 +215,17 @@ fun GlassNavBar(
 			}
 		}
 	}
+}
+
+@DrawableRes
+private fun resolveTabVectorIcon(@DrawableRes resId: Int, selected: Boolean): Int = when (resId) {
+	R.drawable.ic_history_selector -> if (selected) R.drawable.ic_history_checked else R.drawable.ic_history_normal
+	R.drawable.ic_favourites_selector -> if (selected) R.drawable.ic_heart else R.drawable.ic_heart_outline
+	R.drawable.ic_storage_selector -> if (selected) R.drawable.ic_storage_checked else R.drawable.ic_storage
+	R.drawable.ic_explore_selector -> if (selected) R.drawable.ic_explore_checked else R.drawable.ic_explore_normal
+	R.drawable.ic_suggestion_selector -> if (selected) R.drawable.ic_suggestion_checked else R.drawable.ic_suggestion
+	R.drawable.ic_feed_selector -> if (selected) R.drawable.ic_feed_checked else R.drawable.ic_feed_normal
+	R.drawable.ic_updated_selector -> if (selected) R.drawable.ic_updated_checked else R.drawable.ic_updated
+	R.drawable.ic_bookmark_selector -> if (selected) R.drawable.ic_bookmark_checked else R.drawable.ic_bookmark
+	else -> resId
 }

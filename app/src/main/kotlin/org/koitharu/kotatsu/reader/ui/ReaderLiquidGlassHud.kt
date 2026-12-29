@@ -76,7 +76,7 @@ import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
 import org.koitharu.kotatsu.ui.components.PillSegmentedControl
 import org.koitharu.kotatsu.ui.components.ThinSlider
 import org.koitharu.kotatsu.ui.components.isGlassSupported
-import org.koitharu.kotatsu.ui.components.lightweightLiquidGlass
+import org.koitharu.kotatsu.ui.components.liquidGlass
 import org.koitharu.kotatsu.ui.components.rememberReduceDynamicBlur
 import org.koitharu.kotatsu.ui.haptics.Haptic
 import org.koitharu.kotatsu.ui.haptics.rememberHaptics
@@ -223,7 +223,8 @@ fun ReaderLiquidGlassHud(
 
 	val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 	val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceBlur && LocalAppBackdrop.current != null
-	val surfaceFallback = if (isDark) Color(0xFF141416).copy(alpha = 0.88f) else Color(0xFFF6F6F7).copy(alpha = 0.92f)
+	val surfaceFallback = if (isDark) Color(0xFF141416).copy(alpha = 0.90f) else Color(0xFFF6F6F7).copy(alpha = 0.94f)
+	val readerGlassTint = if (isDark) Color(0xFF141416).copy(alpha = 0.62f) else Color(0xFFF6F6F7).copy(alpha = 0.72f)
 	val contentColor = if (isDark) Color.White else Color(0xFF121214)
 	val subtleColor = contentColor.copy(alpha = 0.65f)
 	val accent = MaterialTheme.colorScheme.primary
@@ -255,8 +256,8 @@ fun ReaderLiquidGlassHud(
 				}
 				.background(
 					Brush.verticalGradient(
-						0f to MaterialTheme.colorScheme.background.copy(alpha = 0.86f),
-						0.7f to MaterialTheme.colorScheme.background.copy(alpha = 0.56f),
+						0f to MaterialTheme.colorScheme.background.copy(alpha = 0.92f),
+						0.72f to MaterialTheme.colorScheme.background.copy(alpha = 0.68f),
 						1f to Color.Transparent,
 					),
 				)
@@ -300,10 +301,9 @@ fun ReaderLiquidGlassHud(
 				Column(
 					modifier = Modifier
 						.weight(1f)
-						.clip(CircleShape)
 						.let { mod ->
-							if (useGlass) mod.lightweightLiquidGlass(CircleShape, surfaceFallback)
-							else mod.background(surfaceFallback, CircleShape).border(0.5.dp, contentColor.copy(alpha = 0.12f), CircleShape)
+							if (useGlass) mod.liquidGlass(CircleShape, surfaceTint = readerGlassTint, fallbackTint = surfaceFallback)
+							else mod.clip(CircleShape).background(surfaceFallback, CircleShape).border(0.5.dp, contentColor.copy(alpha = 0.12f), CircleShape)
 						}
 						.clickable {
 							haptics.play(Haptic.Tap)
@@ -433,7 +433,7 @@ fun ReaderLiquidGlassHud(
 					}
 					.pointerInput(Unit) {}
 					.let { mod ->
-						if (useGlass) mod.lightweightLiquidGlass(capsuleShape, surfaceFallback)
+						if (useGlass) mod.liquidGlass(capsuleShape, surfaceTint = readerGlassTint, fallbackTint = surfaceFallback)
 						else mod.clip(capsuleShape).background(surfaceFallback).border(0.5.dp, contentColor.copy(alpha = 0.14f), capsuleShape)
 					}
 					.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -648,12 +648,17 @@ private fun GlassReaderCircleButton(
 	tint: Color,
 	onClick: () -> Unit,
 ) {
+	val glassTint = if (tint.luminance() > 0.5f) {
+		Color(0xFF141416).copy(alpha = 0.62f)
+	} else {
+		Color(0xFFF6F6F7).copy(alpha = 0.72f)
+	}
 	Box(
 		modifier = Modifier
 			.size(42.dp)
 			.mornyeGlassPress(pressedScale = 0.92f)
 			.let { mod ->
-				if (useGlass) mod.lightweightLiquidGlass(CircleShape, fallbackColor)
+				if (useGlass) mod.liquidGlass(CircleShape, surfaceTint = glassTint, fallbackTint = fallbackColor)
 				else mod.clip(CircleShape).background(fallbackColor).border(0.5.dp, tint.copy(alpha = 0.14f), CircleShape)
 			}
 			.clickable(onClick = onClick),
@@ -722,7 +727,7 @@ private fun DisplayPopupContent(
 ) {
 	Column(
 		modifier = Modifier
-			.width(284.dp)
+			.width(340.dp)
 			.padding(16.dp),
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 	) {

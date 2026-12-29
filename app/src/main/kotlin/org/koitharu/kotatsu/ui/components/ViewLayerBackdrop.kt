@@ -11,13 +11,13 @@ import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.Density
 import org.koitharu.kotatsu.ui.components.backdrop.Backdrop
 import kotlin.math.roundToInt
@@ -75,8 +75,8 @@ private class ViewLayerBackdrop(
 		val coords = coordinates ?: return
 		if (!coords.isAttached) return
 		val loc = IntArray(2)
-		targetView.getLocationInWindow(loc)
-		val selfPos = coords.positionInWindow()
+		targetView.getLocationOnScreen(loc)
+		val selfPos = coords.localToScreen(Offset.Zero)
 		val dx = loc[0].toFloat() - selfPos.x
 		val dy = loc[1].toFloat() - selfPos.y
 		withTransform({

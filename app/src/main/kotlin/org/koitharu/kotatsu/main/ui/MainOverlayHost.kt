@@ -444,7 +444,13 @@ fun MainOverlayHost(
 						.layerBackdrop(overlayBackdrop)
 						.hazeSource(overlayHazeState),
 				) {
-					CupertinoSlideNavHost(
+					// Shadow backdrop/haze locals inside the recorded box so pushed pages never
+					// sample overlayBackdrop from within overlayBackdrop itself (RenderNode cycle).
+					CompositionLocalProvider(
+						LocalAppBackdrop provides null,
+						LocalHazeState provides null,
+					) {
+						CupertinoSlideNavHost(
 						stack = mainDestinations,
 						itemKey = { it.key },
 						transitionKindBetween = { _, top ->
@@ -558,33 +564,31 @@ fun MainOverlayHost(
 							}
 						}
 					}
+					}
 				}
 			}
 
-			if (hasComposeUnderlayUnderSettings) {
-				OverlayUnderlayContainer(
-					controller = controller.underlayController,
-					reduceMotion = reduceMotion,
-				) {
-					mainContent()
-				}
-			} else {
+			OverlayUnderlayContainer(
+				controller = controller.underlayController,
+				reduceMotion = reduceMotion,
+				enabled = hasComposeUnderlayUnderSettings,
+			) {
 				mainContent()
-				if (settingsPartition.isOpen || sheetCovered) {
-					Box(
-						Modifier
-							.fillMaxSize()
-							.drawBehind {
-								val alpha = computeUnderlayVisualState(
-									depth = controller.underlayController.liveDepthProgress(),
-									reduceMotion = reduceMotion,
-								).scrimAlpha
-								if (alpha > 0.001f) {
-									drawRect(Color.Black.copy(alpha = alpha))
-								}
-							},
-					)
-				}
+			}
+			if (!hasComposeUnderlayUnderSettings && (settingsPartition.isOpen || sheetCovered)) {
+				Box(
+					Modifier
+						.fillMaxSize()
+						.drawBehind {
+							val alpha = computeUnderlayVisualState(
+								depth = controller.underlayController.liveDepthProgress(),
+								reduceMotion = reduceMotion,
+							).scrimAlpha
+							if (alpha > 0.001f) {
+								drawRect(Color.Black.copy(alpha = alpha))
+							}
+						},
+				)
 			}
 
 			var openedLicense by remember { mutableStateOf<LicenseEntry?>(null) }
@@ -734,51 +738,66 @@ private fun InAppDetailsRouteScreen(
 		)
 	}
 
-	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-		DetailsExpressiveScreen(
-			details = details,
-			tags = tags,
-			historyInfo = history,
-			isLoading = loading,
-			favouriteCount = favs.size,
-			favouriteLabel = favLabel,
-			scrobblings = scrob,
-			related = related,
-			localSize = localSize,
-			sourceTitle = srcTitle,
-			imageLoader = imageLoader,
-			coverUrl = coverUrl,
-			coverRefreshes = coverRefreshes,
-			backdropUrl = backdropUrl,
-			isBackdropEnabled = isBackdropEnabled,
-			backdropBlurAmount = backdropBlurAmount,
-			showBackdrop = true,
-			style = settings?.detailsUiMode ?: DetailsUiMode.EXPRESSIVE,
-			topInset = statusTop,
-			bottomContentPadding = bottomPadding,
-			onScroll = {},
-			actions = actions,
-		)
+	val detailsBodyBackdrop = rememberLayerBackdrop()
+	val detailsBodyHaze = remember { HazeState() }
 
-		FrostedTopBar(
-			title = details?.toManga()?.title.orEmpty(),
-			transparentBackdrop = true,
-			artworkPageChrome = true,
-			onBack = onBack,
-			actions = {
-				IconButton(
-					onClick = {
-						val manga = details?.toManga() ?: return@IconButton
-						ShareHelper(activity).shareMangaLinks(listOf(manga))
-					},
-				) {
-					Icon(
-						imageVector = Icons.Rounded.MoreHoriz,
-						contentDescription = stringResource(R.string.more),
-					)
-				}
-			},
-		)
+	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.layerBackdrop(detailsBodyBackdrop)
+				.hazeSource(detailsBodyHaze),
+		) {
+			DetailsExpressiveScreen(
+				details = details,
+				tags = tags,
+				historyInfo = history,
+				isLoading = loading,
+				favouriteCount = favs.size,
+				favouriteLabel = favLabel,
+				scrobblings = scrob,
+				related = related,
+				localSize = localSize,
+				sourceTitle = srcTitle,
+				imageLoader = imageLoader,
+				coverUrl = coverUrl,
+				coverRefreshes = coverRefreshes,
+				backdropUrl = backdropUrl,
+				isBackdropEnabled = isBackdropEnabled,
+				backdropBlurAmount = backdropBlurAmount,
+				showBackdrop = true,
+				style = settings?.detailsUiMode ?: DetailsUiMode.EXPRESSIVE,
+				topInset = statusTop,
+				bottomContentPadding = bottomPadding,
+				onScroll = {},
+				actions = actions,
+			)
+		}
+
+		CompositionLocalProvider(
+			LocalAppBackdrop provides detailsBodyBackdrop,
+			LocalHazeState provides detailsBodyHaze,
+		) {
+			FrostedTopBar(
+				title = details?.toManga()?.title.orEmpty(),
+				transparentBackdrop = true,
+				artworkPageChrome = true,
+				onBack = onBack,
+				actions = {
+					IconButton(
+						onClick = {
+							val manga = details?.toManga() ?: return@IconButton
+							ShareHelper(activity).shareMangaLinks(listOf(manga))
+						},
+					) {
+						Icon(
+							imageVector = Icons.Rounded.MoreHoriz,
+							contentDescription = stringResource(R.string.more),
+						)
+					}
+				},
+			)
+		}
 	}
 }
 
@@ -843,12 +862,13 @@ private fun InAppPushedRouteScreen(
 			val hazeState = remember { HazeState() }
 			val manga = viewModel.getMangaOrNull()
 			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-				Box(
+				Column(
 					Modifier
 						.fillMaxSize()
 						.hazeSource(hazeState)
 						.then(if (items.isNotEmpty()) Modifier.mornyeLoadedReveal(loadedAlpha) else Modifier),
 				) {
+					Spacer(Modifier.height(topBarContentPadding()))
 					ChaptersTabContent(
 						items = items,
 						quickFilter = quickFilter,

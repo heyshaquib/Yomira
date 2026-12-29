@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -23,7 +22,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,7 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -48,6 +46,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -213,6 +212,7 @@ fun <T> CupertinoSlideNavHost(
 	val topPresence = remember { Animatable(1f) }
 	val zoomSwipePreview = remember { Animatable(0f) }
 	var hostOriginInWindow by remember { mutableStateOf(Offset.Zero) }
+	var hostSize by remember { mutableStateOf(IntSize.Zero) }
 
 	val latestStack by rememberUpdatedState(stack)
 	val latestOnBackAttempt by rememberUpdatedState(onBackAttempt)
@@ -220,23 +220,6 @@ fun <T> CupertinoSlideNavHost(
 	val latestOnTransitionActiveChanged by rememberUpdatedState(onTransitionActiveChanged)
 	val latestOnActiveKeysChanged by rememberUpdatedState(onActiveKeysChanged)
 	val latestContent by rememberUpdatedState(content)
-
-	val slotContents = remember { LinkedHashMap<Any, @Composable (T) -> Unit>() }
-
-	@Composable
-	fun RenderSlot(item: T) {
-		val k = itemKey(item)
-		val slot = remember(k) {
-			slotContents.getOrPut(k) {
-				movableContentOf { currentItem ->
-					key(k) {
-						latestContent(currentItem)
-					}
-				}
-			}
-		}
-		slot(item)
-	}
 
 	val stackChanged = stackTracker.committedKeys != stackKeys
 	val isSkippedPopFrame = stackChanged && skipPopKey != null && skipPopKey == currentKey
@@ -312,7 +295,6 @@ fun <T> CupertinoSlideNavHost(
 			keep.add(itemKey(it.underneath))
 			keep.add(itemKey(it.top))
 		}
-		slotContents.keys.retainAll(keep)
 		latestOnActiveKeysChanged?.invoke(keep)
 	}
 
@@ -523,10 +505,13 @@ fun <T> CupertinoSlideNavHost(
 	val flingVelocityPx = with(density) { CUPERTINO_EDGE_FLING_VELOCITY.toPx() }
 	val touchSlop = viewConfig.touchSlop
 
-	BoxWithConstraints(
+	Box(
 		modifier = modifier
 			.fillMaxSize()
-			.onPlaced { hostOriginInWindow = it.positionInWindow() }
+			.onPlaced {
+				hostOriginInWindow = it.positionInWindow()
+				hostSize = it.size
+			}
 			.pointerInput(allowHorizontalScrub, reduceMotion, pace, isRtl, currentKey) {
 				if (!allowHorizontalScrub) return@pointerInput
 				val containerWidthPx = size.width.toFloat().coerceAtLeast(1f)
@@ -623,107 +608,126 @@ fun <T> CupertinoSlideNavHost(
 				}
 			},
 	) {
-		val widthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-		val heightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+		val widthPx = hostSize.width.toFloat().coerceAtLeast(1f)
+		val heightPx = hostSize.height.toFloat().coerceAtLeast(1f)
 		val pair = renderPair
-		if (pair == null) {
-			Box(Modifier.fillMaxSize()) {
-				RenderSlot(currentTop)
+		val mountedItems = remember(pair, currentTop) {
+			if (pair == null) {
+				listOf(currentTop)
+			} else {
+				listOf(pair.underneath, pair.top).distinctBy(itemKey)
 			}
-		} else if (pair.kind == CupertinoTransitionKind.CARD_ZOOM) {
-			val anchor = pair.zoomAnchor
-			val cardInHost = remember(anchor, hostOriginInWindow) {
-				anchor?.boundsInWindow?.translate(-hostOriginInWindow.x, -hostOriginInWindow.y)
-			}
-			val cardCornerPx = remember(anchor, density) { resolveCardZoomCornerPx(anchor, density) }
-			val hostSize = Size(widthPx, heightPx)
-			val isClosing = pair.isPop
-			fun currentPose(): CardZoomPose = computeCardZoomPose(
-				topPresence = resolveFramePresence(),
-				hostSize = hostSize,
-				cardInHost = cardInHost,
-				cardCornerPx = cardCornerPx,
-				swipePreview = zoomSwipePreview.value,
-				rtlSign = rtlSign,
-				isClosing = isClosing,
-			)
+		}
 
-			Box(Modifier.fillMaxSize()) {
-				RenderSlot(pair.underneath)
-				Box(
-					Modifier
-						.fillMaxSize()
-						.drawBehind {
-							val a = currentPose().scrimAlpha
-							if (a > 0.001f) drawRect(Color.Black.copy(alpha = a))
-						},
+		mountedItems.forEach { item ->
+			val k = itemKey(item)
+			key(k) {
+				val isPairTop = pair != null && itemKey(pair.top) == k
+				val isPairUnder = pair != null && itemKey(pair.underneath) == k
+				val pairKind = pair?.kind ?: CupertinoTransitionKind.HORIZONTAL
+				val isCardZoom = pair != null && pairKind == CupertinoTransitionKind.CARD_ZOOM
+				val anchor = if (isCardZoom) pair.zoomAnchor else null
+				val cardInHost = remember(anchor, hostOriginInWindow) {
+					anchor?.boundsInWindow?.translate(-hostOriginInWindow.x, -hostOriginInWindow.y)
+				}
+				val cardCornerPx = remember(anchor, density) { resolveCardZoomCornerPx(anchor, density) }
+				val hostSizeFloat = Size(widthPx, heightPx)
+				val isClosingZoom = isCardZoom && pair.isPop
+
+				fun currentZoomPose(): CardZoomPose = computeCardZoomPose(
+					topPresence = resolveFramePresence(),
+					hostSize = hostSizeFloat,
+					cardInHost = cardInHost,
+					cardCornerPx = cardCornerPx,
+					swipePreview = zoomSwipePreview.value,
+					rtlSign = rtlSign,
+					isClosing = isClosingZoom,
 				)
-			}
 
-			val topBg = pageBackground(pair.top)
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.graphicsLayer {
-						val pose = currentPose()
-						scaleX = pose.scale
-						scaleY = pose.scale
-						translationX = pose.translationX
-						translationY = pose.translationY
-						transformOrigin = TransformOrigin(0.5f, 0f)
-						shape = if (pose.clipActive) {
-							CardZoomClipShape(
-								heightFraction = pose.clipHeightFraction,
-								cornerRadiusPx = pose.cornerRadiusPx,
-							)
-						} else {
-							RectangleShape
+				fun currentSlideLayout(): CupertinoSlideLayout = computeCupertinoSlideLayout(
+					topPresence = resolveFramePresence(),
+					containerWidthPx = widthPx,
+					rtlSign = rtlSign,
+					kind = pairKind,
+				)
+
+				val pageBg = if (!isPairTop) Color.Transparent else pageBackground(item)
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.graphicsLayer {
+							if (pair == null) {
+								scaleX = 1f
+								scaleY = 1f
+								translationX = 0f
+								translationY = 0f
+								clip = false
+								alpha = 1f
+							} else if (isCardZoom) {
+								if (isPairTop) {
+									val pose = currentZoomPose()
+									scaleX = pose.scale
+									scaleY = pose.scale
+									translationX = pose.translationX
+									translationY = pose.translationY
+									transformOrigin = TransformOrigin(0.5f, 0f)
+									shape = if (pose.clipActive) {
+										CardZoomClipShape(
+											heightFraction = pose.clipHeightFraction,
+											cornerRadiusPx = pose.cornerRadiusPx,
+										)
+									} else {
+										RectangleShape
+									}
+									clip = pose.clipActive
+									alpha = pose.contentAlpha
+								} else {
+									scaleX = 1f
+									scaleY = 1f
+									translationX = 0f
+									translationY = 0f
+									clip = false
+									alpha = 1f
+								}
+							} else {
+								val layout = currentSlideLayout()
+								scaleX = 1f
+								scaleY = 1f
+								clip = false
+								if (isPairTop) {
+									translationX = layout.topOffsetPx
+									alpha = layout.topAlpha
+								} else if (isPairUnder) {
+									translationX = layout.underneathOffsetPx
+									alpha = 1f
+								} else {
+									translationX = 0f
+									alpha = 1f
+								}
+							}
 						}
-						clip = pose.clipActive
-						alpha = pose.contentAlpha
-					}
-					.background(topBg),
-			) {
-				RenderSlot(pair.top)
-			}
-		} else {
-			val pairKind = pair.kind
-			fun currentLayout(): CupertinoSlideLayout = computeCupertinoSlideLayout(
-				topPresence = resolveFramePresence(),
-				containerWidthPx = widthPx,
-				rtlSign = rtlSign,
-				kind = pairKind,
-			)
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.graphicsLayer { translationX = currentLayout().underneathOffsetPx },
-			) {
-				RenderSlot(pair.underneath)
-				Box(
-					Modifier
-						.fillMaxSize()
-						.drawBehind {
-							val a = currentLayout().underneathScrimAlpha
-							if (a > 0.001f) drawRect(Color.Black.copy(alpha = a))
+						.background(pageBg)
+						.drawWithContent {
+							drawContent()
+							if (isPairUnder) {
+								val a = if (isCardZoom) {
+									currentZoomPose().scrimAlpha
+								} else {
+									currentSlideLayout().underneathScrimAlpha
+								}
+								if (a > 0.001f) {
+									drawRect(Color.Black.copy(alpha = a))
+								}
+							}
 						},
-				)
+				) {
+					latestContent(item)
+				}
 			}
+		}
 
-			val topBg = pageBackground(pair.top)
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.graphicsLayer {
-						val layout = currentLayout()
-						translationX = layout.topOffsetPx
-						alpha = layout.topAlpha
-					}
-					.background(topBg),
-			) {
-				RenderSlot(pair.top)
-			}
-
+		if (pair != null && pair.kind != CupertinoTransitionKind.CARD_ZOOM) {
+			val pairKind = pair.kind
 			val shadowWidthPx = with(density) { CUPERTINO_LEADING_SHADOW_WIDTH.toPx() }
 			val shadowBrush = remember(isRtl) {
 				val colors = if (isRtl) {
@@ -738,7 +742,12 @@ fun <T> CupertinoSlideNavHost(
 					.width(CUPERTINO_LEADING_SHADOW_WIDTH)
 					.fillMaxHeight()
 					.graphicsLayer {
-						val layout = currentLayout()
+						val layout = computeCupertinoSlideLayout(
+							topPresence = resolveFramePresence(),
+							containerWidthPx = widthPx,
+							rtlSign = rtlSign,
+							kind = pairKind,
+						)
 						alpha = (layout.leadingShadowAlpha / CUPERTINO_LEADING_SHADOW_ALPHA).coerceIn(0f, 1f)
 						translationX = if (isRtl) {
 							widthPx + layout.topOffsetPx
