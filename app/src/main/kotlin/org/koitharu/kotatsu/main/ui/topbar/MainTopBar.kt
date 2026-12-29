@@ -3,7 +3,6 @@ package org.koitharu.kotatsu.main.ui.topbar
 import android.graphics.Rect as AndroidRect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +13,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -66,6 +64,14 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.search.ui.SearchBarPillHeight
 import org.koitharu.kotatsu.settings.compose.asHero
+import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.glassContentColor
+import org.koitharu.kotatsu.ui.components.isGlassSupported
+import org.koitharu.kotatsu.ui.components.liquidGlass
+import org.koitharu.kotatsu.ui.components.rememberReduceDynamicBlur
+import org.koitharu.kotatsu.ui.motion.MORNYE_GLASS_SWELL_SCALE
+import org.koitharu.kotatsu.ui.motion.mornyeGlassPress
 
 /**
  * Main screen inactive top bar rebuilt in Compose:
@@ -199,24 +205,17 @@ private fun TopBarIconButton(
 	modifier: Modifier = Modifier,
 ) {
 	val interactionSource = remember { MutableInteractionSource() }
-	val isPressed by interactionSource.collectIsPressedAsState()
-	val scale by animateFloatAsState(
-		targetValue = if (isPressed) 0.88f else 1f,
-		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-		label = "topBarIconScale",
-	)
-	val iconTint = topBarIconColor()
+	val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() &&
+		!rememberReduceDynamicBlur() && LocalAppBackdrop.current != null
+	val iconTint = if (useGlass) glassContentColor() else topBarIconColor()
 	Box(
 		modifier = modifier
-			.size(48.dp)
-			.graphicsLayer {
-				scaleX = scale
-				scaleY = scale
-			}
-			.clip(CircleShape)
+			.size(44.dp)
+			.mornyeGlassPress(pressedScale = MORNYE_GLASS_SWELL_SCALE)
+			.then(if (useGlass) Modifier.liquidGlass(CircleShape) else Modifier.clip(CircleShape))
 			.clickable(
 				interactionSource = interactionSource,
-				indication = ripple(bounded = true),
+				indication = if (useGlass) null else ripple(bounded = true),
 				role = Role.Button,
 				onClick = onClick,
 			),
@@ -226,7 +225,7 @@ private fun TopBarIconButton(
 			painter = painterResource(icon),
 			contentDescription = stringResource(contentDescription),
 			tint = iconTint,
-			modifier = Modifier.size(24.dp),
+			modifier = Modifier.size(22.dp),
 		)
 		AnimatedVisibility(
 			visible = showBadge,
@@ -234,12 +233,12 @@ private fun TopBarIconButton(
 			exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
 			modifier = Modifier
 				.align(Alignment.TopEnd)
-				.padding(top = 11.dp, end = 10.dp),
+				.padding(top = 9.dp, end = 9.dp),
 		) {
 			Box(
 				modifier = Modifier
-					.size(9.dp)
-					.background(MaterialTheme.colorScheme.error, CircleShape),
+					.size(8.dp)
+					.background(MaterialTheme.colorScheme.primary, CircleShape),
 			)
 		}
 	}
@@ -251,26 +250,26 @@ private fun InactiveSearchPill(
 	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
-	val tint = topBarIconColor()
+	val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() &&
+		!rememberReduceDynamicBlur() && LocalAppBackdrop.current != null
+	val tint = if (useGlass) glassContentColor() else topBarIconColor()
 	val interactionSource = remember { MutableInteractionSource() }
-	val isPressed by interactionSource.collectIsPressedAsState()
-	val scale by animateFloatAsState(
-		targetValue = if (isPressed) 0.985f else 1f,
-		animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-		label = "searchPillScale",
-	)
-	Surface(
-		onClick = onClick,
-		shape = CircleShape,
-		color = colors.surfaceContainer,
-		shadowElevation = 2.dp,
-		interactionSource = interactionSource,
+	val pillShape = CircleShape
+	Box(
 		modifier = modifier
 			.height(SearchBarPillHeight)
-			.graphicsLayer {
-				scaleX = scale
-				scaleY = scale
-			},
+			.mornyeGlassPress(pressedScale = MORNYE_GLASS_SWELL_SCALE)
+			.liquidGlass(
+				shape = pillShape,
+				fallbackTint = colors.surfaceContainer,
+			)
+			.clickable(
+				interactionSource = interactionSource,
+				indication = if (useGlass) null else ripple(bounded = true),
+				role = Role.Button,
+				onClick = onClick,
+			),
+		contentAlignment = Alignment.Center,
 	) {
 		Row(
 			modifier = Modifier

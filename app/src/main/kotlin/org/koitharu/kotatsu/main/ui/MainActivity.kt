@@ -11,6 +11,8 @@ import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -103,6 +105,12 @@ import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayActions
 import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayScreen
 import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionViewModel
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
+import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.isGlassSupported
+import org.koitharu.kotatsu.ui.components.rememberViewBackdrop
+import org.koitharu.kotatsu.ui.navigation.YomiraInAppHost
+import org.koitharu.kotatsu.ui.navigation.YomiraSettingsCategory
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -114,7 +122,8 @@ private const val KEY_SEARCH_OPEN = "search_open"
 class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNavOwner, ListCheckpointOwner,
 	View.OnClickListener,
 	MainNavigationDelegate.OnFragmentChangedListener,
-	View.OnLayoutChangeListener {
+	View.OnLayoutChangeListener,
+	YomiraInAppHost {
 
 	@Inject
 	lateinit var settings: AppSettings
@@ -126,6 +135,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private val searchSuggestionViewModel by viewModels<SearchSuggestionViewModel>()
 	private lateinit var navigationDelegate: MainNavigationDelegate
 	private lateinit var fadingAppbarMediator: FadingAppbarMediator
+	private lateinit var overlayController: MainOverlayController
 	private val overflowMenuProviders = mutableListOf<OverflowMenuProviderEntry>()
 	private val isSearchOpen = MutableStateFlow(false)
 	private var mainFabModeKey: String? = null
@@ -183,6 +193,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			return
 		}
 		setContentView(ActivityMainBinding.inflate(layoutInflater))
+		overlayController = MainOverlayController(this)
+		viewBinding.bottomNav?.setBackdropTargetView(viewBinding.container)
 		// Android 12+ plays the intro and then fades the splash out itself, so a fast start would cut the intro off.
 		// Only a fresh launch at the task root comes with a splash; recreations and in-app starts have none to wait for.
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null && isTaskRoot) {
@@ -233,9 +245,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 		addMainOverflowMenuProvider(MainMenuProvider(viewModel))
 
-		val exitCallback = ExitCallback(this, viewBinding.container, isSearchOpen)
+		val exitCallback = ExitCallback(
+			this,
+			viewBinding.container,
+			isSearchOpen,
+			overlayController.hasActiveOverlay,
+		)
 		onBackPressedDispatcher.addCallback(exitCallback)
 		onBackPressedDispatcher.addCallback(navigationDelegate)
+		setupRootOverlayCompose()
 
 		if (savedInstanceState == null) {
 			onFirstStart()
@@ -261,7 +279,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 		viewModel.isBottomNavPinned.observe(this, ::setNavbarPinned)
 		viewBinding.bottomNav?.addOnLayoutChangeListener(this)
-		settings.observe(AppSettings.KEY_BAR_BLUR).observe(this) { onBarBlurChanged() }
+		settings.observe(
+			AppSettings.KEY_BAR_BLUR,
+			AppSettings.KEY_LIQUID_GLASS,
+			AppSettings.KEY_REDUCE_DYNAMIC_BLUR,
+		).observe(this) { onBarBlurChanged() }
 		setupContainerInsetsListener()
 		setupTopBarCompose()
 		setupSearchOverlayCompose()
@@ -275,6 +297,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	override fun onDestroy() {
 		railSyncAnimator?.cancel()
 		railSyncAnimator = null
+		overlayController.routeStores.clearAll()
 		super.onDestroy()
 	}
 
@@ -340,20 +363,33 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val endDp = if (isRtl) leftDp else rightDp
 
 			YomiraTheme {
-				MainTopBar(
-					isWide = isWide,
-					tabTitle = currentTabTitle.value,
-					hasAppUpdate = hasAppUpdate.value,
-					hideSearchPill = isSearchOverlayActive.value,
-					startInset = startDp,
-					endInset = endDp,
-					onSettingsClick = { router.openSettings() },
-					onSearchClick = { bounds -> openSearch(bounds) },
-					onOverflowClick = { bounds ->
-						showMainOverflowMenu(viewBinding.layoutSearch, bounds.takeUnless { it.isEmpty })
-					},
-					onSearchPillBoundsChanged = { bounds -> latestSearchPillBounds = bounds },
+				val liquidGlass by settings.liquidGlass.collectAsStateWithLifecycle()
+				val reduceBlur by settings.reduceDynamicBlur.collectAsStateWithLifecycle()
+				val useGlass = liquidGlass && isGlassSupported() && !reduceBlur
+				val backdrop = rememberViewBackdrop(
+					targetView = viewBinding.container,
+					fallbackColor = MaterialTheme.colorScheme.background,
+					enabled = useGlass,
 				)
+				CompositionLocalProvider(
+					LocalAppBackdrop provides backdrop,
+					LocalLiquidGlassEnabled provides useGlass,
+				) {
+					MainTopBar(
+						isWide = isWide,
+						tabTitle = currentTabTitle.value,
+						hasAppUpdate = hasAppUpdate.value,
+						hideSearchPill = isSearchOverlayActive.value,
+						startInset = startDp,
+						endInset = endDp,
+						onSettingsClick = { router.openSettings() },
+						onSearchClick = { bounds -> openSearch(bounds) },
+						onOverflowClick = { bounds ->
+							showMainOverflowMenu(viewBinding.layoutSearch, bounds.takeUnless { it.isEmpty })
+						},
+						onSearchPillBoundsChanged = { bounds -> latestSearchPillBounds = bounds },
+					)
+				}
 			}
 		}
 
@@ -564,6 +600,64 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		)
 	}
 
+	private fun setupRootOverlayCompose() {
+		viewBinding.rootOverlay.setViewCompositionStrategy(
+			ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
+		)
+		viewBinding.rootOverlay.setContent {
+			YomiraTheme {
+				MainOverlayHost(
+					controller = overlayController,
+					baseShellView = viewBinding.baseShell,
+					snackbarAnchor = viewBinding.container,
+					imageLoader = coil,
+					settings = settings,
+					onActiveOverlayChanged = { active ->
+						viewBinding.rootOverlay.isVisible = active
+						viewBinding.rootOverlay.isClickable = active
+						viewBinding.rootOverlay.isFocusable = active
+						viewBinding.baseShell.importantForAccessibility = if (active) {
+							View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+						} else {
+							View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+						}
+						navigationDelegate.setOverlayBlockingBack(active)
+					},
+				)
+			}
+		}
+	}
+
+	override fun hasActiveDetailsOverlay(): Boolean = overlayController.hasActiveDetails
+
+	override fun openDetailsInApp(manga: Manga) {
+		overlayController.openDetails(manga)
+	}
+
+	override fun openDetailsInApp(mangaId: Long) {
+		overlayController.openDetails(mangaId)
+	}
+
+	override fun openChaptersInApp(mangaId: Long?, defaultTab: Int) {
+		overlayController.openChapters(mangaId, defaultTab)
+	}
+
+	override fun openDownloadsInApp() {
+		overlayController.openDownloads()
+	}
+
+	override fun openSourcesCatalogInApp(autoMigrate: Boolean) {
+		overlayController.openSourcesCatalog(autoMigrate)
+	}
+
+	override fun openSearchInApp(query: String, kind: SearchKind) {
+		overlayController.openSearch(query, kind)
+	}
+
+	override fun openSettingsInApp(initialCategory: YomiraSettingsCategory?) {
+		overlayController.openSettings(initialCategory)
+	}
+
 	private fun openSearch(pillBounds: Rect? = null) {
 		val bounds = pillBounds?.takeUnless { it.isEmpty } ?: latestSearchPillBounds
 		openSearchAnchorBounds.value = Rect(bounds)
@@ -735,7 +829,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun syncMainContentRailMargin(railWidth: Int) {
-		val content = viewBinding.mainContent ?: return
+		val content = viewBinding.mainContent
 		if (railWidth <= 0) return
 		val lp = content.layoutParams as? MarginLayoutParams ?: return
 		if (lp.marginStart != railWidth) {
@@ -959,7 +1053,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			viewBinding.statusBarScrim.isVisible = true
 			return
 		}
-		val blur = if (settings.isBarBlurEnabled) {
+		val glassActive = settings.liquidGlass.value && isGlassSupported() && !settings.reduceDynamicBlur.value
+		val enableLegacyBarBlur = settings.isBarBlurEnabled && !glassActive
+		val blur = if (enableLegacyBarBlur) {
 			barBlur ?: BarBlur(viewBinding.container, viewBinding.bottomNav, ::resolveBottomBlurFactor).also {
 				it.statusBarZone = lastStatusBarZone.toFloat()
 				barBlur = it
@@ -967,7 +1063,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		} else {
 			barBlur
 		}
-		blur?.isEnabled = settings.isBarBlurEnabled
+		blur?.isEnabled = enableLegacyBarBlur
 		// The blur brings its own status bar fade; the plain scrim is the fallback.
 		viewBinding.statusBarScrim.isVisible = blur?.isEnabled != true
 	}

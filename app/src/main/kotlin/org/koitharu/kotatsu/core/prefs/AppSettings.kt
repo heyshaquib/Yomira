@@ -292,6 +292,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		prefs.edit { putBoolean(KEY_GLASS_PERFORMANCE, enabled) }
 	}
 
+	fun setHapticsEnabled(enabled: Boolean) {
+		hapticsEnabledFlow.value = enabled
+		prefs.edit { putBoolean(KEY_HAPTIC_FEEDBACK, enabled) }
+	}
+
 	fun splashThemeResId(context: Context = appContext): Int = resolveSplashThemeResId(
 		mode = themeMode.value,
 		accent = accentColor.value,

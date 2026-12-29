@@ -111,6 +111,8 @@ import org.koitharu.kotatsu.stats.ui.sheet.MangaStatsSheet
 import org.koitharu.kotatsu.suggestions.ui.SuggestionsActivity
 import org.koitharu.kotatsu.tracker.ui.debug.TrackerDebugActivity
 import org.koitharu.kotatsu.tracker.ui.updates.UpdatesActivity
+import org.koitharu.kotatsu.ui.navigation.YomiraInAppHost
+import org.koitharu.kotatsu.ui.navigation.YomiraSettingsCategory
 import java.io.File
 
 class AppRouter private constructor(
@@ -125,6 +127,9 @@ class AppRouter private constructor(
     private val settings: AppSettings by lazy {
         EntryPointAccessors.fromApplication<AppRouterEntryPoint>(checkNotNull(contextOrNull())).settings
     }
+
+    private fun inAppHostOrNull(): YomiraInAppHost? =
+        (activity ?: fragment?.activity ?: contextOrNull()?.findActivity()) as? YomiraInAppHost
 
     /** Activities **/
 
@@ -154,6 +159,10 @@ class AppRouter private constructor(
 
     fun openSearch(query: String, kind: SearchKind = SearchKind.SIMPLE) {
         breadcrumb("Search") { "global $kind search \"$query\"" }
+        inAppHostOrNull()?.let {
+            it.openSearchInApp(query, kind)
+            return
+        }
         startActivity(
             Intent(contextOrNull() ?: return, SearchActivity::class.java)
                 .putExtra(KEY_QUERY, query)
@@ -168,12 +177,20 @@ class AppRouter private constructor(
 
     fun openDetails(manga: Manga) {
         breadcrumb("Open") { "details \"${manga.title}\" ${manga.source.name} id=${manga.id} url=${manga.url}" }
+        inAppHostOrNull()?.let {
+            it.openDetailsInApp(manga)
+            return
+        }
         val context = contextOrNull() ?: return
         val intent = detailsIntent(context, manga)
         startActivity(intent)
     }
 
     fun openDetails(mangaId: Long) {
+        inAppHostOrNull()?.let {
+            it.openDetailsInApp(mangaId)
+            return
+        }
         startActivity(detailsIntent(contextOrNull() ?: return, mangaId))
     }
 
@@ -265,6 +282,10 @@ class AppRouter private constructor(
     }
 
     fun openSourcesCatalog(autoMigrate: Boolean = false) {
+        inAppHostOrNull()?.let {
+            it.openSourcesCatalogInApp(autoMigrate)
+            return
+        }
         val context = contextOrNull() ?: return
         startActivity(
             Intent(context, SourcesCatalogActivity::class.java).apply {
@@ -275,7 +296,13 @@ class AppRouter private constructor(
 
     fun openExtensionStores() = startActivity(ExtensionStoresActivity::class.java)
 
-    fun openDownloads() = startActivity(DownloadsActivity::class.java)
+    fun openDownloads() {
+        inAppHostOrNull()?.let {
+            it.openDownloadsInApp()
+            return
+        }
+        startActivity(DownloadsActivity::class.java)
+    }
 
     fun openDirectoriesSettings() = startActivity(MangaDirectoriesActivity::class.java)
 
@@ -329,9 +356,19 @@ class AppRouter private constructor(
         startActivity(intent)
     }
 
-    fun openSettings() = startActivity(SettingsActivity::class.java)
+    fun openSettings() {
+        inAppHostOrNull()?.let {
+            it.openSettingsInApp()
+            return
+        }
+        startActivity(SettingsActivity::class.java)
+    }
 
     fun openReaderSettings() {
+        inAppHostOrNull()?.let {
+            it.openSettingsInApp(YomiraSettingsCategory.READER)
+            return
+        }
         startActivity(readerSettingsIntent(contextOrNull() ?: return))
     }
 
@@ -340,10 +377,18 @@ class AppRouter private constructor(
     }
 
     fun openDownloadsSetting() {
+        inAppHostOrNull()?.let {
+            it.openSettingsInApp(YomiraSettingsCategory.DOWNLOADS)
+            return
+        }
         startActivity(downloadsSettingsIntent(contextOrNull() ?: return))
     }
 
     fun openExtensionsSettings() {
+        inAppHostOrNull()?.let {
+            it.openSettingsInApp(YomiraSettingsCategory.SOURCES_EXTENSIONS)
+            return
+        }
         startActivity(extensionsSettingsIntent(contextOrNull() ?: return))
     }
 
@@ -593,10 +638,18 @@ class AppRouter private constructor(
 
 
     fun showChapterPagesSheet() {
+        inAppHostOrNull()?.takeIf { it.hasActiveDetailsOverlay() }?.let {
+            it.openChaptersInApp(defaultTab = 0)
+            return
+        }
         ChaptersPagesSheet().showDistinct()
     }
 
     fun showChapterPagesSheet(defaultTab: Int) {
+        inAppHostOrNull()?.takeIf { it.hasActiveDetailsOverlay() }?.let {
+            it.openChaptersInApp(defaultTab = defaultTab)
+            return
+        }
         ChaptersPagesSheet().withArgs(1) {
             putInt(KEY_TAB, defaultTab)
         }.showDistinct()

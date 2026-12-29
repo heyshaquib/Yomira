@@ -58,6 +58,18 @@ class MainNavigationDelegate(
 	NavigationBarView.OnItemReselectedListener, View.OnClickListener {
 
 	private val listeners = LinkedList<OnFragmentChangedListener>()
+	private var isOverlayBlockingBack: Boolean = false
+
+	fun setOverlayBlockingBack(blocked: Boolean) {
+		if (isOverlayBlockingBack == blocked) return
+		isOverlayBlockingBack = blocked
+		syncBackEnabled()
+	}
+
+	private fun syncBackEnabled() {
+		val fragment = primaryFragment
+		isEnabled = !isOverlayBlockingBack && fragment != null && getItemId(fragment) != firstItem()?.itemId
+	}
 	val navRailHeader = (navBar as? NavigationRailView)?.headerView?.let {
 		NavigationRailFabBinding.bind(it)
 	}
@@ -366,7 +378,7 @@ class MainNavigationDelegate(
 		fromUser: Boolean,
 		transition: TabTransition = TabTransition.NONE,
 	) {
-		isEnabled = getItemId(fragment) != firstItem()?.itemId
+		syncBackEnabled()
 		listeners.forEach { it.onFragmentChanged(fragment, fromUser, transition) }
 	}
 

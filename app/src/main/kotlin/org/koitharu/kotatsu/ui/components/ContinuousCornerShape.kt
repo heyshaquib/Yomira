@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -31,6 +32,17 @@ class ContinuousCornerShape(
 
 	constructor(percent: Int, smoothing: Float = GLASS_CORNER_SMOOTHING) :
 		this(CornerSize(percent), CornerSize(percent), CornerSize(percent), CornerSize(percent), smoothing)
+
+	constructor(size: Dp, smoothing: Float = GLASS_CORNER_SMOOTHING) :
+		this(CornerSize(size), CornerSize(size), CornerSize(size), CornerSize(size), smoothing)
+
+	constructor(
+		topStart: Dp,
+		topEnd: Dp,
+		bottomEnd: Dp,
+		bottomStart: Dp,
+		smoothing: Float = GLASS_CORNER_SMOOTHING,
+	) : this(CornerSize(topStart), CornerSize(topEnd), CornerSize(bottomEnd), CornerSize(bottomStart), smoothing)
 
 	override fun copy(
 		topStart: CornerSize,

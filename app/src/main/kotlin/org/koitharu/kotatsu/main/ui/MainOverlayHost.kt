@@ -1,0 +1,1271 @@
+package org.koitharu.kotatsu.main.ui
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.savedstate.compose.LocalSavedStateRegistryOwner
+import coil3.ImageLoader
+import com.google.android.material.snackbar.Snackbar
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.parcelable.ParcelableManga
+import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.nav.ReaderIntent
+import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.prefs.AccentColor
+import org.koitharu.kotatsu.core.prefs.AppFont
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.DetailsUiMode
+import org.koitharu.kotatsu.core.prefs.ThemeMode
+import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
+import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
+import org.koitharu.kotatsu.core.util.ShareHelper
+import org.koitharu.kotatsu.core.util.ext.applyNightMode
+import org.koitharu.kotatsu.core.util.ext.findActivity
+import org.koitharu.kotatsu.details.ui.DetailsExpressiveActions
+import org.koitharu.kotatsu.details.ui.DetailsExpressiveScreen
+import org.koitharu.kotatsu.details.ui.DetailsViewModel
+import org.koitharu.kotatsu.details.ui.model.ChapterListItem
+import org.koitharu.kotatsu.details.ui.pager.ChaptersPagesViewModel.ChapterOpenMode
+import org.koitharu.kotatsu.details.ui.pager.ChaptersTabContent
+import org.koitharu.kotatsu.download.ui.list.DownloadActions
+import org.koitharu.kotatsu.download.ui.list.DownloadItemModel
+import org.koitharu.kotatsu.download.ui.list.DownloadsScreen
+import org.koitharu.kotatsu.download.ui.list.DownloadsViewModel
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.util.nullIfEmpty
+import org.koitharu.kotatsu.search.domain.SearchKind
+import org.koitharu.kotatsu.search.ui.multi.SearchResultsActions
+import org.koitharu.kotatsu.search.ui.multi.SearchResultsListModel
+import org.koitharu.kotatsu.search.ui.multi.SearchResultsScreen
+import org.koitharu.kotatsu.search.ui.multi.SearchViewModel
+import org.koitharu.kotatsu.settings.SettingsActivity
+import org.koitharu.kotatsu.settings.compose.LocalAppSettings
+import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
+import org.koitharu.kotatsu.settings.compose.rememberDetailsBackdropBlurPref
+import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogActivity
+import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogScreen
+import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogViewModel
+import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
+import org.koitharu.kotatsu.ui.components.CupertinoSlideNavHost
+import org.koitharu.kotatsu.ui.components.CupertinoTransitionKind
+import org.koitharu.kotatsu.ui.components.FrostedTopBar
+import org.koitharu.kotatsu.ui.components.IosSwitch
+import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
+import org.koitharu.kotatsu.ui.components.LocalHazeState
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.LocalOverlayUnderlayController
+import org.koitharu.kotatsu.ui.components.OverlayUnderlayContainer
+import org.koitharu.kotatsu.ui.components.OverlayUnderlayController
+import org.koitharu.kotatsu.ui.components.PillSegmentedControl
+import org.koitharu.kotatsu.ui.components.SettingsSheetHost
+import org.koitharu.kotatsu.ui.components.applyUnderlayToView
+import org.koitharu.kotatsu.ui.components.backdrop.backdrops.layerBackdrop
+import org.koitharu.kotatsu.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import org.koitharu.kotatsu.ui.components.computeUnderlayVisualState
+import org.koitharu.kotatsu.ui.components.isGlassSupported
+import org.koitharu.kotatsu.ui.components.partitionSettingsStack
+import org.koitharu.kotatsu.ui.components.rememberReduceDynamicBlur
+import org.koitharu.kotatsu.ui.components.settingsCanvasColor
+import org.koitharu.kotatsu.ui.components.stableStatusBarInsets
+import org.koitharu.kotatsu.ui.components.topBarContentPadding
+import org.koitharu.kotatsu.ui.motion.CardZoomOrigin
+import org.koitharu.kotatsu.ui.motion.MOTION_PACE_OPTIONS
+import org.koitharu.kotatsu.ui.motion.formatMotionPaceLabel
+import org.koitharu.kotatsu.ui.motion.mangaZoomKey
+import org.koitharu.kotatsu.ui.motion.rememberReduceMotion
+import org.koitharu.kotatsu.ui.navigation.DetailStackEntry
+import org.koitharu.kotatsu.ui.navigation.RouteViewModelStoreEntry
+import org.koitharu.kotatsu.ui.navigation.RouteViewModelStoreRegistry
+import org.koitharu.kotatsu.ui.navigation.YomiraDestination
+import org.koitharu.kotatsu.ui.navigation.YomiraNavigator
+import org.koitharu.kotatsu.ui.navigation.YomiraRoute
+import org.koitharu.kotatsu.ui.navigation.YomiraSettingsCategory
+import org.koitharu.kotatsu.ui.navigation.buildYomiraDestinations
+import java.util.concurrent.atomic.AtomicLong
+
+@Stable
+class MainOverlayController(activity: ComponentActivity) {
+
+	private val detailSeq = AtomicLong(1L)
+	val detailStack = mutableStateListOf<DetailStackEntry>()
+	val routeStores = RouteViewModelStoreRegistry(activity)
+	val underlayController = OverlayUnderlayController()
+
+	val navigator = YomiraNavigator(
+		detailDepth = { detailStack.size },
+		popDetail = {
+			if (detailStack.isNotEmpty()) {
+				detailStack.removeAt(detailStack.lastIndex)
+				true
+			} else {
+				false
+			}
+		},
+		clearDetails = { detailStack.clear() },
+	)
+
+	var isTransitionActive by mutableStateOf(false)
+	var isBlockingExternalOverlayOpen by mutableStateOf(false)
+
+	private val _hasActiveOverlay = MutableStateFlow(false)
+	val hasActiveOverlay: StateFlow<Boolean> = _hasActiveOverlay.asStateFlow()
+
+	val hasActiveDetails: Boolean
+		get() = detailStack.isNotEmpty() && navigator.visibleEntry() == null
+
+	fun syncActiveOverlayFlag() {
+		val active = navigator.entries.isNotEmpty() ||
+			detailStack.isNotEmpty() ||
+			isTransitionActive ||
+			isBlockingExternalOverlayOpen
+		if (_hasActiveOverlay.value != active) {
+			_hasActiveOverlay.value = active
+		}
+	}
+
+	fun openDetails(manga: Manga) {
+		val zoomId = mangaZoomKey(manga.id)
+		val anchor = CardZoomOrigin.consumeTap(zoomId)
+		val key = "detail:${manga.id}:${detailSeq.getAndIncrement()}"
+		detailStack += DetailStackEntry(
+			key = key,
+			mangaId = manga.id,
+			manga = manga,
+			zoomId = zoomId,
+			initialAnchor = anchor,
+		)
+		syncActiveOverlayFlag()
+	}
+
+	fun openDetails(mangaId: Long) {
+		val zoomId = mangaZoomKey(mangaId)
+		val anchor = CardZoomOrigin.consumeTap(zoomId)
+		val key = "detail:$mangaId:${detailSeq.getAndIncrement()}"
+		detailStack += DetailStackEntry(
+			key = key,
+			mangaId = mangaId,
+			manga = null,
+			zoomId = zoomId,
+			initialAnchor = anchor,
+		)
+		syncActiveOverlayFlag()
+	}
+
+	fun openChapters(mangaId: Long? = null, defaultTab: Int = 0) {
+		val resolvedId = mangaId ?: detailStack.lastOrNull()?.mangaId ?: return
+		navigator.push(YomiraRoute.Chapters(resolvedId, defaultTab))
+		syncActiveOverlayFlag()
+	}
+
+	fun openDownloads() {
+		navigator.push(YomiraRoute.Downloads)
+		syncActiveOverlayFlag()
+	}
+
+	fun openSourcesCatalog(autoMigrate: Boolean = false) {
+		navigator.push(YomiraRoute.SourcesCatalog(autoMigrate))
+		syncActiveOverlayFlag()
+	}
+
+	fun openSearch(query: String, kind: SearchKind) {
+		navigator.push(YomiraRoute.Search(query, kind))
+		syncActiveOverlayFlag()
+	}
+
+	fun openSettings(initialCategory: YomiraSettingsCategory? = null) {
+		if (initialCategory == null) {
+			navigator.push(YomiraRoute.Settings)
+		} else {
+			navigator.pushAll(YomiraRoute.Settings, YomiraRoute.SettingsSection(initialCategory))
+		}
+		syncActiveOverlayFlag()
+	}
+
+	fun resolveDetailsArgs(detail: DetailStackEntry): Bundle = Bundle().apply {
+		val m = detail.manga
+		if (m != null) {
+			putParcelable(AppRouter.KEY_MANGA, ParcelableManga(m))
+		} else {
+			putLong(AppRouter.KEY_ID, detail.mangaId)
+		}
+	}
+
+	fun storeKeyForRoute(entry: org.koitharu.kotatsu.ui.navigation.RouteEntry): String {
+		val route = entry.route
+		if (route is YomiraRoute.Chapters) {
+			detailStack.lastOrNull { it.mangaId == route.mangaId }?.let { return it.key }
+		}
+		return "route:${entry.id}"
+	}
+}
+
+@Composable
+fun MainOverlayHost(
+	controller: MainOverlayController,
+	baseShellView: View,
+	snackbarAnchor: View,
+	imageLoader: ImageLoader,
+	settings: AppSettings,
+	onActiveOverlayChanged: (Boolean) -> Unit,
+	modifier: Modifier = Modifier,
+) {
+	val activity = LocalContext.current.findActivity() as? FragmentActivity ?: return
+	val reduceMotion = rememberReduceMotion()
+	val reduceBlur = rememberReduceDynamicBlur()
+	val liquidGlass by settings.liquidGlass.collectAsStateWithLifecycle()
+	val useGlass = liquidGlass && isGlassSupported() && !reduceBlur
+
+	val visibleEntry = controller.navigator.visibleEntry(controller.detailStack.size)
+	val settingsPartition = remember(
+		controller.navigator.entries.toList(),
+		controller.detailStack.size,
+		visibleEntry,
+	) {
+		partitionSettingsStack(
+			entries = controller.navigator.entries.toList(),
+			detailCount = controller.detailStack.size,
+			visibleEntry = visibleEntry,
+		)
+	}
+
+	val mainDestinations = remember(
+		controller.navigator.entries.toList(),
+		controller.detailStack.toList(),
+		settingsPartition,
+	) {
+		val filteredEntries = if (settingsPartition.isOpen) {
+			val sheetIds = settingsPartition.sheetStack.mapTo(HashSet()) { it.id }
+			controller.navigator.entries.filter { it.id !in sheetIds }
+		} else {
+			controller.navigator.entries.toList()
+		}
+		buildYomiraDestinations(
+			selectedTabId = 0,
+			entries = filteredEntries,
+			details = controller.detailStack.toList(),
+		)
+	}
+
+	val pageStates = rememberSaveableStateHolder()
+	var mainActiveKeys by remember { mutableStateOf<Set<Any>>(emptySet()) }
+	var sheetActiveKeys by remember { mutableStateOf<Set<Any>>(emptySet()) }
+	var sheetCovered by remember { mutableStateOf(false) }
+
+	val overlayOpen = mainDestinations.size > 1 ||
+		settingsPartition.isOpen ||
+		sheetCovered ||
+		controller.isTransitionActive ||
+		controller.isBlockingExternalOverlayOpen
+
+	LaunchedEffect(overlayOpen) {
+		controller.syncActiveOverlayFlag()
+		onActiveOverlayChanged(overlayOpen)
+	}
+
+	// Clear popped route ViewModelStores ONLY after exit transitions complete cleanly.
+	LaunchedEffect(mainActiveKeys, sheetActiveKeys, mainDestinations, settingsPartition.isOpen) {
+		val retainKeys = HashSet<String>()
+		val allCurrent = mainDestinations.associateBy { it.key }
+		for (k in mainActiveKeys) {
+			val keyStr = k as? String ?: continue
+			if (keyStr.startsWith("root:")) continue
+			val dest = allCurrent[keyStr]
+			if (dest is YomiraDestination.Route) {
+				retainKeys += controller.storeKeyForRoute(dest.entry)
+			} else {
+				retainKeys += keyStr
+			}
+		}
+		for (dest in mainDestinations) {
+			if (dest is YomiraDestination.Route) {
+				retainKeys += controller.storeKeyForRoute(dest.entry)
+			} else if (dest is YomiraDestination.Details) {
+				retainKeys += dest.key
+			}
+		}
+		for (entryId in sheetActiveKeys) {
+			retainKeys += "route:$entryId"
+		}
+		for (entry in settingsPartition.sheetStack) {
+			retainKeys += "route:${entry.id}"
+		}
+		controller.routeStores.retainOnly(retainKeys)
+	}
+
+	val density = LocalDensity.current
+	val statusBarPx = stableStatusBarInsets().getTop(density).toFloat()
+	val hasComposeUnderlayUnderSettings = settingsPartition.underlayEntry != null ||
+		settingsPartition.underlayDetailIndex != null
+
+	// When Settings sits directly over tabs (Fragment shell), scale & round baseShellView smoothly.
+	LaunchedEffect(baseShellView, settingsPartition.isOpen, hasComposeUnderlayUnderSettings, reduceMotion, statusBarPx) {
+		if (!settingsPartition.isOpen || hasComposeUnderlayUnderSettings) {
+			applyUnderlayToView(
+				baseShellView,
+				computeUnderlayVisualState(depth = 0f, reduceMotion = reduceMotion),
+				statusBarPx,
+			)
+			return@LaunchedEffect
+		}
+		snapshotFlow {
+			computeUnderlayVisualState(
+				depth = controller.underlayController.liveDepthProgress(),
+				reduceMotion = reduceMotion,
+			)
+		}.collect { visual ->
+			applyUnderlayToView(baseShellView, visual, statusBarPx)
+		}
+	}
+
+	if (!overlayOpen && mainDestinations.size <= 1 && !settingsPartition.isOpen) {
+		return
+	}
+
+	val overlayBackdrop = rememberLayerBackdrop()
+	val overlayHazeState = remember { HazeState() }
+	val navBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+	CompositionLocalProvider(
+		LocalOverlayUnderlayController provides controller.underlayController,
+		LocalAppBackdrop provides overlayBackdrop,
+		LocalHazeState provides overlayHazeState,
+		LocalLiquidGlassEnabled provides useGlass,
+	) {
+		Box(
+			modifier = modifier.fillMaxSize(),
+		) {
+			if (overlayOpen) {
+				// Bottom-most barrier catches any tap/scroll that misses overlay panes so nothing
+				// leaks to FragmentContainerView or base_shell beneath ComposeView.
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.pointerInput(Unit) {
+							awaitPointerEventScope {
+								while (true) {
+									awaitPointerEvent().changes.forEach { it.consume() }
+								}
+							}
+						},
+				)
+			}
+			val mainContent: @Composable () -> Unit = {
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.layerBackdrop(overlayBackdrop)
+						.hazeSource(overlayHazeState),
+				) {
+					CupertinoSlideNavHost(
+						stack = mainDestinations,
+						itemKey = { it.key },
+						transitionKindBetween = { _, top ->
+							when (top) {
+								is YomiraDestination.Details -> CupertinoTransitionKind.CARD_ZOOM
+								is YomiraDestination.Route -> CupertinoTransitionKind.HORIZONTAL
+								is YomiraDestination.Root -> CupertinoTransitionKind.INSTANT
+							}
+						},
+						resolveZoomAnchor = { top, isPop ->
+							if (top is YomiraDestination.Details) {
+								if (isPop) {
+									CardZoomOrigin.resolveReturnTarget(top.detail.zoomId, top.detail.initialAnchor)
+								} else {
+									top.detail.initialAnchor
+								}
+							} else {
+								null
+							}
+						},
+						canInteractivePop = { it !is YomiraDestination.Root },
+						canBackPop = mainDestinations.size > 1 && !settingsPartition.isOpen,
+						underlayPauseKey = "main_nav_overlay",
+						onBackAttempt = {
+							controller.navigator.pop()
+							controller.syncActiveOverlayFlag()
+						},
+						onTransitionActiveChanged = { active ->
+							controller.isTransitionActive = active
+							controller.syncActiveOverlayFlag()
+						},
+						onActiveKeysChanged = { keys ->
+							mainActiveKeys = keys
+						},
+						pageBackground = { dest ->
+							when (dest) {
+								is YomiraDestination.Root -> Color.Transparent
+								else -> MaterialTheme.colorScheme.background
+							}
+						},
+					) { dest ->
+						when (dest) {
+							is YomiraDestination.Root -> Box(Modifier.fillMaxSize())
+							is YomiraDestination.Details -> {
+								val storeEntry = remember(dest.key) {
+									controller.routeStores.getOrCreate(dest.key) {
+										controller.resolveDetailsArgs(dest.detail)
+									}
+								}
+								pageStates.SaveableStateProvider(dest.key) {
+									CompositionLocalProvider(
+										LocalSavedStateRegistryOwner provides storeEntry,
+									) {
+										InAppDetailsRouteScreen(
+											activity = activity,
+											storeEntry = storeEntry,
+											detail = dest.detail,
+											imageLoader = imageLoader,
+											snackbarAnchor = snackbarAnchor,
+											bottomPadding = navBottomDp,
+											onBack = {
+												controller.navigator.pop()
+												controller.syncActiveOverlayFlag()
+											},
+											onOpenChapters = { mangaId ->
+												controller.openChapters(mangaId)
+											},
+										)
+									}
+								}
+							}
+
+							is YomiraDestination.Route -> {
+								val entry = dest.entry
+								val storeKey = controller.storeKeyForRoute(entry)
+								val storeEntry = remember(storeKey) {
+									controller.routeStores.getOrCreate(storeKey) {
+										when (val r = entry.route) {
+											is YomiraRoute.Search -> Bundle().apply {
+												putString(AppRouter.KEY_QUERY, r.query)
+												putSerializable(AppRouter.KEY_KIND, r.kind)
+											}
+											is YomiraRoute.SourcesCatalog -> Bundle().apply {
+												putBoolean(AppRouter.KEY_SOURCE_CATALOG_AUTO_MIGRATE, r.autoMigrate)
+											}
+											else -> Bundle()
+										}
+									}
+								}
+								pageStates.SaveableStateProvider("route:${entry.id}") {
+									CompositionLocalProvider(
+										LocalSavedStateRegistryOwner provides storeEntry,
+									) {
+										InAppPushedRouteScreen(
+											activity = activity,
+											storeEntry = storeEntry,
+											route = entry.route,
+											imageLoader = imageLoader,
+											bottomPadding = navBottomDp,
+											onBack = {
+												controller.navigator.pop()
+												controller.syncActiveOverlayFlag()
+											},
+										)
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+
+			if (hasComposeUnderlayUnderSettings) {
+				OverlayUnderlayContainer(
+					controller = controller.underlayController,
+					reduceMotion = reduceMotion,
+				) {
+					mainContent()
+				}
+			} else {
+				mainContent()
+				if (settingsPartition.isOpen || sheetCovered) {
+					Box(
+						Modifier
+							.fillMaxSize()
+							.drawBehind {
+								val alpha = computeUnderlayVisualState(
+									depth = controller.underlayController.liveDepthProgress(),
+									reduceMotion = reduceMotion,
+								).scrimAlpha
+								if (alpha > 0.001f) {
+									drawRect(Color.Black.copy(alpha = alpha))
+								}
+							},
+					)
+				}
+			}
+
+			SettingsSheetHost(
+				partition = settingsPartition,
+				pageStates = pageStates,
+				hasBlockingChildOverlay = false,
+				bottomPadding = navBottomDp,
+				onDepthChanged = { depth -> sheetCovered = depth > 0f },
+				onDismissAll = { rootId ->
+					controller.navigator.popFrom(rootId)
+					controller.syncActiveOverlayFlag()
+				},
+				onPopWithinSheet = {
+					controller.navigator.pop()
+					controller.syncActiveOverlayFlag()
+				},
+				onActiveSheetKeysChanged = { keys -> sheetActiveKeys = keys },
+				renderRoute = { route, contentPadding ->
+					InAppSettingsRouteContent(
+						activity = activity,
+						route = route,
+						contentPadding = contentPadding,
+						onNavigateSection = { category ->
+							controller.navigator.push(YomiraRoute.SettingsSection(category))
+						},
+						onNavigateAbout = {
+							controller.navigator.push(YomiraRoute.SettingsAbout)
+						},
+					)
+				},
+			)
+		}
+	}
+}
+
+@Composable
+private inline fun <reified VM : ViewModel> rememberRouteViewModel(
+	storeEntry: RouteViewModelStoreEntry,
+): VM = remember(storeEntry) {
+	ViewModelProvider.create(
+		owner = storeEntry,
+		factory = storeEntry.defaultViewModelProviderFactory,
+		extras = storeEntry.defaultViewModelCreationExtras,
+	)[VM::class.java]
+}
+
+@Composable
+private fun InAppDetailsRouteScreen(
+	activity: FragmentActivity,
+	storeEntry: RouteViewModelStoreEntry,
+	detail: DetailStackEntry,
+	imageLoader: ImageLoader,
+	snackbarAnchor: View,
+	bottomPadding: androidx.compose.ui.unit.Dp,
+	onBack: () -> Unit,
+	onOpenChapters: (Long) -> Unit,
+) {
+	val viewModel: DetailsViewModel = rememberRouteViewModel(storeEntry)
+	val settings = LocalAppSettings.current
+	val router = remember(activity) { activity.router }
+	val details by viewModel.mangaDetails.collectAsStateWithLifecycle()
+	val history by viewModel.historyInfo.collectAsStateWithLifecycle()
+	val loading by viewModel.isLoading.collectAsStateWithLifecycle()
+	val favs by viewModel.favouriteCategories.collectAsStateWithLifecycle()
+	val scrob by viewModel.scrobblingInfo.collectAsStateWithLifecycle()
+	val related by viewModel.relatedManga.collectAsStateWithLifecycle()
+	val localSize by viewModel.localSize.collectAsStateWithLifecycle()
+	val srcTitle by viewModel.cachedSourceTitle.collectAsStateWithLifecycle()
+	val coverUrl by viewModel.coverUrl.collectAsStateWithLifecycle()
+	val coverRefreshes by viewModel.coverRefreshes.collectAsStateWithLifecycle()
+	val backdropUrl by viewModel.backdropUrl.collectAsStateWithLifecycle()
+	val tags by viewModel.tags.collectAsStateWithLifecycle()
+	val favLabel = favs.takeIf { it.isNotEmpty() }?.joinToString { it.title }
+	val isBackdropEnabled by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)
+	val backdropBlurAmount by rememberDetailsBackdropBlurPref(AppSettings.KEY_DETAILS_BACKDROP_BLUR_AMOUNT, 2)
+	val statusTop = stableStatusBarInsets().asPaddingValues().calculateTopPadding()
+
+	LaunchedEffect(viewModel) {
+		viewModel.onMangaRemoved.collect { event ->
+			event?.consume { onBack() }
+		}
+	}
+
+	fun openReader(incognito: Boolean) {
+		val manga = viewModel.getMangaOrNull() ?: return
+		if (viewModel.historyInfo.value.isChapterMissing) {
+			Snackbar.make(snackbarAnchor, R.string.chapter_is_missing, Snackbar.LENGTH_SHORT).show()
+			return
+		}
+		val intentBuilder = ReaderIntent.Builder(activity)
+			.manga(manga)
+			.branch(viewModel.selectedBranchValue)
+		if (incognito) intentBuilder.incognito()
+		router.openReader(intentBuilder.build())
+	}
+
+	val actions = remember(viewModel, router, activity, detail.mangaId) {
+		DetailsExpressiveActions(
+			onCoverClick = { manga ->
+				val url = viewModel.coverUrl.value ?: return@DetailsExpressiveActions
+				router.openImage(url = url, source = manga.source, manga = manga)
+			},
+			onTitleClick = { title ->
+				router.showMangaTitleDialog(
+					title.nullIfEmpty() ?: return@DetailsExpressiveActions,
+					viewModel.getMangaOrNull()?.source ?: return@DetailsExpressiveActions,
+				)
+			},
+			onSourceClick = { manga -> router.openList(manga.source, null, null) },
+			onLocalClick = { manga -> router.showLocalInfoDialog(manga) },
+			onFavoriteClick = { manga -> router.showFavoriteDialog(manga, null) },
+			onQuickFavoriteClick = viewModel::quickFavourite,
+			onAuthorClick = { author ->
+				router.showAuthorDialog(author, viewModel.getMangaOrNull()?.source ?: return@DetailsExpressiveActions)
+			},
+			onTagClick = { tag -> router.showTagDialog(tag) },
+			onScrobblingMore = {
+				router.showScrobblingSelectorSheet(
+					manga = viewModel.getMangaOrNull() ?: return@DetailsExpressiveActions,
+					scrobblerService = viewModel.scrobblingInfo.value.firstOrNull()?.scrobbler,
+				)
+			},
+			onScrobblingCardClick = { index -> router.showScrobblingInfoSheet(index) },
+			onRelatedMore = { manga -> router.openRelated(manga) },
+			onRelatedClick = { manga -> router.openDetails(manga) },
+			onReadClick = { openReader(false) },
+			onIncognitoClick = { openReader(true) },
+			onForgetHistoryClick = { viewModel.removeFromHistory() },
+			onChaptersClick = { onOpenChapters(detail.mangaId) },
+			onChaptersSheetAnchorMoved = {},
+		)
+	}
+
+	Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+		DetailsExpressiveScreen(
+			details = details,
+			tags = tags,
+			historyInfo = history,
+			isLoading = loading,
+			favouriteCount = favs.size,
+			favouriteLabel = favLabel,
+			scrobblings = scrob,
+			related = related,
+			localSize = localSize,
+			sourceTitle = srcTitle,
+			imageLoader = imageLoader,
+			coverUrl = coverUrl,
+			coverRefreshes = coverRefreshes,
+			backdropUrl = backdropUrl,
+			isBackdropEnabled = isBackdropEnabled,
+			backdropBlurAmount = backdropBlurAmount,
+			showBackdrop = true,
+			style = settings?.detailsUiMode ?: DetailsUiMode.EXPRESSIVE,
+			topInset = statusTop,
+			bottomContentPadding = bottomPadding,
+			onScroll = {},
+			actions = actions,
+		)
+
+		FrostedTopBar(
+			title = details?.toManga()?.title.orEmpty(),
+			transparentBackdrop = true,
+			artworkPageChrome = true,
+			onBack = onBack,
+			actions = {
+				IconButton(
+					onClick = {
+						val manga = details?.toManga() ?: return@IconButton
+						ShareHelper(activity).shareMangaLinks(listOf(manga))
+					},
+				) {
+					Icon(
+						imageVector = Icons.Rounded.MoreHoriz,
+						contentDescription = stringResource(R.string.more),
+					)
+				}
+			},
+		)
+	}
+}
+
+@Composable
+private fun InAppPushedRouteScreen(
+	activity: FragmentActivity,
+	storeEntry: RouteViewModelStoreEntry,
+	route: YomiraRoute,
+	imageLoader: ImageLoader,
+	bottomPadding: androidx.compose.ui.unit.Dp,
+	onBack: () -> Unit,
+) {
+	val router = remember(activity) { activity.router }
+	val scope = rememberCoroutineScope()
+	when (route) {
+		is YomiraRoute.Chapters -> {
+			val viewModel: DetailsViewModel = rememberRouteViewModel(storeEntry)
+			val items by viewModel.chapters.collectAsStateWithLifecycle()
+			val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle(emptyList())
+			val isReversed by viewModel.isChaptersReversed.collectAsStateWithLifecycle()
+			val isGridView by viewModel.isChaptersInGridView.collectAsStateWithLifecycle()
+			val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+			val emptyReason by viewModel.emptyReason.collectAsStateWithLifecycle()
+			val query by viewModel.chaptersQuery.collectAsStateWithLifecycle()
+
+			fun launchChapterReader(item: ChapterListItem) {
+				val manga = viewModel.getMangaOrNull() ?: return
+				scope.launch {
+					val openMode = viewModel.getChapterOpenMode(item.chapter.id)
+					fun launchWithMode(moveProgress: Boolean) {
+						val intent = ReaderIntent.Builder(activity)
+							.manga(manga)
+							.branch(viewModel.selectedBranchValue)
+							.state(
+								org.koitharu.kotatsu.reader.ui.ReaderState(
+									chapterId = item.chapter.id,
+									page = 0,
+									scroll = 0,
+								),
+							)
+						if (!moveProgress) {
+							intent.incognito()
+						}
+						router.openReader(intent.build())
+					}
+					if (openMode == ChapterOpenMode.ASK) {
+						showConfirmDialog(
+							context = activity,
+							icon = R.drawable.ic_read,
+							title = activity.getString(R.string.chapter_jump_title),
+							message = activity.getString(R.string.chapter_jump_message),
+							confirmLabel = activity.getString(R.string.chapter_jump_move),
+							secondaryLabel = activity.getString(R.string.chapter_jump_peek),
+							onSecondary = { launchWithMode(moveProgress = false) },
+						) {
+							launchWithMode(moveProgress = true)
+						}
+					} else {
+						launchWithMode(moveProgress = true)
+					}
+				}
+			}
+
+			val hazeState = remember { HazeState() }
+			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+				Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+					ChaptersTabContent(
+						items = items,
+						quickFilter = quickFilter,
+						isGridView = isGridView,
+						isReversed = isReversed,
+						isLoading = isLoading,
+						emptyReason = emptyReason,
+						searchQuery = query,
+						selectedIds = emptySet(),
+						scrollToTopTrigger = 0,
+						startInset = 0.dp,
+						endInset = 0.dp,
+						bottomInset = bottomPadding,
+						imageLoader = imageLoader,
+						onChapterClick = { launchChapterReader(it) },
+						onChapterLongClick = { viewModel.markChapterAsCurrent(it.chapter.id) },
+						onBranchSelected = viewModel::setSelectedBranch,
+					)
+				}
+				FrostedTopBar(
+					title = stringResource(R.string.chapters),
+					showCenterTitle = true,
+					backButtonHazeState = hazeState,
+					fadeBackdropColor = MaterialTheme.colorScheme.background,
+					onBack = onBack,
+				)
+			}
+		}
+
+		YomiraRoute.Downloads -> {
+			val viewModel: DownloadsViewModel = rememberRouteViewModel(storeEntry)
+			val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+			val actions = remember(viewModel, router) {
+				object : DownloadActions {
+					override fun onItemClick(item: DownloadItemModel) {
+						router.openDetails(item.manga ?: return)
+					}
+					override fun onItemLongClick(item: DownloadItemModel) = Unit
+					override fun onExpandClick(item: DownloadItemModel) = viewModel.expandCollapse(item)
+					override fun onCancelClick(item: DownloadItemModel) = viewModel.cancel(item.id)
+					override fun onPauseClick(item: DownloadItemModel) = viewModel.pause(item.id)
+					override fun onResumeClick(item: DownloadItemModel) = viewModel.resume(item.id)
+					override fun onRetryClick(item: DownloadItemModel) = viewModel.retry(item.id)
+					override fun onSolveCaptchaClick(item: DownloadItemModel) {
+						activity.startActivity(Intent(activity, org.koitharu.kotatsu.download.ui.list.DownloadsActivity::class.java))
+					}
+					override fun onSkipClick(item: DownloadItemModel) = Unit
+					override fun onSkipAllClick(item: DownloadItemModel) = Unit
+				}
+			}
+			val hazeState = remember { HazeState() }
+			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+				Column(Modifier.fillMaxSize().hazeSource(hazeState)) {
+					Spacer(Modifier.height(topBarContentPadding()))
+					DownloadsScreen(
+						uiState = uiState,
+						selectedIds = emptySet(),
+						imageLoader = imageLoader,
+						bottomInset = bottomPadding,
+						actions = actions,
+						onTabChanged = {},
+						onScrollToTop = {},
+					)
+				}
+				FrostedTopBar(
+					title = stringResource(R.string.downloads),
+					showCenterTitle = true,
+					backButtonHazeState = hazeState,
+					fadeBackdropColor = MaterialTheme.colorScheme.background,
+					onBack = onBack,
+				)
+			}
+		}
+
+		is YomiraRoute.SourcesCatalog -> {
+			val viewModel: SourcesCatalogViewModel = rememberRouteViewModel(storeEntry)
+			LaunchedEffect(viewModel) {
+				launch {
+					viewModel.onShowMessage.collect { event ->
+						event?.consume { msg ->
+							Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+						}
+					}
+				}
+				launch {
+					viewModel.onOpenPackageInstaller.collect { event ->
+						event?.consume {
+							// Hand off OS APK package installation prompts cleanly to the dedicated catalog Activity.
+							activity.startActivity(Intent(activity, SourcesCatalogActivity::class.java))
+						}
+					}
+				}
+			}
+			val hazeState = remember { HazeState() }
+			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+				Column(Modifier.fillMaxSize().hazeSource(hazeState)) {
+					Spacer(Modifier.height(topBarContentPadding()))
+					SourcesCatalogScreen(
+						viewModel = viewModel,
+						imageLoader = imageLoader,
+						router = router,
+						bottomInset = bottomPadding,
+						onScrollToTop = {},
+					)
+				}
+				FrostedTopBar(
+					title = stringResource(R.string.extensions),
+					showCenterTitle = true,
+					backButtonHazeState = hazeState,
+					fadeBackdropColor = MaterialTheme.colorScheme.background,
+					onBack = onBack,
+				)
+			}
+		}
+
+		is YomiraRoute.Search -> {
+			val viewModel: SearchViewModel = rememberRouteViewModel(storeEntry)
+			val kind by viewModel.kind.collectAsStateWithLifecycle()
+			val isNovelScope by viewModel.novelScope.collectAsStateWithLifecycle()
+			val pinnedOnly by viewModel.pinnedOnly.collectAsStateWithLifecycle()
+			val localOnly by viewModel.localOnly.collectAsStateWithLifecycle()
+			val gridScale by viewModel.gridScale.collectAsStateWithLifecycle()
+			val isTitleTapToReadEnabled by viewModel.isTitleTapToReadEnabled.collectAsStateWithLifecycle()
+			val mangaState by viewModel.mangaState.collectAsStateWithLifecycle()
+			val novelState by viewModel.novelState.collectAsStateWithLifecycle()
+			val actions = remember(viewModel, router, activity, onBack) {
+				object : SearchResultsActions {
+					override fun onBackClick() = onBack()
+					override fun onSearchKindChanged(kind: SearchKind) = viewModel.setSearchKind(kind)
+					override fun onNovelScopeChanged(isNovel: Boolean) = viewModel.setNovelScope(isNovel)
+					override fun onPinnedOnlyChanged(enabled: Boolean) = viewModel.setPinnedOnly(enabled)
+					override fun onLocalOnlyChanged(enabled: Boolean) = viewModel.setLocalOnly(enabled)
+					override fun onClearFilters() = viewModel.clearFilters()
+					override fun onRetry() = viewModel.retryActiveScope()
+					override fun onSourceMoreClick(section: SearchResultsListModel) {
+						if (section.listFilter == null) {
+							router.openSearch(section.source, viewModel.query)
+						} else {
+							router.openList(section.source, section.listFilter, section.sortOrder)
+						}
+					}
+					override fun onMangaClick(item: org.koitharu.kotatsu.list.ui.model.MangaListModel) {
+						router.openDetails(item.toMangaWithOverride())
+					}
+					override fun onReadClick(manga: Manga) = router.openReader(manga)
+					override fun onShareSelected(ids: Set<Long>) {
+						val items = viewModel.getItems(ids)
+						if (items.isNotEmpty()) ShareHelper(activity).shareMangaLinks(items)
+					}
+					override fun onFavouriteSelected(ids: Set<Long>) {
+						val items = viewModel.getItems(ids)
+						if (items.isNotEmpty()) router.showFavoriteDialog(items)
+					}
+					override fun onSaveSelected(ids: Set<Long>) {
+						val items = viewModel.getItems(ids)
+						if (items.isNotEmpty()) router.showDownloadDialog(items, null)
+					}
+				}
+			}
+			SearchResultsScreen(
+				query = viewModel.query,
+				kind = kind,
+				isNovelScope = isNovelScope,
+				pinnedOnly = pinnedOnly,
+				localOnly = localOnly,
+				gridScale = gridScale,
+				isTitleTapToReadEnabled = isTitleTapToReadEnabled,
+				mangaState = mangaState,
+				novelState = novelState,
+				imageLoader = imageLoader,
+				actions = actions,
+			)
+		}
+
+		else -> Box(Modifier.fillMaxSize())
+	}
+}
+
+@Composable
+private fun InAppSettingsRouteContent(
+	activity: FragmentActivity,
+	route: YomiraRoute,
+	contentPadding: PaddingValues,
+	onNavigateSection: (YomiraSettingsCategory) -> Unit,
+	onNavigateAbout: () -> Unit,
+) {
+	val settings = LocalAppSettings.current ?: return
+	val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+	val accentColor by settings.accentColor.collectAsStateWithLifecycle()
+	val appFont by settings.appFont.collectAsStateWithLifecycle()
+	val liquidGlass by settings.liquidGlass.collectAsStateWithLifecycle()
+	val reduceBlur by settings.reduceDynamicBlur.collectAsStateWithLifecycle()
+	val reduceAnimation by settings.reduceAnimation.collectAsStateWithLifecycle()
+	val motionPace by settings.motionPace.collectAsStateWithLifecycle()
+	val glassPerformance by settings.glassPerformance.collectAsStateWithLifecycle()
+	val hapticsEnabled by settings.hapticsEnabledFlow.collectAsStateWithLifecycle()
+
+	val cardColor = MaterialTheme.colorScheme.surfaceVariant
+	val shape = remember { ContinuousCornerShape(20.dp) }
+	val dividerColor = MaterialTheme.colorScheme.outline
+
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(settingsCanvasColor(MaterialTheme.colorScheme))
+			.verticalScroll(rememberScrollState())
+			.padding(contentPadding)
+			.padding(horizontal = 16.dp, vertical = 12.dp),
+		verticalArrangement = Arrangement.spacedBy(16.dp),
+	) {
+		when (route) {
+			YomiraRoute.Settings -> {
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clip(shape)
+						.background(cardColor),
+				) {
+					val categories = listOf(
+						YomiraSettingsCategory.APPEARANCE,
+						YomiraSettingsCategory.READER,
+						YomiraSettingsCategory.LIBRARY,
+						YomiraSettingsCategory.SOURCES_EXTENSIONS,
+						YomiraSettingsCategory.DOWNLOADS,
+						YomiraSettingsCategory.BACKUP_SYNC,
+						YomiraSettingsCategory.SERVICES_TRACKING,
+						YomiraSettingsCategory.PRIVACY_NETWORK,
+					)
+					categories.forEachIndexed { index, category ->
+						SheetNavRow(
+							title = stringResource(category.titleRes),
+							onClick = {
+								when (category) {
+									YomiraSettingsCategory.APPEARANCE -> onNavigateSection(category)
+									YomiraSettingsCategory.READER -> activity.startActivity(AppRouter.readerSettingsIntent(activity))
+									YomiraSettingsCategory.DOWNLOADS -> activity.startActivity(AppRouter.downloadsSettingsIntent(activity))
+									YomiraSettingsCategory.SOURCES_EXTENSIONS -> activity.startActivity(AppRouter.extensionsSettingsIntent(activity))
+									YomiraSettingsCategory.BACKUP_SYNC -> activity.startActivity(AppRouter.syncSettingsIntent(activity))
+									YomiraSettingsCategory.SERVICES_TRACKING -> activity.startActivity(AppRouter.trackerSettingsIntent(activity))
+									YomiraSettingsCategory.PRIVACY_NETWORK -> activity.startActivity(AppRouter.proxySettingsIntent(activity))
+									else -> activity.startActivity(Intent(activity, SettingsActivity::class.java))
+								}
+							},
+						)
+						if (index < categories.lastIndex) {
+							HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+						}
+					}
+				}
+
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clip(shape)
+						.background(cardColor),
+				) {
+					SheetNavRow(
+						title = stringResource(R.string.about_and_licenses),
+						onClick = onNavigateAbout,
+					)
+					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+					SheetNavRow(
+						title = stringResource(R.string.settings),
+						subtitle = stringResource(R.string.more),
+						onClick = { activity.startActivity(Intent(activity, SettingsActivity::class.java)) },
+					)
+				}
+			}
+
+			is YomiraRoute.SettingsSection -> {
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clip(shape)
+						.background(cardColor)
+						.padding(16.dp),
+					verticalArrangement = Arrangement.spacedBy(14.dp),
+				) {
+					Text(
+						text = stringResource(R.string.theme),
+						style = MaterialTheme.typography.titleMedium,
+						color = MaterialTheme.colorScheme.onSurface,
+					)
+					PillSegmentedControl(
+						options = ThemeMode.entries.map { it.label },
+						selectedIndex = ThemeMode.entries.indexOf(themeMode),
+						onSelect = { idx ->
+							val target = ThemeMode.entries[idx]
+							if (target != themeMode) {
+								ThemeSwitchCoverActivity.switchTheme(
+									activity = activity,
+									mode = target.nightModeInt,
+									needsRecreate = false,
+									onBeforeApply = { settings.setThemeMode(target) },
+									onRecreate = { activity.applyNightMode(target.nightModeInt) },
+								)
+							}
+						},
+					)
+
+					Text(
+						text = stringResource(R.string.accent_color),
+						style = MaterialTheme.typography.titleMedium,
+						color = MaterialTheme.colorScheme.onSurface,
+					)
+					PillSegmentedControl(
+						options = listOf(
+							stringResource(R.string.accent_red),
+							stringResource(R.string.accent_monochrome),
+						),
+						selectedIndex = AccentColor.entries.indexOf(accentColor),
+						onSelect = { idx -> settings.setAccentColor(AccentColor.entries[idx]) },
+					)
+
+					Text(
+						text = stringResource(R.string.font),
+						style = MaterialTheme.typography.titleMedium,
+						color = MaterialTheme.colorScheme.onSurface,
+					)
+					PillSegmentedControl(
+						options = listOf(
+							stringResource(R.string.font_default),
+							stringResource(R.string.font_legacy),
+						),
+						selectedIndex = AppFont.entries.indexOf(appFont),
+						onSelect = { idx -> settings.setAppFont(AppFont.entries[idx]) },
+					)
+
+					Text(
+						text = stringResource(R.string.animation_speed),
+						style = MaterialTheme.typography.titleMedium,
+						color = MaterialTheme.colorScheme.onSurface,
+					)
+					PillSegmentedControl(
+						options = MOTION_PACE_OPTIONS.map(::formatMotionPaceLabel),
+						selectedIndex = MOTION_PACE_OPTIONS.indexOfFirst { it == motionPace }.coerceAtLeast(1),
+						onSelect = { idx -> settings.setMotionPace(MOTION_PACE_OPTIONS[idx]) },
+					)
+				}
+
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clip(shape)
+						.background(cardColor),
+				) {
+					if (isGlassSupported()) {
+						SheetToggleRow(
+							title = stringResource(R.string.liquid_glass),
+							checked = liquidGlass,
+							onCheckedChange = { settings.setLiquidGlass(it) },
+						)
+						HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+					}
+					SheetToggleRow(
+						title = stringResource(R.string.reduce_dynamic_blur),
+						checked = reduceBlur,
+						onCheckedChange = { settings.setReduceDynamicBlur(it) },
+					)
+					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+					SheetToggleRow(
+						title = stringResource(R.string.high_performance_mode),
+						checked = glassPerformance,
+						onCheckedChange = { settings.setGlassPerformance(it) },
+					)
+					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+					SheetToggleRow(
+						title = stringResource(R.string.reduce_animation),
+						checked = reduceAnimation,
+						onCheckedChange = { settings.setReduceAnimation(it) },
+					)
+					HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = dividerColor)
+					SheetToggleRow(
+						title = stringResource(R.string.haptic_feedback),
+						checked = hapticsEnabled,
+						onCheckedChange = { settings.setHapticsEnabled(it) },
+					)
+				}
+			}
+
+			YomiraRoute.SettingsAbout -> {
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clip(shape)
+						.background(cardColor)
+						.padding(16.dp),
+					verticalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					Text(
+						text = stringResource(R.string.app_name),
+						style = MaterialTheme.typography.titleLarge,
+						color = MaterialTheme.colorScheme.onSurface,
+					)
+					Text(
+						text = "Yomira UI, Liquid Glass (Kyant0/backdrop Apache-2.0, Haze Apache-2.0, FloatingTabBar Apache-2.0, liquid_glass_easy MIT), Mornye motion (LGPL-3.0), Melodrift (GPL-3.0), Apple SF Pro Display, Vazirmatn (OFL-1.1).",
+						style = MaterialTheme.typography.bodyMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+			}
+
+			else -> Unit
+		}
+	}
+}
+
+@Composable
+private fun SheetNavRow(
+	title: String,
+	subtitle: String? = null,
+	onClick: () -> Unit,
+) {
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clickable(onClick = onClick)
+			.padding(horizontal = 16.dp, vertical = 14.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Column(Modifier.weight(1f)) {
+			Text(
+				text = title,
+				style = MaterialTheme.typography.bodyLarge,
+				color = MaterialTheme.colorScheme.onSurface,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+			if (!subtitle.isNullOrBlank()) {
+				Text(
+					text = subtitle,
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+		Icon(
+			imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+			contentDescription = null,
+			tint = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+	}
+}
+
+@Composable
+private fun SheetToggleRow(
+	title: String,
+	checked: Boolean,
+	onCheckedChange: (Boolean) -> Unit,
+) {
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clickable { onCheckedChange(!checked) }
+			.padding(horizontal = 16.dp, vertical = 10.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		Text(
+			text = title,
+			style = MaterialTheme.typography.bodyLarge,
+			color = MaterialTheme.colorScheme.onSurface,
+			modifier = Modifier.weight(1f),
+		)
+		IosSwitch(
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+		)
+	}
+}

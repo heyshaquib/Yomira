@@ -11,19 +11,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.core.prefs.NavItem
-import org.koitharu.kotatsu.main.ui.nav.FloatingNavBar
 import org.koitharu.kotatsu.main.ui.nav.FloatingNavBarColors
 import org.koitharu.kotatsu.main.ui.nav.FloatingNavBarItem
+import org.koitharu.kotatsu.main.ui.nav.GlassNavBar
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
+import org.koitharu.kotatsu.settings.compose.LocalAppSettings
+import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
+import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
+import org.koitharu.kotatsu.ui.components.isGlassSupported
+import org.koitharu.kotatsu.ui.components.rememberViewBackdrop
 import com.google.android.material.R as materialR
 
 /**
@@ -44,6 +53,7 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 	private val labeledState = MutableStateFlow(true)
 	private val navColorsState = MutableStateFlow(readNavColors())
 	private val continueVisibleState = MutableStateFlow(false)
+	private val backdropTargetState = MutableStateFlow<View?>(null)
 	private var continueClickListener: (() -> Unit)? = null
 	private var continueLongClickListener: (() -> Unit)? = null
 	private val sourceItems = mutableListOf<NavItem>()
@@ -62,38 +72,55 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 	private val composeView: ComposeView = ComposeView(context).apply {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
-			// YomiraTheme bakes in both the gflex variable font typography and the
-			// activity's color scheme — gives the nav bar the same look as the rest of the app.
 			org.koitharu.kotatsu.settings.compose.YomiraTheme {
 				val items by composeItemsState.collectAsState()
 				val selectedId by selectedIdState.collectAsState()
 				val labeled by labeledState.collectAsState()
-				val navColors by navColorsState.collectAsState()
 				val showContinue by continueVisibleState.collectAsState()
-				Box(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(horizontal = 12.dp, vertical = 8.dp),
-					contentAlignment = Alignment.Center,
+				val backdropView by backdropTargetState.collectAsState()
+				val settings = LocalAppSettings.current
+				val liquidGlassFlow = remember(settings) { settings?.liquidGlass ?: MutableStateFlow(false) }
+				val reduceBlurFlow = remember(settings) { settings?.reduceDynamicBlur ?: MutableStateFlow(false) }
+				val liquidGlass by liquidGlassFlow.collectAsStateWithLifecycle()
+				val reduceBlur by reduceBlurFlow.collectAsStateWithLifecycle()
+				val useGlass = liquidGlass && isGlassSupported() && !reduceBlur
+				val backdrop = rememberViewBackdrop(
+					targetView = backdropView,
+					fallbackColor = MaterialTheme.colorScheme.background,
+					enabled = useGlass,
+				)
+				CompositionLocalProvider(
+					LocalAppBackdrop provides backdrop,
+					LocalLiquidGlassEnabled provides useGlass,
 				) {
-					FloatingNavBar(
-						items = items,
-						selectedId = selectedId,
-						showLabels = labeled,
-						colors = navColors,
-						onItemSelected = { id -> this@FloatingBottomNavigationView.selectedItemId = id },
-						onItemReselected = { id ->
-							val menuItem = menu.findItem(id) ?: return@FloatingNavBar
-							reselectedListener?.invoke(menuItem)
-						},
-						modifier = Modifier.wrapContentWidth(),
-						showContinue = showContinue,
-						onContinueClick = { continueClickListener?.invoke() },
-						onContinueLongClick = { continueLongClickListener?.invoke() },
-					)
+					Box(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(horizontal = 12.dp, vertical = 8.dp),
+						contentAlignment = Alignment.Center,
+					) {
+						GlassNavBar(
+							items = items,
+							selectedId = selectedId,
+							showLabels = labeled,
+							onItemSelected = { id -> this@FloatingBottomNavigationView.selectedItemId = id },
+							onItemReselected = { id ->
+								val menuItem = menu.findItem(id) ?: return@GlassNavBar
+								reselectedListener?.invoke(menuItem)
+							},
+							modifier = Modifier.wrapContentWidth(),
+							showContinue = showContinue,
+							onContinueClick = { continueClickListener?.invoke() },
+							onContinueLongClick = { continueLongClickListener?.invoke() },
+						)
+					}
 				}
 			}
 		}
+	}
+
+	fun setBackdropTargetView(view: View?) {
+		backdropTargetState.value = view
 	}
 
 	private var reselectedListener: ((android.view.MenuItem) -> Unit)? = null

@@ -23,6 +23,7 @@ class ExitCallback(
 	private val activity: MainActivity,
 	private val snackbarHost: View,
 	isSearchOpen: StateFlow<Boolean>,
+	hasActiveOverlay: StateFlow<Boolean> = MutableStateFlow(false),
 ) : PredictiveBackCallback(false) {
 
 	override val backPreviewTarget: View?
@@ -37,8 +38,9 @@ class ExitCallback(
 				observeSettings(),
 				isSearchOpen,
 				isDisabledByTimeout,
-			) { enabledInSettings, searchOpen, disabledTemporary ->
-				enabledInSettings && !searchOpen && !disabledTemporary
+				hasActiveOverlay,
+			) { enabledInSettings, searchOpen, disabledTemporary, overlayOpen ->
+				enabledInSettings && !searchOpen && !disabledTemporary && !overlayOpen
 			}.collect {
 				isEnabled = it
 			}

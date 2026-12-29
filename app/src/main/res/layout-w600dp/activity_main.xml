@@ -7,7 +7,12 @@
 	android:layout_height="match_parent"
 	tools:context=".main.ui.MainActivity">
 
-	<androidx.coordinatorlayout.widget.CoordinatorLayout
+	<FrameLayout
+		android:id="@+id/base_shell"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent">
+
+		<androidx.coordinatorlayout.widget.CoordinatorLayout
 		android:id="@+id/main_content"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
@@ -108,6 +113,15 @@
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
 		android:elevation="12dp"
+		android:visibility="gone" />
+
+	</FrameLayout>
+
+	<androidx.compose.ui.platform.ComposeView
+		android:id="@+id/root_overlay"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:elevation="24dp"
 		android:visibility="gone" />
 
 </FrameLayout>
