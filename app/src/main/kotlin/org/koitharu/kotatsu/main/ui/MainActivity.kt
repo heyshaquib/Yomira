@@ -297,7 +297,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	override fun onDestroy() {
 		railSyncAnimator?.cancel()
 		railSyncAnimator = null
-		overlayController.routeStores.clearAll()
+		if (::overlayController.isInitialized) {
+			overlayController.routeStores.clearAll()
+		}
 		super.onDestroy()
 	}
 
@@ -628,7 +630,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
-	override fun hasActiveDetailsOverlay(): Boolean = overlayController.hasActiveDetails
+	override fun hasActiveDetailsOverlay(): Boolean =
+		::overlayController.isInitialized && overlayController.hasActiveDetails
 
 	override fun openDetailsInApp(manga: Manga) {
 		overlayController.openDetails(manga)
