@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -97,7 +98,7 @@ fun rememberHeldItemCapture(
 					capture.requests++
 				}
 			},
-			finishDraw = { drawBlock, widthPx, heightPx ->
+			finishDraw = { contentScope ->
 				val request = capture.requests
 				if (request != capture.handled) {
 					capture.handled = request
@@ -106,13 +107,37 @@ fun rememberHeldItemCapture(
 					if (item != null) {
 						val layer = graphicsContext.createGraphicsLayer()
 						val trimLeft = capture.trimLeft
-						val width = (widthPx - trimLeft - capture.trimRight).roundToInt().coerceAtLeast(1)
+						val width = (contentScope.size.width - trimLeft - capture.trimRight).roundToInt().coerceAtLeast(1)
+						val height = contentScope.size.height.roundToInt().coerceAtLeast(1)
 						layer.record(
 							density = density,
 							layoutDirection = layoutDirection,
-							size = IntSize(width, heightPx.roundToInt().coerceAtLeast(1)),
+							size = IntSize(width, height),
 						) {
-							translate(left = -trimLeft) { drawBlock() }
+							// Bind layer's Canvas, Size, Density, and GraphicsLayer into contentScope so
+							// nested graphicsLayer/RenderNode modifiers draw into the offscreen layer
+							// instead of back onto the screen canvas.
+							val recordContext = drawContext
+							val hostContext = contentScope.drawContext
+							val prevCanvas = hostContext.canvas
+							val prevSize = hostContext.size
+							val prevLayer = hostContext.graphicsLayer
+							val prevDensity = hostContext.density
+							val prevDirection = hostContext.layoutDirection
+							hostContext.canvas = recordContext.canvas
+							hostContext.size = recordContext.size
+							hostContext.graphicsLayer = layer
+							hostContext.density = recordContext.density
+							hostContext.layoutDirection = recordContext.layoutDirection
+							try {
+								translate(left = -trimLeft) { contentScope.drawContent() }
+							} finally {
+								hostContext.canvas = prevCanvas
+								hostContext.size = prevSize
+								hostContext.graphicsLayer = prevLayer
+								hostContext.density = prevDensity
+								hostContext.layoutDirection = prevDirection
+							}
 						}
 						scope.launch {
 							try {
@@ -132,17 +157,14 @@ fun rememberHeldItemCapture(
 class HeldItemCapture internal constructor(
 	internal val state: HoldCaptureState,
 	private val captureNow: () -> Unit,
-	private val finishDraw: (drawBlock: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit, Float, Float) -> Unit,
+	private val finishDraw: (contentScope: ContentDrawScope) -> Unit,
 ) {
 	fun capture() = captureNow()
 
-	internal fun handleDraw(
-		drawScope: androidx.compose.ui.graphics.drawscope.DrawScope,
-		drawContent: () -> Unit,
-	) {
+	internal fun handleDraw(contentScope: ContentDrawScope) {
 		val request = state.requests
 		if (request == state.handled) return
-		finishDraw({ drawContent() }, drawScope.size.width, drawScope.size.height)
+		finishDraw(contentScope)
 	}
 }
 
@@ -188,7 +210,7 @@ fun Modifier.longPressHoldCapture(
 		}
 		.drawWithContent {
 			drawContent()
-			capture.handleDraw(this) { drawContent() }
+			capture.handleDraw(this)
 		}
 }
 
@@ -226,7 +248,7 @@ fun Modifier.longPressMenuClickable(
 		.then(clickableModifier)
 		.drawWithContent {
 			drawContent()
-			capture.handleDraw(this) { drawContent() }
+			capture.handleDraw(this)
 		}
 }
 

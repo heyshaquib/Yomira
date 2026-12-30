@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -209,10 +211,15 @@ fun FrostedTopBar(
 				}
 
 				val edge = if (useFloatingChrome) BAR_GUTTER else 4.dp
+				val accessoryStart = if (onBack != null) {
+					edge + (if (useFloatingChrome) TOP_CONTROL_SIZE else 48.dp) + ACCESSORY_GAP
+				} else {
+					edge
+				}
 				Row(
 					modifier = Modifier
 						.align(Alignment.CenterEnd)
-						.then(if (accessory != null) Modifier.fillMaxWidth().padding(start = edge) else Modifier)
+						.then(if (accessory != null) Modifier.fillMaxWidth().padding(start = accessoryStart) else Modifier)
 						.padding(end = edge),
 					verticalAlignment = Alignment.CenterVertically,
 				) {
@@ -309,6 +316,13 @@ fun ArtworkPageActions(
 	modifier: Modifier = Modifier,
 	content: @Composable () -> Unit,
 ) {
+	val reduceDynamicBlur = rememberReduceDynamicBlur()
+	val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported() && LocalAppBackdrop.current != null
+	val contentColor = if (useLiquidGlass && !reduceDynamicBlur) {
+		glassContentColor()
+	} else {
+		MaterialTheme.colorScheme.onSurface
+	}
 	ActionsRow(
 		modifier = modifier
 			.artworkPageSurface(shape = CircleShape, hazeState = hazeState)
@@ -320,7 +334,10 @@ fun ArtworkPageActions(
 			)
 			.artworkActionEdgePadding(),
 	) {
-		CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides TOP_CONTROL_SIZE) {
+		CompositionLocalProvider(
+			LocalContentColor provides contentColor,
+			LocalMinimumInteractiveComponentSize provides TOP_CONTROL_SIZE,
+		) {
 			content()
 		}
 	}
@@ -371,7 +388,7 @@ private fun Modifier.artworkActionEdgePadding(): Modifier = layout { measurable,
 	}
 }
 
-@OptIn(ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalHazeApi::class)
 @Composable
 fun Modifier.artworkPageSurface(
 	shape: CornerBasedShape,
@@ -390,7 +407,9 @@ fun Modifier.artworkPageSurface(
 				else -> Modifier.optimizedHazeEffect(
 					state = hazeState,
 					style = HazeMaterials.regular(container),
-				)
+				) {
+					canDrawArea = { true }
+				}
 			},
 		)
 		.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)

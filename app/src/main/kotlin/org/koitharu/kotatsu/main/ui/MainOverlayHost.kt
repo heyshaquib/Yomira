@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -35,10 +38,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -54,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -104,6 +113,7 @@ import org.koitharu.kotatsu.download.ui.list.DownloadItemModel
 import org.koitharu.kotatsu.download.ui.list.DownloadsScreen
 import org.koitharu.kotatsu.download.ui.list.DownloadsViewModel
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.ui.multi.SearchResultsActions
@@ -120,7 +130,7 @@ import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberDetailsBackdropBlurPref
 import org.koitharu.kotatsu.settings.search.SettingsSearchHelper
 import org.koitharu.kotatsu.settings.search.filterSettingsItems
-import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogActivity
+import org.koitharu.kotatsu.settings.sources.catalog.CatalogExtensionInstaller
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogScreen
 import org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogViewModel
 import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
@@ -290,6 +300,7 @@ class MainOverlayController(activity: ComponentActivity) {
 @Composable
 fun MainOverlayHost(
 	controller: MainOverlayController,
+	catalogInstaller: CatalogExtensionInstaller,
 	baseShellView: View,
 	snackbarAnchor: View,
 	imageLoader: ImageLoader,
@@ -549,6 +560,7 @@ fun MainOverlayHost(
 											storeEntry = storeEntry,
 											route = entry.route,
 											imageLoader = imageLoader,
+											catalogInstaller = catalogInstaller,
 											bottomPadding = navBottomDp,
 											onModalActiveChanged = { modalOpen ->
 												controller.isBlockingExternalOverlayOpen = modalOpen
@@ -807,6 +819,7 @@ private fun InAppPushedRouteScreen(
 	storeEntry: RouteViewModelStoreEntry,
 	route: YomiraRoute,
 	imageLoader: ImageLoader,
+	catalogInstaller: CatalogExtensionInstaller,
 	bottomPadding: androidx.compose.ui.unit.Dp,
 	onModalActiveChanged: (Boolean) -> Unit,
 	onBack: () -> Unit,
@@ -866,6 +879,7 @@ private fun InAppPushedRouteScreen(
 					Modifier
 						.fillMaxSize()
 						.hazeSource(hazeState)
+						.background(MaterialTheme.colorScheme.background)
 						.then(if (items.isNotEmpty()) Modifier.mornyeLoadedReveal(loadedAlpha) else Modifier),
 				) {
 					Spacer(Modifier.height(topBarContentPadding()))
@@ -1058,6 +1072,7 @@ private fun InAppPushedRouteScreen(
 					Modifier
 						.fillMaxSize()
 						.hazeSource(hazeState)
+						.background(MaterialTheme.colorScheme.background)
 						.then(if (!uiState.isLoading) Modifier.mornyeLoadedReveal(loadedAlpha) else Modifier),
 				) {
 					Spacer(Modifier.height(topBarContentPadding()))
@@ -1146,7 +1161,40 @@ private fun InAppPushedRouteScreen(
 
 		is YomiraRoute.SourcesCatalog -> {
 			val viewModel: SourcesCatalogViewModel = rememberRouteViewModel(storeEntry)
+			val hasUpdates by viewModel.hasUpdates.collectAsStateWithLifecycle(false)
+			val snackbarHostState = remember { SnackbarHostState() }
+			val installedMessage = stringResource(R.string.extension_installed)
+			val openLabel = stringResource(R.string.action_open)
+			var isSearching by rememberSaveable(storeEntry.key) {
+				mutableStateOf(!viewModel.currentQuery.isNullOrBlank())
+			}
+			var queryText by rememberSaveable(storeEntry.key) {
+				mutableStateOf(viewModel.currentQuery.orEmpty())
+			}
+			val searchFocusRequester = remember { FocusRequester() }
+
+			BackHandler(enabled = isSearching) {
+				isSearching = false
+				queryText = ""
+				viewModel.performSearch(null)
+			}
+
+			DisposableEffect(catalogInstaller, viewModel) {
+				catalogInstaller.bind(viewModel, onAbortCatalog = onBack)
+				onDispose {
+					catalogInstaller.unbind(viewModel)
+				}
+			}
+			LaunchedEffect(hasUpdates) {
+				catalogInstaller.startAutoUpdateIfNeeded(hasUpdates)
+			}
+			LaunchedEffect(isSearching) {
+				if (isSearching) {
+					searchFocusRequester.requestFocus()
+				}
+			}
 			LaunchedEffect(viewModel) {
+				catalogInstaller.ensureInstallPermissionAccess()
 				launch {
 					viewModel.onShowMessage.collect { event ->
 						event?.consume { msg ->
@@ -1156,16 +1204,43 @@ private fun InAppPushedRouteScreen(
 				}
 				launch {
 					viewModel.onOpenPackageInstaller.collect { event ->
-						event?.consume {
-							// Hand off OS APK package installation prompts cleanly to the dedicated catalog Activity.
-							activity.startActivity(Intent(activity, SourcesCatalogActivity::class.java))
+						event?.consume { requests ->
+							for (request in requests) {
+								catalogInstaller.confirmAndEnqueueInstall(request)
+							}
+						}
+					}
+				}
+				launch {
+					viewModel.onOpenUninstall.collect { event ->
+						event?.consume { pkg ->
+							catalogInstaller.handleUninstall(pkg)
+						}
+					}
+				}
+				launch {
+					viewModel.onExtensionInstalled.collect { event ->
+						event?.consume { sourceName ->
+							val result = snackbarHostState.showSnackbar(
+								message = installedMessage,
+								actionLabel = openLabel,
+								duration = SnackbarDuration.Long,
+							)
+							if (result == SnackbarResult.ActionPerformed) {
+								router.openList(MangaSource(sourceName), null, null)
+							}
 						}
 					}
 				}
 			}
 			val hazeState = remember { HazeState() }
 			Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-				Column(Modifier.fillMaxSize().hazeSource(hazeState)) {
+				Column(
+					Modifier
+						.fillMaxSize()
+						.hazeSource(hazeState)
+						.background(MaterialTheme.colorScheme.background),
+				) {
 					Spacer(Modifier.height(topBarContentPadding()))
 					SourcesCatalogScreen(
 						viewModel = viewModel,
@@ -1177,10 +1252,82 @@ private fun InAppPushedRouteScreen(
 				}
 				FrostedTopBar(
 					title = stringResource(R.string.extensions),
-					showCenterTitle = true,
+					showCenterTitle = !isSearching,
 					backButtonHazeState = hazeState,
 					fadeBackdropColor = MaterialTheme.colorScheme.background,
-					onBack = onBack,
+					onBack = {
+						if (isSearching) {
+							isSearching = false
+							queryText = ""
+							viewModel.performSearch(null)
+						} else {
+							onBack()
+						}
+					},
+					accessory = if (isSearching) {
+						{
+							SearchField(
+								query = queryText,
+								onQueryChange = { next ->
+									queryText = next
+									viewModel.performSearch(next.ifBlank { null })
+								},
+								onSubmit = {
+									viewModel.performSearch(queryText.ifBlank { null })
+								},
+								focusRequester = searchFocusRequester,
+								placeholder = stringResource(R.string.search),
+								shape = CircleShape,
+								containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
+								border = BorderStroke(
+									0.6.dp,
+									MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+								),
+								height = 44.dp,
+							)
+						}
+					} else {
+						null
+					},
+					actions = {
+						if (isSearching) {
+							IconButton(
+								onClick = {
+									isSearching = false
+									queryText = ""
+									viewModel.performSearch(null)
+								},
+							) {
+								Icon(
+									imageVector = Icons.Rounded.Close,
+									contentDescription = stringResource(R.string.close),
+								)
+							}
+						} else {
+							IconButton(
+								onClick = { isSearching = true },
+							) {
+								Icon(
+									imageVector = Icons.Rounded.Search,
+									contentDescription = stringResource(R.string.search),
+								)
+							}
+							IconButton(
+								onClick = { router.openExtensionStores() },
+							) {
+								Icon(
+									painter = painterResource(R.drawable.ic_edit),
+									contentDescription = stringResource(R.string.extension_stores),
+								)
+							}
+						}
+					},
+				)
+				SnackbarHost(
+					hostState = snackbarHostState,
+					modifier = Modifier
+						.align(Alignment.BottomCenter)
+						.padding(bottom = bottomPadding + 16.dp),
 				)
 			}
 		}

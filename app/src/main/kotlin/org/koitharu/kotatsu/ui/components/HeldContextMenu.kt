@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -144,7 +145,7 @@ fun computeHeldContextMenuPlacement(
  * Long-press context menu that lifts the held item onto a frosted plate, blurs the page behind,
  * and pours [IosMenuRow] / [IosMenuQuickActions] out of the plate's nearest corner.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalHazeApi::class)
 @Composable
 fun <T : Any> HeldContextMenu(
 	item: T?,
@@ -218,13 +219,14 @@ fun <T : Any> HeldContextMenu(
 	val settings = LocalAppSettings.current
 	val plainFlow = remember(settings) { settings?.glassPerformance ?: MutableStateFlow(false) }
 	val plain by plainFlow.collectAsStateWithLifecycle()
-	val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (reduceDynamicBlur) 0.85f else 0.5f)
-	val hairline = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
+	val surfaceFill = if (dark) Color(0xFF1C1C1E) else Color(0xFFF6F6F7)
+	val plate = surfaceFill.copy(alpha = if (reduceDynamicBlur) 0.94f else 0.82f)
+	val hairline = if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)
 	val scrimColor = when {
 		reduceDynamicBlur && dark -> Color.Black.copy(alpha = 0.62f)
 		reduceDynamicBlur -> Color.Black.copy(alpha = 0.36f)
-		dark -> Color.Black.copy(alpha = 0.30f)
-		else -> Color.Black.copy(alpha = 0.10f)
+		dark -> Color.Black.copy(alpha = 0.42f)
+		else -> Color.Black.copy(alpha = 0.16f)
 	}
 	val cardShape = ContinuousCornerShape(CARD_RADIUS)
 	val platePadding = 8.dp
@@ -251,7 +253,7 @@ fun <T : Any> HeldContextMenu(
 								state = hazeState,
 								style = HazeMaterials.ultraThin(MaterialTheme.colorScheme.background),
 							) {
-								alpha = backdropAlpha()
+								canDrawArea = { true }
 							}
 						},
 					)
@@ -297,7 +299,12 @@ fun <T : Any> HeldContextMenu(
 			Column(
 				Modifier
 					.pointerInput(Unit) {}
-					.iosMenuPanel(fillOverride = plate, rimOverride = hairline)
+					.iosMenuPanel(
+						translucent = !reduceDynamicBlur,
+						hazeState = hazeState,
+						fillOverride = surfaceFill.copy(alpha = if (reduceDynamicBlur) 0.94f else 0.78f),
+						rimOverride = hairline,
+					)
 					.padding(vertical = 8.dp),
 			) {
 				Column(Modifier.additiveChrome(dark && !plain)) {

@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.settings.compose.LocalAppSettings
@@ -143,6 +144,7 @@ private const val MENU_BACKDROP_SCALE = 0.25f
 private val MENU_BLUR = 24.dp
 private const val STILL_WAIT_MS = 150L
 
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun Modifier.iosMenuPanel(
 	colors: IosMenuColors = iosMenuColors(),
@@ -168,7 +170,9 @@ fun Modifier.iosMenuPanel(
 	val shadowed = if (castsShadow) iosMenuShadow() else this
 	val surface = if (hazeFrost) {
 		val style = remember(colors, fill) { menuFrost(colors.fill, alpha = fill.alpha) }
-		shadowed.clip(IosMenuShape).optimizedHazeEffect(state = hazeState, style = style)
+		shadowed.clip(IosMenuShape).optimizedHazeEffect(state = hazeState, style = style) {
+			canDrawArea = { true }
+		}
 	} else if (backdropFrost) {
 		shadowed.menuBackdropFrost(backdrop, IosMenuShape, fill)
 	} else {

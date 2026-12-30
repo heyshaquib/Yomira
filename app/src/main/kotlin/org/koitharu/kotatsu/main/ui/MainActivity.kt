@@ -105,6 +105,7 @@ import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayActions
 import org.koitharu.kotatsu.search.ui.suggestion.SearchOverlayScreen
 import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionViewModel
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
+import org.koitharu.kotatsu.settings.sources.catalog.CatalogExtensionInstaller
 import org.koitharu.kotatsu.ui.components.LocalAppBackdrop
 import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
 import org.koitharu.kotatsu.ui.components.isGlassSupported
@@ -131,6 +132,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	@Inject
 	lateinit var coil: ImageLoader
 
+	@Inject
+	lateinit var catalogInstallerDeps: CatalogExtensionInstaller.Dependencies
+
+	private val catalogInstaller = CatalogExtensionInstaller(this) { catalogInstallerDeps }
 	private val viewModel by viewModels<MainViewModel>()
 	private val searchSuggestionViewModel by viewModels<SearchSuggestionViewModel>()
 	private lateinit var navigationDelegate: MainNavigationDelegate
@@ -194,6 +199,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 		setContentView(ActivityMainBinding.inflate(layoutInflater))
 		overlayController = MainOverlayController(this)
+		catalogInstaller.clearOldApks()
 		viewBinding.bottomNav?.setBackdropTargetView(viewBinding.container)
 		// Android 12+ plays the intro and then fades the splash out itself, so a fast start would cut the intro off.
 		// Only a fresh launch at the task root comes with a splash; recreations and in-app starts have none to wait for.
@@ -610,6 +616,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			YomiraTheme {
 				MainOverlayHost(
 					controller = overlayController,
+					catalogInstaller = catalogInstaller,
 					baseShellView = viewBinding.baseShell,
 					snackbarAnchor = viewBinding.container,
 					imageLoader = coil,
