@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,19 +66,6 @@ class ExtensionsSettingsFragment : BaseComposeSettingsFragment(R.string.extensio
 	@Inject
 	lateinit var sourcesRepository: MangaSourcesRepository
 
-	private val shizukuPermissionListener = object : Shizuku.OnRequestPermissionResultListener {
-		override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
-			if (requestCode != SHIZUKU_PERMISSION_REQUEST_CODE) return
-			runCatching { Shizuku.removeRequestPermissionResultListener(this) }
-			if (grantResult == PackageManager.PERMISSION_GRANTED) {
-				settings.isShizukuInstallerEnabled = true
-			} else {
-				settings.isShizukuInstallerEnabled = false
-				Toast.makeText(requireContext(), R.string.shizuku_permission_denied, Toast.LENGTH_LONG).show()
-			}
-		}
-	}
-
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -84,7 +74,10 @@ class ExtensionsSettingsFragment : BaseComposeSettingsFragment(R.string.extensio
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				ExtensionsScreen(
+				ExtensionsSettingsRoute(
+					settings = settings,
+					shizukuInstaller = shizukuInstaller,
+					sourcesRepository = sourcesRepository,
 					onOpenCatalog = { router.openSourcesCatalog() },
 					onOpenStores = router::openExtensionStores,
 					onOpenBrokenSourcesMigration = {
@@ -94,80 +87,104 @@ class ExtensionsSettingsFragment : BaseComposeSettingsFragment(R.string.extensio
 							isFromRoot = false,
 						)
 					},
-					onShizukuChanged = ::setShizukuEnabled,
-					onSandboxEnabled = ::onSandboxEnabled,
-					browseSortOrder = settings.defaultBrowseSortOrder,
-					onBrowseSortOrderChanged = ::setDefaultBrowseSortOrder,
-					contentFilter = settings.contentFilter,
+					onSandboxEnabled = { router.openSourcesCatalog(autoMigrate = true) },
 				)
 			}
 		}
 	}
+}
 
-	override fun onDestroy() {
-		runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }
-		super.onDestroy()
-	}
+private const val SHIZUKU_PERMISSION_REQUEST_CODE = 14045
 
-	override fun onResume() {
-		super.onResume()
-		if (!settings.isShizukuInstallerEnabled) return
-		if (!shizukuInstaller.isInstalled) {
-			settings.isShizukuInstallerEnabled = false
-			return
+@Composable
+fun ExtensionsSettingsRoute(
+	settings: AppSettings,
+	shizukuInstaller: ShizukuExtensionInstaller,
+	sourcesRepository: MangaSourcesRepository,
+	onOpenCatalog: () -> Unit,
+	onOpenStores: () -> Unit,
+	onOpenBrokenSourcesMigration: () -> Unit,
+	onSandboxEnabled: () -> Unit,
+) {
+	val context = LocalContext.current
+	val scope = rememberCoroutineScope()
+
+	val shizukuListener = remember(settings, context) {
+		object : Shizuku.OnRequestPermissionResultListener {
+			override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
+				if (requestCode != SHIZUKU_PERMISSION_REQUEST_CODE) return
+				runCatching { Shizuku.removeRequestPermissionResultListener(this) }
+				if (grantResult == PackageManager.PERMISSION_GRANTED) {
+					settings.isShizukuInstallerEnabled = true
+				} else {
+					settings.isShizukuInstallerEnabled = false
+					Toast.makeText(context, R.string.shizuku_permission_denied, Toast.LENGTH_LONG).show()
+				}
+			}
 		}
-		val binderReady = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
-		if (
-			binderReady &&
-			runCatching {
-				Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
-			}.getOrDefault(true)
-		) {
-			settings.isShizukuInstallerEnabled = false
+	}
+
+	DisposableEffect(shizukuListener) {
+		onDispose {
+			runCatching { Shizuku.removeRequestPermissionResultListener(shizukuListener) }
 		}
 	}
 
-	/** Rewrites every installed extension's stored sort — off the main thread, it touches many files. */
-	private fun setDefaultBrowseSortOrder(order: SortOrder) {
-		viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Default) {
-			sourcesRepository.setDefaultBrowseSortOrder(order)
+	LifecycleResumeEffect(settings, shizukuInstaller) {
+		if (settings.isShizukuInstallerEnabled) {
+			val hasPerm = shizukuInstaller.isInstalled &&
+				runCatching { Shizuku.pingBinder() }.getOrDefault(false) &&
+				runCatching {
+					Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+				}.getOrDefault(false)
+			if (!hasPerm) {
+				settings.isShizukuInstallerEnabled = false
+			}
 		}
+		onPauseOrDispose { }
 	}
 
-	private fun onSandboxEnabled() {
-		router.openSourcesCatalog(autoMigrate = true)
-	}
-
-	private fun setShizukuEnabled(enabled: Boolean) {
+	val setShizukuEnabled: (Boolean) -> Unit = { enabled ->
 		if (!enabled) {
 			settings.isShizukuInstallerEnabled = false
-			return
-		}
-		when {
-			!shizukuInstaller.isInstalled -> {
-				Toast.makeText(requireContext(), R.string.shizuku_not_installed, Toast.LENGTH_LONG).show()
-			}
-			!runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> {
-				Toast.makeText(requireContext(), R.string.shizuku_not_running, Toast.LENGTH_LONG).show()
-			}
-			runCatching {
-				Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-			}.getOrDefault(false) -> {
-				settings.isShizukuInstallerEnabled = true
-			}
-			else -> runCatching {
-				Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
-				Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_CODE)
-			}.onFailure {
-				Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
-				Toast.makeText(requireContext(), R.string.shizuku_permission_denied, Toast.LENGTH_LONG).show()
+		} else {
+			when {
+				!shizukuInstaller.isInstalled -> {
+					Toast.makeText(context, R.string.shizuku_not_installed, Toast.LENGTH_LONG).show()
+				}
+				!runCatching { Shizuku.pingBinder() }.getOrDefault(false) -> {
+					Toast.makeText(context, R.string.shizuku_not_running, Toast.LENGTH_LONG).show()
+				}
+				runCatching {
+					Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+				}.getOrDefault(false) -> {
+					settings.isShizukuInstallerEnabled = true
+				}
+				else -> runCatching {
+					Shizuku.addRequestPermissionResultListener(shizukuListener)
+					Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_CODE)
+				}.onFailure {
+					Shizuku.removeRequestPermissionResultListener(shizukuListener)
+					Toast.makeText(context, R.string.shizuku_permission_denied, Toast.LENGTH_LONG).show()
+				}
 			}
 		}
 	}
 
-	private companion object {
-		const val SHIZUKU_PERMISSION_REQUEST_CODE = 14045
-	}
+	ExtensionsScreen(
+		onOpenCatalog = onOpenCatalog,
+		onOpenStores = onOpenStores,
+		onOpenBrokenSourcesMigration = onOpenBrokenSourcesMigration,
+		onShizukuChanged = setShizukuEnabled,
+		onSandboxEnabled = onSandboxEnabled,
+		browseSortOrder = settings.defaultBrowseSortOrder,
+		onBrowseSortOrderChanged = { order ->
+			scope.launch(Dispatchers.Default) {
+				sourcesRepository.setDefaultBrowseSortOrder(order)
+			}
+		},
+		contentFilter = settings.contentFilter,
+	)
 }
 
 @Composable

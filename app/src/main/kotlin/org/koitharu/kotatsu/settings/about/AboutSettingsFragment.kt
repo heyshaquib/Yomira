@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import android.graphics.Matrix
@@ -47,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -54,6 +56,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,14 +71,12 @@ import androidx.graphics.shapes.transformed
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.github.AppVersion
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -83,6 +86,8 @@ import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.developer.DeveloperToolsFragment
 import javax.inject.Inject
 import kotlin.math.PI
@@ -99,24 +104,6 @@ class AboutSettingsFragment : BaseComposeSettingsFragment(R.string.about) {
 
 	private val viewModel by viewModels<AboutSettingsViewModel>()
 
-	private var pendingLogContent: String? = null
-
-	private val saveLogLauncher = registerForActivityResult(
-		ActivityResultContracts.CreateDocument("text/plain"),
-	) { uri: Uri? ->
-		val content = pendingLogContent ?: return@registerForActivityResult
-		pendingLogContent = null
-		if (uri == null) return@registerForActivityResult
-		try {
-			requireContext().contentResolver.openOutputStream(uri)?.use { output ->
-				output.write(content.toByteArray(Charsets.UTF_8))
-				viewModel.onLogSaved()
-			}
-		} catch (_: Exception) {
-			Snackbar.make(requireView(), R.string.error_occurred, Snackbar.LENGTH_SHORT).show()
-		}
-	}
-
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -125,75 +112,109 @@ class AboutSettingsFragment : BaseComposeSettingsFragment(R.string.about) {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val isUpdateSupported = viewModel.isUpdateSupported
-				val isLoading by viewModel.isLoading.collectAsState()
-				val isVerboseLogging by viewModel.isVerboseLogging.collectAsState()
-				val canExportLog by viewModel.canExportLog.collectAsState()
-				val isAutoUpdateEnabled by rememberBooleanPref(AppSettings.KEY_APP_AUTO_UPDATE, true)
-				// Without the system's permission to install apps it can't work, so the switch shows off.
-				var canInstall by remember { mutableStateOf(requireContext().packageManager.canRequestPackageInstalls()) }
-				LifecycleResumeEffect(Unit) {
-					canInstall = requireContext().packageManager.canRequestPackageInstalls()
-					onPauseOrDispose { }
-				}
-				AboutScreen(
-					appVersion = BuildConfig.VERSION_NAME,
-					checkUpdatesEnabled = isUpdateSupported && !isLoading,
-					isVerboseLogging = isVerboseLogging,
-					canExportLog = canExportLog,
-					onCheckUpdates = viewModel::checkForUpdates,
-					onChangelog = { router.openWhatsNew(since = null) },
-					isAutoUpdateSupported = isUpdateSupported,
-					isAutoUpdateEnabled = isAutoUpdateEnabled && canInstall,
-					onAutoUpdateToggle = ::setAutoUpdateEnabled,
-					onOpenLink = ::openLink,
+				AboutSettingsRoute(
+					settings = settings,
 					onOpenLicenses = { openPage(LicensesFragment::class.java) },
-					onVerboseLoggingToggle = viewModel::setVerboseLogging,
-					onExportLog = viewModel::exportLog,
 					onOpenDeveloperTools = { openPage(DeveloperToolsFragment::class.java) },
+					viewModel = viewModel,
 				)
 			}
-		}
-	}
-
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		super.onViewCreated(view, savedInstanceState)
-		viewModel.onUpdateAvailable.observeEvent(viewLifecycleOwner, ::onUpdateAvailable)
-		viewModel.onExportLog.observeEvent(viewLifecycleOwner) { content ->
-			pendingLogContent = content
-			saveLogLauncher.launch("yomira_log_${System.currentTimeMillis()}.txt")
-		}
-	}
-
-	private fun setAutoUpdateEnabled(isEnabled: Boolean) {
-		settings.setAppAutoUpdateEnabled(isEnabled)
-		if (isEnabled && !requireContext().packageManager.canRequestPackageInstalls()) {
-			router.openUnknownAppSources()
 		}
 	}
 
 	private fun openPage(fragmentClass: Class<out Fragment>) {
 		(activity as? SettingsActivity)?.openFragment(fragmentClass, null, isFromRoot = false)
 	}
+}
 
-	private fun openLink(@StringRes urlRes: Int, titleRes: Int) {
-		val opened = router.openExternalBrowser(getString(urlRes), getString(titleRes))
-		if (!opened) {
-			Snackbar.make(
-				requireView(),
-				R.string.operation_not_supported,
-				Snackbar.LENGTH_SHORT,
-			).show()
+@Composable
+fun AboutSettingsRoute(
+	settings: AppSettings,
+	onOpenLicenses: () -> Unit,
+	onOpenDeveloperTools: () -> Unit,
+	viewModel: AboutSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val resources = LocalResources.current
+	val view = LocalView.current
+	val router = remember(view) { AppRouter.from(view) }
+	val presenter = rememberSettingsMessagePresenter()
+	var pendingLogContent by remember { mutableStateOf<String?>(null) }
+
+	val saveLogLauncher = rememberLauncherForActivityResult(
+		ActivityResultContracts.CreateDocument("text/plain"),
+	) { uri: Uri? ->
+		val content = pendingLogContent ?: return@rememberLauncherForActivityResult
+		pendingLogContent = null
+		if (uri == null) return@rememberLauncherForActivityResult
+		try {
+			context.contentResolver.openOutputStream(uri)?.use { output ->
+				output.write(content.toByteArray(Charsets.UTF_8))
+				viewModel.onLogSaved()
+			}
+		} catch (_: Exception) {
+			presenter.show(R.string.error_occurred)
 		}
 	}
 
-	private fun onUpdateAvailable(version: AppVersion?) {
-		if (version == null) {
-			Snackbar.make(requireView(), R.string.no_update_available, Snackbar.LENGTH_SHORT).show()
-		} else {
-			startActivity(Intent(requireContext(), AppUpdateActivity::class.java))
+	LaunchedEffect(viewModel) {
+		viewModel.onUpdateAvailable.collect { event ->
+			event?.consume { version ->
+				if (version == null) {
+					presenter.show(R.string.no_update_available)
+				} else {
+					context.startActivity(Intent(context, AppUpdateActivity::class.java))
+				}
+			}
 		}
 	}
+
+	LaunchedEffect(viewModel) {
+		viewModel.onExportLog.collect { event ->
+			event?.consume { content ->
+				pendingLogContent = content
+				saveLogLauncher.launch("yomira_log_${System.currentTimeMillis()}.txt")
+			}
+		}
+	}
+
+	val isUpdateSupported = viewModel.isUpdateSupported
+	val isLoading by viewModel.isLoading.collectAsState()
+	val isVerboseLogging by viewModel.isVerboseLogging.collectAsState()
+	val canExportLog by viewModel.canExportLog.collectAsState()
+	val isAutoUpdateEnabled by rememberBooleanPref(AppSettings.KEY_APP_AUTO_UPDATE, true)
+	var canInstall by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
+	LifecycleResumeEffect(context) {
+		canInstall = context.packageManager.canRequestPackageInstalls()
+		onPauseOrDispose { }
+	}
+
+	AboutScreen(
+		appVersion = BuildConfig.VERSION_NAME,
+		checkUpdatesEnabled = isUpdateSupported && !isLoading,
+		isVerboseLogging = isVerboseLogging,
+		canExportLog = canExportLog,
+		onCheckUpdates = viewModel::checkForUpdates,
+		onChangelog = { router?.openWhatsNew(since = null) },
+		isAutoUpdateSupported = isUpdateSupported,
+		isAutoUpdateEnabled = isAutoUpdateEnabled && canInstall,
+		onAutoUpdateToggle = { isEnabled ->
+			settings.setAppAutoUpdateEnabled(isEnabled)
+			if (isEnabled && !context.packageManager.canRequestPackageInstalls()) {
+				router?.openUnknownAppSources()
+			}
+		},
+		onOpenLink = { urlRes, titleRes ->
+			val opened = router?.openExternalBrowser(resources.getString(urlRes), resources.getString(titleRes)) == true
+			if (!opened) {
+				presenter.show(R.string.operation_not_supported)
+			}
+		},
+		onOpenLicenses = onOpenLicenses,
+		onVerboseLoggingToggle = viewModel::setVerboseLogging,
+		onExportLog = viewModel::exportLog,
+		onOpenDeveloperTools = onOpenDeveloperTools,
+	)
 }
 
 @Composable

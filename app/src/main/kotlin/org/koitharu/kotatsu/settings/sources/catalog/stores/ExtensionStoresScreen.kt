@@ -8,16 +8,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +50,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
@@ -54,9 +62,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
@@ -65,6 +78,9 @@ import coil3.request.ImageRequest
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaHandler.Companion.suppressCaptchaErrors
+import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.ui.dialog.DialogCornerAction
+import org.koitharu.kotatsu.core.ui.dialog.ExpressiveDialogCard
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
@@ -72,7 +88,14 @@ import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.copyToClipboard
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.search.ui.TonalActionItem
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
+import org.koitharu.kotatsu.settings.compose.LocalSettingsContentPadding
+import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
 import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
+import org.koitharu.kotatsu.settings.compose.ProvideSettingsTopBarActions
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.reader.DragHandle
 import org.koitharu.kotatsu.settings.reader.rememberReorderSlide
 import org.koitharu.kotatsu.settings.sources.catalog.CatalogActions
@@ -82,6 +105,149 @@ import org.koitharu.kotatsu.settings.sources.catalog.StoreHealth
 import org.koitharu.kotatsu.settings.sources.catalog.extensionStoreDisplayLabels
 import org.koitharu.kotatsu.settings.sources.catalog.extensionStoreKind
 import kotlin.math.roundToInt
+
+@Composable
+fun ExtensionStoresRoute(
+	imageLoader: ImageLoader,
+	viewModel: ExtensionStoresViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val view = LocalView.current
+	val router = remember(view) { AppRouter.from(view) }
+	val scope = rememberCoroutineScope()
+	val presenter = rememberSettingsMessagePresenter()
+	var editingDialogOpen by remember { mutableStateOf(false) }
+	var editingStore by remember { mutableStateOf<ExtensionStoreState?>(null) }
+	var removingStore by remember { mutableStateOf<ExtensionStoreState?>(null) }
+
+	if (LocalSettingsSheetStyle.current) {
+		ProvideSettingsTopBarActions(viewModel) {
+			IconButton(onClick = { scope.launch { viewModel.retry() } }) {
+				Icon(
+					painter = painterResource(R.drawable.ic_retry),
+					contentDescription = stringResource(R.string.retry),
+				)
+			}
+		}
+	}
+
+	ExtensionStoresScreen(
+		viewModel = viewModel,
+		imageLoader = imageLoader,
+		bottomInset = LocalSettingsContentPadding.current.calculateBottomPadding(),
+		onEdit = { existing ->
+			editingStore = existing
+			editingDialogOpen = true
+		},
+		onRemove = { removingStore = it },
+		onOpenLink = { url ->
+			if (router?.openExternalBrowser(url) != true) {
+				presenter.show(R.string.operation_not_supported)
+			}
+		},
+	)
+
+	if (editingDialogOpen) {
+		StoreEditDialog(
+			existing = editingStore,
+			viewModel = viewModel,
+			onDismiss = {
+				editingDialogOpen = false
+				editingStore = null
+			},
+		)
+	}
+
+	removingStore?.let { target ->
+		ConfirmDialog(
+			title = stringResource(R.string.remove_store),
+			message = stringResource(R.string.remove_store_warning),
+			confirmLabel = stringResource(R.string.remove),
+			icon = R.drawable.ic_delete,
+			destructive = true,
+			onConfirm = { viewModel.removeStore(target.store.id) },
+			onDismiss = { removingStore = null },
+		)
+	}
+}
+
+@Composable
+private fun StoreEditDialog(
+	existing: ExtensionStoreState?,
+	viewModel: ExtensionStoresViewModel,
+	onDismiss: () -> Unit,
+) {
+	val resources = LocalResources.current
+	val scope = rememberCoroutineScope()
+	var url by remember(existing) { mutableStateOf(existing?.store?.indexUrl.orEmpty()) }
+	var error by remember { mutableStateOf<String?>(null) }
+	var isBusy by remember { mutableStateOf(false) }
+
+	val submit: () -> Unit = {
+		val value = url.trim()
+		if (!value.startsWith("https://")) {
+			error = resources.getString(R.string.invalid_url)
+		} else if (existing == null && viewModel.containsStoreUrl(value)) {
+			error = resources.getString(R.string.store_already_added)
+		} else if (!isBusy) {
+			isBusy = true
+			scope.launch {
+				val result = if (existing == null) {
+					viewModel.addStore(value)
+				} else {
+					viewModel.editStore(existing.store.id, value)
+				}
+				result.fold(
+					onSuccess = { onDismiss() },
+					onFailure = {
+						error = it.message ?: resources.getString(R.string.extensions_repo_load_error)
+						isBusy = false
+					},
+				)
+			}
+		}
+	}
+
+	Dialog(
+		onDismissRequest = onDismiss,
+		properties = DialogProperties(usePlatformDefaultWidth = false),
+	) {
+		ExpressiveDialogCard(
+			icon = painterResource(R.drawable.ic_storefront),
+			title = stringResource(if (existing == null) R.string.add_store else R.string.edit_store),
+			message = stringResource(R.string.add_repo_message),
+			cornerAction = DialogCornerAction(
+				icon = painterResource(R.drawable.ic_check),
+				label = stringResource(android.R.string.ok),
+				enabled = !isBusy,
+				onClick = submit,
+			),
+		) {
+			OutlinedTextField(
+				value = url,
+				onValueChange = {
+					url = it
+					error = null
+				},
+				placeholder = {
+					Text(
+						text = stringResource(R.string.add_repo_hint),
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+						modifier = Modifier.padding(start = 2.dp),
+					)
+				},
+				isError = error != null,
+				supportingText = error?.let { { Text(it) } },
+				singleLine = true,
+				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+				keyboardActions = KeyboardActions(onDone = { submit() }),
+				shape = RoundedCornerShape(16.dp),
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
+	}
+}
 
 @Composable
 internal fun ExtensionStoresScreen(
@@ -138,12 +304,28 @@ internal fun ExtensionStoresScreen(
 	val order = remember(ids, from, to) {
 		ids.indices.toMutableList().apply { if (from != to) add(to, removeAt(from)) }
 	}
+	val sheetStyle = LocalSettingsSheetStyle.current
+	val sheetPadding = LocalSettingsContentPadding.current
+	val topPad = if (sheetStyle) sheetPadding.calculateTopPadding() else 8.dp
+	val effectiveBottom = if (sheetStyle) {
+		bottomInset.coerceAtLeast(sheetPadding.calculateBottomPadding())
+	} else {
+		bottomInset
+	}
 	Box(Modifier.fillMaxSize()) {
 		Column(
 			Modifier.fillMaxSize()
-				.clip(RoundedTopShape(radius = tileCorner, startInset = ListMarginStart, endInset = ListMarginEnd))
-				.nestedScroll(rememberNestedScrollInteropConnection())
-				.verticalScroll(scroll).padding(bottom = bottomInset + 88.dp),
+				.then(
+					if (sheetStyle) {
+						Modifier
+					} else {
+						Modifier
+							.clip(RoundedTopShape(radius = tileCorner, startInset = ListMarginStart, endInset = ListMarginEnd))
+							.nestedScroll(rememberNestedScrollInteropConnection())
+					},
+				)
+				.verticalScroll(scroll)
+				.padding(top = topPad, bottom = effectiveBottom + 88.dp),
 		) {
 			order.forEachIndexed { index, original ->
 				val item = stores[original]
@@ -178,7 +360,7 @@ internal fun ExtensionStoresScreen(
 								shape = tileShape
 							}
 							.clip(tileShape)
-							.background(MaterialTheme.colorScheme.surfaceContainer),
+							.background(LocalSettingsItemColor.current ?: MaterialTheme.colorScheme.surfaceContainer),
 						verticalAlignment = Alignment.CenterVertically,
 					) {
 						StoreLogo(

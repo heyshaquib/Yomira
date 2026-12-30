@@ -8,18 +8,20 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.ui.motion.CardZoomAnchor
 
 enum class YomiraSettingsCategory(@StringRes val titleRes: Int) {
+	SYNC(R.string.google_drive_sync),
 	APPEARANCE(R.string.appearance),
+	EXTENSIONS(R.string.extensions),
 	READER(R.string.reader_settings),
-	LIBRARY(R.string.favourites),
-	SOURCES_EXTENSIONS(R.string.extensions),
+	STORAGE_NETWORK(R.string.storage_and_network),
 	DOWNLOADS(R.string.downloads),
-	BACKUP_SYNC(R.string.backup_restore),
-	SERVICES_TRACKING(R.string.services),
-	PRIVACY_NETWORK(R.string.privacy),
+	BACKUP_RESTORE(R.string.backup_restore),
+	TRACKER(R.string.check_for_new_chapters),
+	SERVICES(R.string.services),
 	ABOUT(R.string.about),
 }
 
@@ -40,13 +42,49 @@ sealed interface YomiraRoute {
 	data class SettingsSection(val category: YomiraSettingsCategory) : YomiraRoute
 	data class SettingsChoice(val choice: YomiraSettingsChoiceKind) : YomiraRoute
 	data object SettingsAbout : YomiraRoute
+	data object SettingsDetailsAppearance : YomiraRoute
+	data object SettingsNavConfig : YomiraRoute
+	data object SettingsReaderBar : YomiraRoute
+	data object SettingsDataCleanup : YomiraRoute
+	data object SettingsProxy : YomiraRoute
+	data object SettingsPeriodicalBackup : YomiraRoute
+	data object SettingsSuggestions : YomiraRoute
+	data object SettingsBulkTrack : YomiraRoute
+	data object SettingsBrokenSourcesMigration : YomiraRoute
+	data class SettingsSourceMangaList(
+		val sourceKeys: List<String>,
+		val sourceTitle: String,
+	) : YomiraRoute
+	data class SettingsSourceConfig(
+		val sourceName: String,
+		val sourceTitle: String,
+	) : YomiraRoute
+	data object SettingsLicenses : YomiraRoute
+	data object SettingsDeveloperTools : YomiraRoute
+	data object SettingsDirectories : YomiraRoute
+	data object SettingsExtensionStores : YomiraRoute
 }
 
 fun YomiraRoute.isSettingsSheetContentRoute(): Boolean =
 	this == YomiraRoute.Settings ||
 		this is YomiraRoute.SettingsSection ||
 		this is YomiraRoute.SettingsChoice ||
-		this == YomiraRoute.SettingsAbout
+		this == YomiraRoute.SettingsAbout ||
+		this == YomiraRoute.SettingsDetailsAppearance ||
+		this == YomiraRoute.SettingsNavConfig ||
+		this == YomiraRoute.SettingsReaderBar ||
+		this == YomiraRoute.SettingsDataCleanup ||
+		this == YomiraRoute.SettingsProxy ||
+		this == YomiraRoute.SettingsPeriodicalBackup ||
+		this == YomiraRoute.SettingsSuggestions ||
+		this == YomiraRoute.SettingsBulkTrack ||
+		this == YomiraRoute.SettingsBrokenSourcesMigration ||
+		this is YomiraRoute.SettingsSourceMangaList ||
+		this is YomiraRoute.SettingsSourceConfig ||
+		this == YomiraRoute.SettingsLicenses ||
+		this == YomiraRoute.SettingsDeveloperTools ||
+		this == YomiraRoute.SettingsDirectories ||
+		this == YomiraRoute.SettingsExtensionStores
 
 data class DetailStackEntry(
 	val key: String,
@@ -173,4 +211,6 @@ interface YomiraInAppHost {
 	fun openSourcesCatalogInApp(autoMigrate: Boolean = false)
 	fun openSearchInApp(query: String, kind: SearchKind)
 	fun openSettingsInApp(initialCategory: YomiraSettingsCategory? = null)
+	fun openSettingsRouteInApp(vararg routes: YomiraRoute) = openSettingsInApp(null)
+	fun openSourceSettingsInApp(source: MangaSource, sourceTitle: String) = Unit
 }

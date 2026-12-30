@@ -93,13 +93,18 @@ class ReaderBarSettingsFragment :
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				ReaderBarScreen(
-					initial = settings.readerControlsLayout,
-					onChanged = { settings.readerControlsLayout = it },
-				)
+				ReaderBarRoute(settings = settings)
 			}
 		}
 	}
+}
+
+@Composable
+fun ReaderBarRoute(settings: AppSettings) {
+	ReaderBarScreen(
+		initial = settings.readerControlsLayout,
+		onChanged = { settings.readerControlsLayout = it },
+	)
 }
 
 private typealias BarLayout = List<Pair<ReaderControl, Boolean>>

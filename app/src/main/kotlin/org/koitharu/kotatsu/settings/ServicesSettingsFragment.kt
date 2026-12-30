@@ -20,24 +20,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
-import com.google.android.material.snackbar.Snackbar
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
@@ -48,6 +48,7 @@ import org.koitharu.kotatsu.scrobbling.discord.data.DiscordAppClient
 import org.koitharu.kotatsu.reader.ui.eyeReminderDuration
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.ChoiceDialog
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
@@ -58,6 +59,7 @@ import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import javax.inject.Inject
 
@@ -70,12 +72,6 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	@Inject
 	lateinit var discordAppClient: DiscordAppClient
 
-	/** What an install or update of the Discord app would fix. */
-	private val discordStoreProblem = MutableStateFlow<Int?>(null)
-
-	private val scrobblerSummary = MutableStateFlow<Map<ScrobblerService, String?>>(emptyMap())
-	private val scrobblerSummaryFlow = scrobblerSummary.asStateFlow()
-
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -84,9 +80,9 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val summaries by scrobblerSummaryFlow.collectAsState()
-				ServicesScreen(
-					scrobblerSummaries = summaries,
+				ServicesSettingsRoute(
+					scrobblerAuthHelper = scrobblerAuthHelper,
+					discordAppClient = discordAppClient,
 					onOpenBulkTrack = {
 						(activity as? SettingsActivity)?.openFragment(
 							BulkTrackFragment::class.java,
@@ -102,94 +98,113 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 						)
 					},
 					onOpenStatistics = router::openStatistic,
-					onScrobblerClick = ::handleScrobblerClick,
-					discordSettings = {
-						val storeProblem by discordStoreProblem.collectAsState()
-						val isFailing by discordAppClient.isFailing.collectAsState()
-						DiscordSettings(
-							appProblem = storeProblem ?: R.string.discord_app_unavailable.takeIf { isFailing },
-							onOpenStore = {
-								if (!router.openExternalBrowser(getString(R.string.url_discord_store))) {
-									Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-								}
-							}
-								.takeIf { storeProblem != null },
-						)
-					},
+					onOpenScrobbler = router::openScrobblerSettings,
 				)
 			}
 		}
 	}
+}
 
-	override fun onResume() {
-		super.onResume()
-		refreshScrobblers()
-		discordStoreProblem.value = when {
+@Composable
+fun ServicesSettingsRoute(
+	scrobblerAuthHelper: ScrobblerAuthHelper,
+	discordAppClient: DiscordAppClient,
+	onOpenBulkTrack: () -> Unit,
+	onOpenSuggestions: () -> Unit,
+	onOpenStatistics: () -> Unit,
+	onOpenScrobbler: (ScrobblerService) -> Unit,
+) {
+	val context = LocalContext.current
+	val resources = LocalResources.current
+	val view = LocalView.current
+	val router = remember(view) { AppRouter.from(view) }
+	val scope = rememberCoroutineScope()
+	val presenter = rememberSettingsMessagePresenter()
+	var scrobblerSummaries by remember { mutableStateOf<Map<ScrobblerService, String?>>(emptyMap()) }
+	var discordStoreProblem by remember { mutableStateOf<Int?>(null) }
+	var confirmAuthService by remember { mutableStateOf<ScrobblerService?>(null) }
+	val isFailing by discordAppClient.isFailing.collectAsState()
+
+	LifecycleResumeEffect(scrobblerAuthHelper, discordAppClient, resources) {
+		discordStoreProblem = when {
 			discordAppClient.isAvailable -> null
 			discordAppClient.isInstalled -> R.string.discord_app_outdated
 			else -> R.string.discord_app_missing
 		}
-	}
-
-	private fun refreshScrobblers() {
-		ScrobblerService.values().forEach { svc -> refreshScrobblerSummary(svc) }
-	}
-
-	private fun refreshScrobblerSummary(service: ScrobblerService) {
-		val current = scrobblerSummary.value.toMutableMap()
-		if (!scrobblerAuthHelper.isAuthorized(service)) {
-			current[service] = getString(R.string.disabled)
-			scrobblerSummary.value = current
-			return
-		}
-		val cached = scrobblerAuthHelper.getCachedUser(service)?.nickname
-		if (cached != null) {
-			current[service] = getString(R.string.logged_in_as, cached)
-			scrobblerSummary.value = current
-			return
-		}
-		current[service] = getString(R.string.loading_)
-		scrobblerSummary.value = current
-		lifecycleScope.launch {
-			val text = withContext(Dispatchers.Default) {
-				runCatching {
-					val user = scrobblerAuthHelper.getUser(service)
-					getString(R.string.logged_in_as, user.nickname)
-				}.getOrElse {
-					it.printStackTraceDebug()
-					it.getDisplayMessage(resources)
+		val initial = LinkedHashMap<ScrobblerService, String?>()
+		val toFetch = mutableListOf<ScrobblerService>()
+		for (svc in ScrobblerService.entries) {
+			if (!scrobblerAuthHelper.isAuthorized(svc)) {
+				initial[svc] = resources.getString(R.string.disabled)
+			} else {
+				val cached = scrobblerAuthHelper.getCachedUser(svc)?.nickname
+				if (cached != null) {
+					initial[svc] = resources.getString(R.string.logged_in_as, cached)
+				} else {
+					initial[svc] = resources.getString(R.string.loading_)
+					toFetch += svc
 				}
 			}
-			scrobblerSummary.value = scrobblerSummary.value + (service to text)
 		}
-	}
-
-	private fun handleScrobblerClick(service: ScrobblerService) {
-		if (!scrobblerAuthHelper.isAuthorized(service)) {
-			confirmScrobblerAuth(service)
-		} else {
-			router.openScrobblerSettings(service)
-		}
-	}
-
-	private fun confirmScrobblerAuth(service: ScrobblerService) {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			// The popup tints its icon, which would flatten a bitmap logo into a blob.
-			icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
-			title = context.getString(service.titleResId),
-			message = context.getString(R.string.scrobbler_auth_intro, context.getString(service.titleResId)),
-			confirmLabel = context.getString(R.string.sign_in),
-		) {
-			scrobblerAuthHelper.startAuth(context, service).onFailure {
-				Snackbar.make(
-					requireView(),
-					it.getDisplayMessage(resources),
-					Snackbar.LENGTH_LONG,
-				).show()
+		scrobblerSummaries = initial
+		val jobs = toFetch.map { svc ->
+			scope.launch {
+				val text = withContext(Dispatchers.Default) {
+					runCatching {
+						val user = scrobblerAuthHelper.getUser(svc)
+						resources.getString(R.string.logged_in_as, user.nickname)
+					}.getOrElse {
+						it.printStackTraceDebug()
+						it.getDisplayMessage(resources)
+					}
+				}
+				scrobblerSummaries = scrobblerSummaries + (svc to text)
 			}
 		}
+		onPauseOrDispose {
+			jobs.forEach { it.cancel() }
+		}
+	}
+
+	ServicesScreen(
+		scrobblerSummaries = scrobblerSummaries,
+		onOpenBulkTrack = onOpenBulkTrack,
+		onOpenSuggestions = onOpenSuggestions,
+		onOpenStatistics = onOpenStatistics,
+		onScrobblerClick = { service ->
+			if (!scrobblerAuthHelper.isAuthorized(service)) {
+				confirmAuthService = service
+			} else {
+				onOpenScrobbler(service)
+			}
+		},
+		discordSettings = {
+			val problem = discordStoreProblem
+			DiscordSettings(
+				appProblem = problem ?: R.string.discord_app_unavailable.takeIf { isFailing },
+				onOpenStore = {
+					if (router?.openExternalBrowser(resources.getString(R.string.url_discord_store)) != true) {
+						presenter.show(R.string.operation_not_supported)
+					}
+				}.takeIf { problem != null },
+			)
+		},
+	)
+
+	confirmAuthService?.let { service ->
+		val title = stringResource(service.titleResId)
+		ConfirmDialog(
+			title = title,
+			message = stringResource(R.string.scrobbler_auth_intro, title),
+			confirmLabel = stringResource(R.string.sign_in),
+			icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
+			onConfirm = {
+				scrobblerAuthHelper.startAuth(context, service).onFailure {
+					presenter.show(it.getDisplayMessage(resources))
+				}
+			},
+			onDismiss = { confirmAuthService = null },
+		)
 	}
 }
 

@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -57,6 +58,7 @@ import androidx.compose.ui.layout.positionInWindow
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
+import org.koitharu.kotatsu.ui.components.IosSwitch
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
@@ -89,8 +91,8 @@ fun SettingsItem(
 	enabled: Boolean = true,
 	// Overrides the title and plain-icon color, e.g. colorScheme.error for destructive actions.
 	accentColor: Color? = null,
-	containerColor: Color = LocalSettingsItemColor.current ?: MaterialTheme.colorScheme.surfaceContainer,
-	titleStyle: TextStyle = MaterialTheme.typography.titleMedium,
+	containerColor: Color = Color.Unspecified,
+	titleStyle: TextStyle? = null,
 	onClick: (() -> Unit)? = null,
 	hapticEffect: HapticEffect? = null,
 	trailing: @Composable (() -> Unit)? = null,
@@ -99,6 +101,19 @@ fun SettingsItem(
 	// Inline control shown under the title line, inside the same card (slider, segments, tiles).
 	below: @Composable (() -> Unit)? = null,
 ) {
+	val sheetStyle = LocalSettingsSheetStyle.current
+	val insideGroupCard = LocalInsideSettingsGroupCard.current
+	val resolvedContainerColor = when {
+		containerColor != Color.Unspecified -> containerColor
+		sheetStyle && insideGroupCard -> Color.Transparent
+		else -> LocalSettingsItemColor.current ?: MaterialTheme.colorScheme.surfaceContainer
+	}
+	val effectiveShape = if (sheetStyle && insideGroupCard) RectangleShape else shape
+	val resolvedTitleStyle = titleStyle ?: if (sheetStyle) {
+		MaterialTheme.typography.bodyLarge
+	} else {
+		MaterialTheme.typography.titleMedium
+	}
 	val haptic = rememberHapticEffect()
 	// Pressed rows round their inner corners, like a pressed button in a connected group.
 	val interactionSource = remember { MutableInteractionSource() }
@@ -132,11 +147,19 @@ fun SettingsItem(
 			highlight.snapTo(0f)
 		}
 	}
-	val surfaceColor = lerp(
-		containerColor,
-		MaterialTheme.colorScheme.primaryContainer,
-		highlight.value,
-	)
+	val surfaceColor = if (highlight.value > 0.001f) {
+		lerp(
+			if (resolvedContainerColor == Color.Transparent) {
+				MaterialTheme.colorScheme.surfaceVariant
+			} else {
+				resolvedContainerColor
+			},
+			MaterialTheme.colorScheme.primaryContainer,
+			highlight.value,
+		)
+	} else {
+		resolvedContainerColor
+	}
 	// Pin the content color: an interpolated `color` makes contentColorFor() return Unspecified,
 	// which would render text as plain black (broken in dark mode). Keep text legible on both
 	// the resting surfaceContainer and the brief primaryContainer flash.
@@ -147,10 +170,10 @@ fun SettingsItem(
 	)
 	Surface(
 		modifier = modifier.onGloballyPositioned { rowWindowY.floatValue = it.positionInWindow().y },
-		shape = if (shape is CornerBasedShape && onClick != null) {
-			PressMorphShape(shape, press.coerceIn(0f, 1f))
+		shape = if (effectiveShape is CornerBasedShape && onClick != null) {
+			PressMorphShape(effectiveShape, press.coerceIn(0f, 1f))
 		} else {
-			shape
+			effectiveShape
 		},
 		color = surfaceColor,
 		contentColor = contentColor,
@@ -168,8 +191,13 @@ fun SettingsItem(
 		) {
 		Row(
 			modifier = Modifier
-				.heightIn(min = if (below == null) 72.dp else 0.dp)
-				.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = if (below == null) 10.dp else 8.dp),
+				.heightIn(min = if (below == null) (if (sheetStyle) 54.dp else 72.dp) else 0.dp)
+				.padding(
+					start = if (sheetStyle) 16.dp else 12.dp,
+					end = if (sheetStyle) 16.dp else 12.dp,
+					top = if (sheetStyle) 12.dp else 10.dp,
+					bottom = if (below == null) (if (sheetStyle) 12.dp else 10.dp) else 8.dp,
+				),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			if (icon != null) {
@@ -178,6 +206,7 @@ fun SettingsItem(
 						iconRes = icon,
 						colors = iconColors,
 						enabled = enabled,
+						compact = sheetStyle,
 					)
 				} else {
 					SettingsIconPlain(
@@ -185,14 +214,15 @@ fun SettingsItem(
 						enabled = enabled,
 						tintOverride = accentColor,
 						tintIcon = tintIcon,
+						compact = sheetStyle,
 					)
 				}
-				Spacer(Modifier.width(14.dp))
+				Spacer(Modifier.width(if (sheetStyle) 14.dp else 14.dp))
 			}
 			Column(modifier = Modifier.weight(1f)) {
 				Text(
 					text = title,
-					style = titleStyle,
+					style = resolvedTitleStyle,
 					color = accentColor?.copy(alpha = if (enabled) 1f else 0.38f) ?: textColor(enabled),
 					maxLines = 2,
 					overflow = TextOverflow.Ellipsis,
@@ -200,7 +230,7 @@ fun SettingsItem(
 				if (!subtitle.isNullOrBlank()) {
 					Text(
 						text = subtitle,
-						style = MaterialTheme.typography.bodySmall,
+						style = if (sheetStyle) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
 						color = accentColor?.copy(alpha = if (enabled) 0.8f else 0.38f) ?: secondaryTextColor(enabled),
 					)
 				}
@@ -215,7 +245,13 @@ fun SettingsItem(
 			}
 		}
 		if (below != null) {
-			Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { below() }
+			Box(
+				Modifier.padding(
+					start = if (sheetStyle) 16.dp else 12.dp,
+					end = if (sheetStyle) 16.dp else 12.dp,
+					bottom = 12.dp,
+				),
+			) { below() }
 		}
 		}
 	}
@@ -257,10 +293,13 @@ fun SwitchSettingsItem(
 	enabled: Boolean = true,
 	main: Boolean = false,
 ) {
+	val sheetStyle = LocalSettingsSheetStyle.current
 	val haptic = rememberHapticEffect()
 	val onCheckedChangeHaptic: (Boolean) -> Unit = { value ->
 		SettingsSearchHighlight.consume(title)
-		haptic(if (value) HapticEffect.TOGGLE_ON else HapticEffect.TOGGLE_OFF)
+		if (!sheetStyle) {
+			haptic(if (value) HapticEffect.TOGGLE_ON else HapticEffect.TOGGLE_OFF)
+		}
 		onCheckedChange(value)
 	}
 	val cs = MaterialTheme.colorScheme
@@ -268,7 +307,9 @@ fun SwitchSettingsItem(
 	val container by animateColorAsState(
 		targetValue = when {
 			mainOn -> cs.primaryContainer
+			main && sheetStyle -> cs.surfaceVariant
 			main -> cs.surfaceContainerHighest
+			sheetStyle && LocalInsideSettingsGroupCard.current -> Color.Transparent
 			else -> LocalSettingsItemColor.current ?: cs.surfaceContainer
 		},
 		animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -285,10 +326,15 @@ fun SwitchSettingsItem(
 		subtitle = subtitle,
 		icon = icon,
 		iconColors = iconColors,
-		shape = if (main) RoundedCornerShape(36.dp) else shape,
+		shape = if (main) RoundedCornerShape(28.dp) else shape,
 		enabled = enabled,
-		accentColor = if (main) mainContent else null,		containerColor = container,
-		titleStyle = if (main) MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium) else MaterialTheme.typography.titleMedium,
+		accentColor = if (main) mainContent else null,
+		containerColor = container,
+		titleStyle = if (main) {
+			MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium)
+		} else {
+			null
+		},
 		// The toggle haptic is fired by [onCheckedChangeHaptic] so a row tap and a thumb tap
 		// feel identical — suppress the generic click effect to avoid a double buzz.
 		hapticEffect = null,
@@ -301,25 +347,33 @@ fun SwitchSettingsItem(
 	)
 }
 
-/** The settings switch: a tick in the thumb while on, a cross while off. Use it for every toggle. */
+/** The settings switch: iOS 26 capsule toggle inside the Melodrift sheet, tick-thumb M3 switch otherwise. */
 @Composable
 fun SettingsSwitch(
 	checked: Boolean,
 	onCheckedChange: (Boolean) -> Unit,
 	enabled: Boolean = true,
 ) {
-	Switch(
-		checked = checked,
-		onCheckedChange = onCheckedChange,
-		enabled = enabled,
-		thumbContent = {
-			Icon(
-				painter = painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),
-				contentDescription = null,
-				modifier = Modifier.size(SwitchDefaults.IconSize),
-			)
-		},
-	)
+	if (LocalSettingsSheetStyle.current) {
+		IosSwitch(
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+			enabled = enabled,
+		)
+	} else {
+		Switch(
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+			enabled = enabled,
+			thumbContent = {
+				Icon(
+					painter = painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),
+					contentDescription = null,
+					modifier = Modifier.size(SwitchDefaults.IconSize),
+				)
+			},
+		)
+	}
 }
 
 @Composable
@@ -327,12 +381,15 @@ private fun SettingsIconBubble(
 	@DrawableRes iconRes: Int,
 	colors: CategoryIconColors,
 	enabled: Boolean,
+	compact: Boolean = false,
 ) {
 	val containerAlpha = if (enabled) 1f else 0.4f
 	val contentAlpha = if (enabled) 1f else 0.5f
+	val bubbleSize = if (compact) 36.dp else 44.dp
+	val iconSize = if (compact) 19.dp else 22.dp
 	Box(
 		modifier = Modifier
-			.size(44.dp)
+			.size(bubbleSize)
 			.clip(CircleShape)
 			.background(colors.container.copy(alpha = containerAlpha)),
 		contentAlignment = Alignment.Center,
@@ -340,7 +397,7 @@ private fun SettingsIconBubble(
 		androidx.compose.foundation.Image(
 			painter = rememberAnyDrawablePainter(iconRes),
 			contentDescription = null,
-			modifier = Modifier.size(22.dp),
+			modifier = Modifier.size(iconSize),
 			colorFilter = ColorFilter.tint(colors.onContainer.copy(alpha = contentAlpha)),
 		)
 	}
@@ -352,16 +409,19 @@ private fun SettingsIconPlain(
 	enabled: Boolean,
 	tintOverride: Color? = null,
 	tintIcon: Boolean = true,
+	compact: Boolean = false,
 ) {
 	val tint = (tintOverride ?: MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = if (enabled) 1f else 0.4f)
+	val boxSize = if (compact) 28.dp else 44.dp
+	val iconSize = if (compact) 22.dp else 24.dp
 	Box(
-		modifier = Modifier.size(44.dp),
+		modifier = Modifier.size(boxSize),
 		contentAlignment = Alignment.Center,
 	) {
 		androidx.compose.foundation.Image(
 			painter = rememberAnyDrawablePainter(iconRes),
 			contentDescription = null,
-			modifier = Modifier.size(24.dp),
+			modifier = Modifier.size(iconSize),
 			// a bitmap logo would collapse to a flat silhouette if tinted
 			colorFilter = if (tintIcon) ColorFilter.tint(tint) else null,
 			alpha = if (enabled) 1f else 0.4f,

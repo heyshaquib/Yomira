@@ -43,8 +43,11 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.colorResource
@@ -65,9 +69,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.MenuProvider
 import androidx.core.view.updatePadding
+import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -78,18 +84,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSource
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.list.PinnedHeader
 import org.koitharu.kotatsu.core.ui.list.PinnedSection
 import org.koitharu.kotatsu.core.ui.list.clipBelowPinnedHeader
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ComposeFastScroller
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.list.rememberPinnedHeaderState
+import org.koitharu.kotatsu.core.util.ext.findActivity
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.core.util.ext.observe
-import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.explore.ui.PagerSwitcherPill
 import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
@@ -100,7 +106,14 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.scrobbling.common.ui.showUnlinkTrackerDialog
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
+import org.koitharu.kotatsu.settings.compose.LocalSettingsContentPadding
+import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
+import org.koitharu.kotatsu.settings.compose.ProvideSettingsTopBarActions
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.sources.migration.SourceDivider
 import org.koitharu.kotatsu.settings.sources.migration.SourceSectionHeader
 import javax.inject.Inject
@@ -128,33 +141,17 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val state by viewModel.state.collectAsStateWithLifecycle()
-				val isInfoVisible by viewModel.isInfoVisible.collectAsStateWithLifecycle()
-				BulkTrackScreen(
-					state = state,
-					isInfoVisible = isInfoVisible,
+				BulkTrackRoute(
 					imageLoader = imageLoader,
-					actions = object : BulkTrackActions {
-						override fun toggleCategory(id: Long) = viewModel.toggleCategory(id)
-						override fun toggleAllCategories() = viewModel.toggleAllCategories()
-						override fun pickTracker(service: ScrobblerService) = viewModel.selectService(service)
-
-						override fun toggleItem(item: BulkTrackItem) {
-							viewModel.toggleItem(item)
+					scrobblerAuthHelper = scrobblerAuthHelper,
+					onClose = {
+						if (!parentFragmentManager.popBackStackImmediate()) {
+							requireActivity().finish()
 						}
-
-						override fun openItem(item: BulkTrackItem) {
-							viewModel.openItem(item)
-						}
-
-						override fun unlinkItem(item: BulkTrackItem, service: ScrobblerService) {
-							showUnlinkTrackerDialog(requireContext(), service, removeByDefault = item.isNew) {
-								viewModel.unlink(item, removeFromList = it)
-							}
-						}
-
-						override fun primaryAction() = onPrimaryAction()
 					},
+					externalResetRequest = showConfirmResetTrigger,
+					onExternalResetConsumed = { showConfirmResetTrigger = false },
+					viewModel = viewModel,
 				)
 			}
 		}
@@ -176,16 +173,6 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 
 			override fun onDestroy(owner: LifecycleOwner) = appBar.removeOnOffsetChangedListener(offsetListener)
 		})
-		viewModel.onOpenSheet.observeEvent(viewLifecycleOwner) { (manga, service) ->
-			router.showScrobblingSelectorSheet(manga, service, isBulkPick = true)
-		}
-		viewModel.onError.observeEvent(viewLifecycleOwner) {
-			Toast.makeText(requireContext(), it.getDisplayMessage(resources), Toast.LENGTH_LONG).show()
-		}
-		viewModel.onClose.observeEvent(viewLifecycleOwner) {
-			// Opened from the finished notification it is the activity's only page
-			if (!parentFragmentManager.popBackStackImmediate()) requireActivity().finish()
-		}
 		viewModel.state
 			.map { !it.isLoading && !it.isSetup }
 			.distinctUntilChanged()
@@ -207,7 +194,7 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 
 			override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
 				MENU_CANCEL -> {
-					confirmReset()
+					showConfirmResetTrigger = true
 					true
 				}
 
@@ -221,8 +208,91 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 		})
 	}
 
-	private fun onPrimaryAction() {
-		val state = viewModel.state.value
+	private var showConfirmResetTrigger by mutableStateOf(false)
+
+	private companion object {
+		const val MENU_CANCEL = 0x42544A
+		const val MENU_INFO = 0x42544B
+	}
+}
+
+@Composable
+fun BulkTrackRoute(
+	imageLoader: ImageLoader,
+	scrobblerAuthHelper: ScrobblerAuthHelper,
+	onClose: () -> Unit,
+	externalResetRequest: Boolean = false,
+	onExternalResetConsumed: () -> Unit = {},
+	viewModel: BulkTrackViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val view = LocalView.current
+	val hostActivity = remember(context) { context.findActivity() as? FragmentActivity }
+	val router = remember(view) { AppRouter.from(view) }
+	val presenter = rememberSettingsMessagePresenter()
+	val state by viewModel.state.collectAsStateWithLifecycle()
+	val isInfoVisible by viewModel.isInfoVisible.collectAsStateWithLifecycle()
+	var signInService by remember { mutableStateOf<ScrobblerService?>(null) }
+	var showResetConfirm by remember { mutableStateOf(false) }
+
+	LaunchedEffect(externalResetRequest) {
+		if (externalResetRequest) {
+			showResetConfirm = true
+			onExternalResetConsumed()
+		}
+	}
+
+	val sheetStyle = LocalSettingsSheetStyle.current
+	if (sheetStyle) {
+		val showReset = !state.isLoading && !state.isSetup
+		ProvideSettingsTopBarActions(viewModel, showReset) {
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				if (showReset) {
+					IconButton(onClick = { showResetConfirm = true }) {
+						Icon(
+							painter = painterResource(R.drawable.ic_bulk_cancel),
+							contentDescription = stringResource(R.string.bulk_track_reset),
+						)
+					}
+				}
+				IconButton(onClick = viewModel::toggleInfo) {
+					Icon(
+						painter = painterResource(R.drawable.ic_info),
+						contentDescription = stringResource(R.string.bulk_track_information),
+					)
+				}
+			}
+		}
+	}
+
+	LifecycleResumeEffect(viewModel) {
+		viewModel.onResume()
+		onPauseOrDispose { }
+	}
+
+	LaunchedEffect(viewModel, router) {
+		viewModel.onOpenSheet.collect { event ->
+			event?.consume { (manga, service) ->
+				router?.showScrobblingSelectorSheet(manga, service, isBulkPick = true)
+			}
+		}
+	}
+	LaunchedEffect(viewModel, context) {
+		viewModel.onError.collect { event ->
+			event?.consume { err ->
+				presenter.show(err.getDisplayMessage(context.resources))
+			}
+		}
+	}
+	LaunchedEffect(viewModel) {
+		viewModel.onClose.collect { event ->
+			event?.consume {
+				onClose()
+			}
+		}
+	}
+
+	val onPrimaryAction: () -> Unit = {
 		val session = state.session
 		when {
 			state.isSetup -> viewModel.scan()
@@ -230,7 +300,7 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 			session.phase == Phase.SCANNING || session.phase == Phase.LINKING -> {
 				val service = state.sessionService
 				if (service != null && state.trackers.none { it.service == service }) {
-					signIn(service)
+					signInService = service
 				} else {
 					viewModel.resume()
 				}
@@ -241,39 +311,52 @@ class BulkTrackFragment : BaseComposeSettingsFragment(R.string.bulk_track) {
 		}
 	}
 
-	/** Only for a session whose tracker was signed out halfway: new sessions just list signed-in trackers. */
-	private fun signIn(service: ScrobblerService) {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
-			title = context.getString(service.titleResId),
-			message = context.getString(R.string.scrobbler_auth_intro, context.getString(service.titleResId)),
-			confirmLabel = context.getString(R.string.sign_in),
-		) {
-			scrobblerAuthHelper.startAuth(context, service).onFailure {
-				Toast.makeText(context, it.getDisplayMessage(resources), Toast.LENGTH_LONG).show()
+	BulkTrackScreen(
+		state = state,
+		isInfoVisible = isInfoVisible,
+		imageLoader = imageLoader,
+		actions = object : BulkTrackActions {
+			override fun toggleCategory(id: Long) = viewModel.toggleCategory(id)
+			override fun toggleAllCategories() = viewModel.toggleAllCategories()
+			override fun pickTracker(service: ScrobblerService) = viewModel.selectService(service)
+			override fun toggleItem(item: BulkTrackItem) { viewModel.toggleItem(item) }
+			override fun openItem(item: BulkTrackItem) { viewModel.openItem(item) }
+			override fun unlinkItem(item: BulkTrackItem, service: ScrobblerService) {
+				showUnlinkTrackerDialog(hostActivity ?: context, service, removeByDefault = item.isNew) {
+					viewModel.unlink(item, removeFromList = it)
+				}
 			}
-		}
+
+			override fun primaryAction() = onPrimaryAction()
+		},
+	)
+
+	signInService?.let { service ->
+		val title = stringResource(service.titleResId)
+		ConfirmDialog(
+			title = title,
+			message = stringResource(R.string.scrobbler_auth_intro, title),
+			confirmLabel = stringResource(R.string.sign_in),
+			icon = if (service.isBitmapIcon) R.drawable.ic_sync else service.iconResId,
+			onConfirm = {
+				scrobblerAuthHelper.startAuth(context, service).onFailure {
+					presenter.show(it.getDisplayMessage(context.resources))
+				}
+			},
+			onDismiss = { signInService = null },
+		)
 	}
 
-	private fun confirmReset() {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
+	if (showResetConfirm) {
+		ConfirmDialog(
+			title = stringResource(R.string.bulk_track_reset_title),
+			message = stringResource(R.string.bulk_track_reset_message),
+			confirmLabel = stringResource(R.string.bulk_track_reset),
 			icon = R.drawable.ic_bulk_cancel,
-			title = context.getString(R.string.bulk_track_reset_title),
-			message = context.getString(R.string.bulk_track_reset_message),
-			confirmLabel = context.getString(R.string.bulk_track_reset),
 			destructive = true,
-		) {
-			viewModel.reset()
-		}
-	}
-
-	private companion object {
-		const val MENU_CANCEL = 0x42544A
-		const val MENU_INFO = 0x42544B
+			onConfirm = viewModel::reset,
+			onDismiss = { showResetConfirm = false },
+		)
 	}
 }
 
@@ -298,7 +381,11 @@ private fun BulkTrackScreen(
 	imageLoader: ImageLoader,
 	actions: BulkTrackActions,
 ) {
+	val sheetStyle = LocalSettingsSheetStyle.current
 	Column(modifier = Modifier.fillMaxSize()) {
+		if (sheetStyle) {
+			Spacer(Modifier.height(LocalSettingsContentPadding.current.calculateTopPadding()))
+		}
 		AnimatedVisibility(visible = isInfoVisible) {
 			Column {
 				Text(
@@ -716,10 +803,11 @@ private fun BottomBar(state: BulkTrackUiState, actions: BulkTrackActions) {
 		else -> stringResource(R.string.done)
 	}
 	val isEnabled = !state.isSetup || (state.selectedTracker?.toLink ?: 0) > 0
+	val sheetStyle = LocalSettingsSheetStyle.current
 	Surface(
-		tonalElevation = 3.dp,
-		shadowElevation = 6.dp,
-		color = MaterialTheme.colorScheme.surfaceContainer,
+		tonalElevation = if (sheetStyle) 0.dp else 3.dp,
+		shadowElevation = if (sheetStyle) 0.dp else 6.dp,
+		color = LocalSettingsItemColor.current ?: MaterialTheme.colorScheme.surfaceContainer,
 	) {
 		Column(modifier = Modifier.navigationBarsPadding()) {
 			HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

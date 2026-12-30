@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,24 +44,21 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNovelSource
 import org.koitharu.kotatsu.core.model.unwrap
 import org.koitharu.kotatsu.lnreader.LnPluginSettings
 import org.koitharu.kotatsu.lnreader.model.LnMangaSource
 import org.koitharu.kotatsu.core.nav.AppRouter
-import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.EmptyMangaRepository
 import org.koitharu.kotatsu.core.prefs.SourceSettings
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.withArgs
 import org.koitharu.kotatsu.mihon.MihonMangaRepository
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
 import org.koitharu.kotatsu.settings.compose.InfoSettingsItem
@@ -68,21 +68,15 @@ import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
+
+private const val DEFAULT_VARIANT_KEY = "__default__"
 
 @AndroidEntryPoint
 class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 
 	private val viewModel: SourceSettingsViewModel by viewModels()
-
-	// Preference managers/screens are kept alive while the screen is shown — the bridged
-	// Preference objects (read by MihonPreferenceRow) hold no separate references. One entry per
-	// language variant that has been opened.
-	private val mihonPms = mutableListOf<PreferenceManager>()
-	private val mihonScreens = mutableListOf<PreferenceScreen>()
-
-	// Built lazily per language and cached, so a 30-language source only builds the screens the
-	// user actually views, and switching back is instant.
-	private val variantCache = mutableMapOf<String, SourceVariant>()
 
 	override fun onResume() {
 		super.onResume()
@@ -97,36 +91,122 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 		savedInstanceState: Bundle?,
 	): View = ComposeView(requireContext()).apply {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-		val repo = viewModel.repository
-		val isValidSource = repo !is EmptyMangaRepository
-		val mihonSource = (repo as? MihonMangaRepository)?.source
-		val uninstallPkg = mihonSource?.pkgName
-		val novelSource = viewModel.source.unwrap() as? LnMangaSource
-		val novelPluginId = novelSource?.pluginId
-		// Prose either way — an LNReader plugin or a novel extension APK.
-		val isNovelSource = viewModel.source.isNovelSource
-		// Mirrors the Mihon row, which is subtitled with its package name — a plugin's id is its
-		// equivalent identity, and the version is what tells two builds apart.
-		val novelPluginLabel = novelSource?.plugin?.let { plugin ->
+		setContent {
+			YomiraTheme {
+				SourceSettingsRoute(
+					onSourceGone = { activity?.onBackPressedDispatcher?.onBackPressed() },
+					viewModel = viewModel,
+				)
+			}
+		}
+	}
+
+	companion object {
+		fun newInstance(source: MangaSource) = SourceSettingsFragment().withArgs(1) {
+			putString(AppRouter.KEY_SOURCE, source.name)
+		}
+	}
+}
+
+private enum class SourceConfirmActionKind {
+	CLEAR_COOKIES,
+	UNINSTALL_PLUGIN,
+	UNINSTALL_SANDBOX,
+}
+
+private data class SourceConfirmDialogState(
+	val kind: SourceConfirmActionKind,
+	val param: String,
+)
+
+@Composable
+fun SourceSettingsRoute(
+	onSourceGone: () -> Unit,
+	viewModel: SourceSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val view = LocalView.current
+	val router = remember(view) { AppRouter.from(view) }
+	val presenter = rememberSettingsMessagePresenter()
+	val variantCache = remember(viewModel) { mutableMapOf<String, SourceVariant>() }
+	val mihonPms = remember(viewModel) { mutableListOf<PreferenceManager>() }
+	val mihonScreens = remember(viewModel) { mutableListOf<PreferenceScreen>() }
+	var confirmDialog by remember { mutableStateOf<SourceConfirmDialogState?>(null) }
+
+	DisposableEffect(viewModel) {
+		onDispose {
+			mihonScreens.clear()
+			mihonPms.clear()
+			variantCache.clear()
+		}
+	}
+
+	LaunchedEffect(viewModel, context) {
+		viewModel.onError.collect { event ->
+			event?.consume { err ->
+				presenter.show(err.getDisplayMessage(context.resources))
+			}
+		}
+	}
+	LaunchedEffect(viewModel) {
+		viewModel.onActionDone.collect { event ->
+			event?.consume { action ->
+				presenter.show(action)
+			}
+		}
+	}
+	LaunchedEffect(viewModel) {
+		viewModel.onPluginDeleted.collect { event ->
+			event?.consume {
+				onSourceGone()
+			}
+		}
+	}
+
+	val repo = viewModel.repository
+	val isValidSource = repo !is EmptyMangaRepository
+	val mihonSource = (repo as? MihonMangaRepository)?.source
+	val uninstallPkg = mihonSource?.pkgName
+	val novelSource = viewModel.source.unwrap() as? LnMangaSource
+	val novelPluginId = novelSource?.pluginId
+	val isNovelSource = viewModel.source.isNovelSource
+	val novelPluginLabel = remember(novelSource) {
+		novelSource?.plugin?.let { plugin ->
 			listOfNotNull(plugin.id, plugin.version.takeIf { it.isNotBlank() }).joinToString(" • ")
 		}
+	}
 
-		// Language variants of this logical source (same package + name). >1 => show radio picker.
-		val siblings = viewModel.getSiblingMihonSources()
-			.sortedBy { it.languageDisplayName.lowercase() }
-		val isMulti = siblings.size > 1
-		val languageOptions = if (isMulti) {
-			siblings.map { LanguageOption(it.language, it.languageDisplayName) }
-		} else {
-			emptyList()
-		}
-		val initialLang = if (isMulti) {
-			viewModel.getActiveLanguage(siblings) ?: siblings.first().language
-		} else {
-			null
-		}
+	val siblings = remember(viewModel) {
+		viewModel.getSiblingMihonSources().sortedBy { it.languageDisplayName.lowercase() }
+	}
+	val isMulti = siblings.size > 1
+	val languageOptions = remember(siblings, isMulti) {
+		if (isMulti) siblings.map { LanguageOption(it.language, it.languageDisplayName) } else emptyList()
+	}
+	val initialLang = remember(siblings, isMulti) {
+		if (isMulti) viewModel.getActiveLanguage(siblings) ?: siblings.first().language else null
+	}
 
-		val variantProvider: (String?) -> SourceVariant = { lang ->
+	fun buildVariant(catalogueSource: CatalogueSource?, sourceName: String): SourceVariant {
+		val prefsName = SourceSettings.getStorageName(sourceName)
+		val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+		val lnSource = viewModel.source.unwrap() as? LnMangaSource
+		val sections = if (lnSource != null) {
+			val preferences = LnPluginSettings.buildPreferences(context, lnSource.plugin)
+			if (preferences.isEmpty()) emptyList() else listOf(PreferenceSection(null, preferences))
+		} else {
+			buildMihonSections(context, catalogueSource, prefsName, mihonPms, mihonScreens)
+		}
+		val browserUrl = lnSource?.plugin?.site?.takeIf { it.isNotBlank() }
+			?: (catalogueSource as? HttpSource)?.baseUrl?.takeIf { it.isNotBlank() }
+		val pluginPrefs = lnSource?.let {
+			context.getSharedPreferences(LnPluginSettings.storageName(it.pluginId), Context.MODE_PRIVATE)
+		}
+		return SourceVariant(sourceName, sections, prefs, pluginPrefs, openBrowserUrl = browserUrl)
+	}
+
+	val variantProvider: (String?) -> SourceVariant = remember(viewModel, isMulti, siblings, mihonSource) {
+		{ lang ->
 			if (lang != null && isMulti) {
 				variantCache.getOrPut(lang) {
 					val src = siblings.first { it.language == lang }
@@ -142,176 +222,125 @@ class SourceSettingsFragment : BaseComposeSettingsFragment(0) {
 				}
 			}
 		}
-
-		setContent {
-			YomiraTheme {
-				SourceSettingsScreen(
-					isValidSource = isValidSource,
-					languageOptions = languageOptions,
-					initialLang = initialLang,
-					variantProvider = variantProvider,
-					uninstallPkg = uninstallPkg,
-					novelPluginId = novelPluginId,
-					novelPluginLabel = novelPluginLabel,
-					isNovelSource = isNovelSource,
-					onOpenBrowser = { url -> openBrowser(url) },
-					onClearCookies = { url -> confirmClearCookies(url) },
-					onUninstall = { pkg -> uninstallExtension(pkg) },
-					onDeletePlugin = { id -> confirmDeletePlugin(id) },
-					onLanguageSelected = { lang -> viewModel.setActiveLanguage(lang) },
-					onPreferenceChanged = viewModel::onPreferenceChanged,
-				)
-			}
-		}
 	}
 
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		super.onViewCreated(view, savedInstanceState)
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(view, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(view))
-		viewModel.onPluginDeleted.observeEvent(viewLifecycleOwner) {
-			// The source is gone, so this screen has nothing left to show.
-			activity?.onBackPressedDispatcher?.onBackPressed()
-		}
-	}
-
-	override fun onDestroyView() {
-		mihonScreens.clear()
-		mihonPms.clear()
-		variantCache.clear()
-		super.onDestroyView()
-	}
-
-	private fun buildVariant(catalogueSource: CatalogueSource?, sourceName: String): SourceVariant {
-		val prefsName = SourceSettings.getStorageName(sourceName)
-		val prefs = requireContext().getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-		val novelSource = viewModel.source.unwrap() as? LnMangaSource
-		val sections = if (novelSource != null) {
-			buildNovelSections(novelSource)
-		} else {
-			buildMihonSections(catalogueSource, prefsName)
-		}
-		val browserUrl = novelSource?.plugin?.site?.takeIf { it.isNotBlank() }
-			?: (catalogueSource as? HttpSource)?.baseUrl?.takeIf { it.isNotBlank() }
-		val pluginPrefs = novelSource?.let {
-			requireContext().getSharedPreferences(LnPluginSettings.storageName(it.pluginId), Context.MODE_PRIVATE)
-		}
-		return SourceVariant(sourceName, sections, prefs, pluginPrefs, openBrowserUrl = browserUrl)
-	}
-
-	/**
-	 * A novel plugin declares its settings as data instead of building a PreferenceScreen, so only the
-	 * ones it actually declares get a row — nothing is synthesised.
-	 */
-	private fun buildNovelSections(source: LnMangaSource): List<PreferenceSection> {
-		val preferences = LnPluginSettings.buildPreferences(requireContext(), source.plugin)
-		if (preferences.isEmpty()) return emptyList()
-		return listOf(PreferenceSection(null, preferences))
-	}
-
-	@SuppressLint("RestrictedApi")
-	private fun buildMihonSections(catalogueSource: CatalogueSource?, prefsName: String): List<PreferenceSection> {
-		val configurable = catalogueSource as? ConfigurableSource ?: return emptyList()
-		val ctx = requireContext()
-		val pm = PreferenceManager(ctx).apply { sharedPreferencesName = prefsName }
-		val screen = pm.createPreferenceScreen(ctx)
-		try {
-			configurable.setupPreferenceScreen(screen)
-		} catch (e: Throwable) {
-			Log.e("SourceSettingsFragment", "Failed to setup Mihon preferences", e)
-		}
-		mihonPms += pm
-		mihonScreens += screen
-		return buildSections(screen)
-	}
-
-	private fun confirmClearCookies(url: String) {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			icon = R.drawable.ic_cookie,
-			title = context.getString(R.string.clear_cookies),
-			message = url,
-			confirmLabel = context.getString(R.string.clear),
-			destructive = true,
-		) { viewModel.clearCookies(url) }
-	}
-
-	private fun confirmDeletePlugin(pluginId: String) {
-		confirmUninstall { viewModel.deleteNovelPlugin(pluginId) }
-	}
-
-	private fun confirmUninstall(onConfirm: () -> Unit) {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
-			icon = R.drawable.ic_delete,
-			title = context.getString(R.string.uninstall),
-			message = viewModel.source.getTitle(context),
-			confirmLabel = context.getString(R.string.delete),
-			destructive = true,
-			onConfirm = onConfirm,
-		)
-	}
-
-	private fun openBrowser(url: String) {
-		val source = viewModel.source
-		// Not gated on MihonMangaRepository any more: novel plugins have a site to open too.
-		router.openBrowser(url = url, source = source, title = source.getTitle(requireContext()))
-	}
-
-	private fun uninstallExtension(packageName: String) {
-		if (viewModel.isSandboxInstall) {
-			confirmUninstall { viewModel.deleteSandboxExtension(packageName) }
-			return
-		}
-		val uri = Uri.fromParts("package", packageName, null)
-		val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			Intent.ACTION_DELETE
-		} else {
-			@Suppress("DEPRECATION")
-			Intent.ACTION_UNINSTALL_PACKAGE
-		}
-		startActivity(Intent(action, uri))
-	}
-
-	/** Splits a populated [PreferenceScreen] into sections: each PreferenceCategory becomes its
-	 *  own titled section; consecutive top-level leaf preferences are grouped together. */
-	private fun buildSections(screen: PreferenceScreen): List<PreferenceSection> {
-		val sections = mutableListOf<PreferenceSection>()
-		val pending = mutableListOf<Preference>()
-		fun flush() {
-			if (pending.isNotEmpty()) {
-				sections += PreferenceSection(null, pending.toList())
-				pending.clear()
-			}
-		}
-		for (i in 0 until screen.preferenceCount) {
-			val pref = screen.getPreference(i)
-			if (!pref.isVisible) continue
-			if (pref is PreferenceGroup) {
-				flush()
-				val children = (0 until pref.preferenceCount)
-					.map { pref.getPreference(it) }
-					.filter { it.isVisible }
-				if (children.isNotEmpty()) {
-					sections += PreferenceSection(pref.title?.toString(), children)
-				}
+	SourceSettingsScreen(
+		isValidSource = isValidSource,
+		languageOptions = languageOptions,
+		initialLang = initialLang,
+		variantProvider = variantProvider,
+		uninstallPkg = uninstallPkg,
+		novelPluginId = novelPluginId,
+		novelPluginLabel = novelPluginLabel,
+		isNovelSource = isNovelSource,
+		onOpenBrowser = { url ->
+			val source = viewModel.source
+			router?.openBrowser(url = url, source = source, title = source.getTitle(context))
+		},
+		onClearCookies = { url ->
+			confirmDialog = SourceConfirmDialogState(SourceConfirmActionKind.CLEAR_COOKIES, url)
+		},
+		onUninstall = { pkg ->
+			if (viewModel.isSandboxInstall) {
+				confirmDialog = SourceConfirmDialogState(SourceConfirmActionKind.UNINSTALL_SANDBOX, pkg)
 			} else {
-				pending += pref
+				val uri = Uri.fromParts("package", pkg, null)
+				val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+					Intent.ACTION_DELETE
+				} else {
+					@Suppress("DEPRECATION")
+					Intent.ACTION_UNINSTALL_PACKAGE
+				}
+				context.startActivity(Intent(action, uri))
 			}
-		}
-		flush()
-		return sections
-	}
+		},
+		onDeletePlugin = { id ->
+			confirmDialog = SourceConfirmDialogState(SourceConfirmActionKind.UNINSTALL_PLUGIN, id)
+		},
+		onLanguageSelected = { lang -> viewModel.setActiveLanguage(lang) },
+		onPreferenceChanged = viewModel::onPreferenceChanged,
+	)
 
-	companion object {
-		private const val DEFAULT_VARIANT_KEY = " default"
-
-		fun newInstance(source: MangaSource) = SourceSettingsFragment().withArgs(1) {
-			putString(AppRouter.KEY_SOURCE, source.name)
+	confirmDialog?.let { dialog ->
+		when (dialog.kind) {
+			SourceConfirmActionKind.CLEAR_COOKIES -> ConfirmDialog(
+				title = stringResource(R.string.clear_cookies),
+				message = dialog.param,
+				confirmLabel = stringResource(R.string.clear),
+				icon = R.drawable.ic_cookie,
+				destructive = true,
+				onConfirm = { viewModel.clearCookies(dialog.param) },
+				onDismiss = { confirmDialog = null },
+			)
+			SourceConfirmActionKind.UNINSTALL_PLUGIN -> ConfirmDialog(
+				title = stringResource(R.string.uninstall),
+				message = viewModel.source.getTitle(context),
+				confirmLabel = stringResource(R.string.delete),
+				icon = R.drawable.ic_delete,
+				destructive = true,
+				onConfirm = { viewModel.deleteNovelPlugin(dialog.param) },
+				onDismiss = { confirmDialog = null },
+			)
+			SourceConfirmActionKind.UNINSTALL_SANDBOX -> ConfirmDialog(
+				title = stringResource(R.string.uninstall),
+				message = viewModel.source.getTitle(context),
+				confirmLabel = stringResource(R.string.delete),
+				icon = R.drawable.ic_delete,
+				destructive = true,
+				onConfirm = { viewModel.deleteSandboxExtension(dialog.param) },
+				onDismiss = { confirmDialog = null },
+			)
 		}
 	}
+}
+
+@SuppressLint("RestrictedApi")
+private fun buildMihonSections(
+	context: Context,
+	catalogueSource: CatalogueSource?,
+	prefsName: String,
+	mihonPms: MutableList<PreferenceManager>,
+	mihonScreens: MutableList<PreferenceScreen>,
+): List<PreferenceSection> {
+	val configurable = catalogueSource as? ConfigurableSource ?: return emptyList()
+	val pm = PreferenceManager(context).apply { sharedPreferencesName = prefsName }
+	val screen = pm.createPreferenceScreen(context)
+	try {
+		configurable.setupPreferenceScreen(screen)
+	} catch (e: Throwable) {
+		Log.e("SourceSettingsFragment", "Failed to setup Mihon preferences", e)
+	}
+	mihonPms += pm
+	mihonScreens += screen
+	return buildSourceSections(screen)
+}
+
+private fun buildSourceSections(screen: PreferenceScreen): List<PreferenceSection> {
+	val sections = mutableListOf<PreferenceSection>()
+	val pending = mutableListOf<Preference>()
+	fun flush() {
+		if (pending.isNotEmpty()) {
+			sections += PreferenceSection(null, pending.toList())
+			pending.clear()
+		}
+	}
+	for (i in 0 until screen.preferenceCount) {
+		val pref = screen.getPreference(i)
+		if (!pref.isVisible) continue
+		if (pref is PreferenceGroup) {
+			flush()
+			val children = (0 until pref.preferenceCount)
+				.map { pref.getPreference(it) }
+				.filter { it.isVisible }
+			if (children.isNotEmpty()) {
+				sections += PreferenceSection(pref.title?.toString(), children)
+			}
+		} else {
+			pending += pref
+		}
+	}
+	flush()
+	return sections
 }
 
 private data class PreferenceSection(val title: String?, val preferences: List<Preference>)

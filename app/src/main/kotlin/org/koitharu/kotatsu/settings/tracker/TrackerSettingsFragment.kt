@@ -7,6 +7,7 @@ import android.provider.Settings as SystemSettings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,10 +25,8 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.snackbar.Snackbar
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.os.isDozeIgnoreAvailable
@@ -42,6 +42,8 @@ import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import org.koitharu.kotatsu.settings.compose.rememberStringSetPref
 import org.koitharu.kotatsu.tracker.ui.debug.TrackerDebugActivity
@@ -56,16 +58,6 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 	lateinit var notificationHelper: TrackerNotificationHelper
 
 	private val viewModel by viewModels<TrackerSettingsViewModel>()
-	private val notificationsEnabledState = MutableStateFlow(false)
-	private val notificationsEnabledFlow = notificationsEnabledState.asStateFlow()
-	private val dozeAvailableState = MutableStateFlow(false)
-	private val dozeAvailableFlow = dozeAvailableState.asStateFlow()
-
-	private val startForDozeResult = registerForActivityResult(
-		ActivityResultContracts.StartActivityForResult(),
-	) {
-		dozeAvailableState.value = context?.isDozeIgnoreAvailable() == true
-	}
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -75,46 +67,62 @@ class TrackerSettingsFragment : BaseComposeSettingsFragment(R.string.check_for_n
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val notificationsEnabled by notificationsEnabledFlow.collectAsState()
-				val categories by viewModel.categories.collectAsState()
-				val dozeAvailable by dozeAvailableFlow.collectAsState()
-				TrackerScreen(
-					notificationsEnabled = notificationsEnabled,
-					categories = categories,
-					dozeAvailable = dozeAvailable,
-					onTrackCategoriesChange = viewModel::setTrackingCategories,
-					onDownloadCategoriesChange = viewModel::setNewChaptersDownloadCategories,
-					onNotificationsSettings = ::openNotificationsSettings,
-					onTrackerDebug = {
-						startActivity(Intent(requireContext(), TrackerDebugActivity::class.java))
-					},
-					onIgnoreDoze = ::startIgnoreDozeActivity,
+				TrackerSettingsRoute(
+					notificationHelper = notificationHelper,
+					viewModel = viewModel,
 				)
 			}
 		}
 	}
+}
 
-	override fun onResume() {
-		super.onResume()
-		notificationsEnabledState.value = notificationHelper.getAreNotificationsEnabled()
-		dozeAvailableState.value = requireContext().isDozeIgnoreAvailable()
+@Composable
+fun TrackerSettingsRoute(
+	notificationHelper: TrackerNotificationHelper,
+	viewModel: TrackerSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val presenter = rememberSettingsMessagePresenter()
+	var notificationsEnabled by remember { mutableStateOf(notificationHelper.getAreNotificationsEnabled()) }
+	var dozeAvailable by remember { mutableStateOf(context.isDozeIgnoreAvailable()) }
+	val categories by viewModel.categories.collectAsState()
+
+	val dozeLauncher = rememberLauncherForActivityResult(
+		ActivityResultContracts.StartActivityForResult(),
+	) {
+		dozeAvailable = context.isDozeIgnoreAvailable()
 	}
 
-	private fun openNotificationsSettings() {
-		val intent = Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS)
-			.putExtra(SystemSettings.EXTRA_APP_PACKAGE, requireContext().packageName)
-		try {
-			startActivity(intent)
-		} catch (_: ActivityNotFoundException) {
-			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-		}
+	LifecycleResumeEffect(notificationHelper, context) {
+		notificationsEnabled = notificationHelper.getAreNotificationsEnabled()
+		dozeAvailable = context.isDozeIgnoreAvailable()
+		onPauseOrDispose { }
 	}
 
-	private fun startIgnoreDozeActivity() {
-		if (!requireContext().requestIgnoreDoze(startForDozeResult)) {
-			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-		}
-	}
+	TrackerScreen(
+		notificationsEnabled = notificationsEnabled,
+		categories = categories,
+		dozeAvailable = dozeAvailable,
+		onTrackCategoriesChange = viewModel::setTrackingCategories,
+		onDownloadCategoriesChange = viewModel::setNewChaptersDownloadCategories,
+		onNotificationsSettings = {
+			val intent = Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+				.putExtra(SystemSettings.EXTRA_APP_PACKAGE, context.packageName)
+			try {
+				context.startActivity(intent)
+			} catch (_: ActivityNotFoundException) {
+				presenter.show(R.string.operation_not_supported)
+			}
+		},
+		onTrackerDebug = {
+			context.startActivity(Intent(context, TrackerDebugActivity::class.java))
+		},
+		onIgnoreDoze = {
+			if (!context.requestIgnoreDoze(dozeLauncher)) {
+				presenter.show(R.string.operation_not_supported)
+			}
+		},
+	)
 }
 
 @Composable

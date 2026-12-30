@@ -16,10 +16,8 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.ui.BaseViewModel
-import org.koitharu.kotatsu.core.ui.util.ActivityRecreationHandle
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
-import org.koitharu.kotatsu.main.ui.MainActivity
 import org.koitharu.kotatsu.main.ui.MainNavigationDelegate
 import org.koitharu.kotatsu.parsers.util.move
 import org.koitharu.kotatsu.settings.nav.model.NavItemAddModel
@@ -29,7 +27,6 @@ import javax.inject.Inject
 @HiltViewModel
 class NavConfigViewModel @Inject constructor(
 	private val settings: AppSettings,
-	private val activityRecreationHandle: ActivityRecreationHandle,
 ) : BaseViewModel() {
 
 	private val items = MutableStateFlow(settings.mainNavItems)
@@ -96,9 +93,8 @@ class NavConfigViewModel @Inject constructor(
 		val prevJob = commitJob
 		commitJob = launchJob {
 			prevJob?.cancelAndJoin()
-			delay(500)
+			delay(250)
 			settings.mainNavItems = value
-			activityRecreationHandle.recreate(MainActivity::class.java)
 		}
 	}
 

@@ -20,10 +20,12 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,6 +80,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.settings.compose.LocalSettingsBackInterceptorSetter
+import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSnackbarHostState
+import org.koitharu.kotatsu.settings.compose.LocalSettingsTopBarActionsSetter
 import org.koitharu.kotatsu.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import org.koitharu.kotatsu.ui.components.backdrop.backdrops.snapshotBackdropSource
 import org.koitharu.kotatsu.ui.motion.MornyeMotion
@@ -186,6 +195,21 @@ fun computeDismissInitialVelocity(
 fun settingsRouteTitle(route: YomiraRoute): String = when (route) {
 	YomiraRoute.Settings -> stringResource(R.string.settings)
 	YomiraRoute.SettingsAbout -> stringResource(R.string.about_and_licenses)
+	YomiraRoute.SettingsDetailsAppearance -> stringResource(R.string.details_appearance)
+	YomiraRoute.SettingsNavConfig -> stringResource(R.string.main_screen_sections)
+	YomiraRoute.SettingsReaderBar -> stringResource(R.string.reader_controls_in_bottom_bar)
+	YomiraRoute.SettingsDataCleanup -> stringResource(R.string.data_removal)
+	YomiraRoute.SettingsProxy -> stringResource(R.string.proxy)
+	YomiraRoute.SettingsPeriodicalBackup -> stringResource(R.string.periodic_backups)
+	YomiraRoute.SettingsSuggestions -> stringResource(R.string.suggestions)
+	YomiraRoute.SettingsBulkTrack -> stringResource(R.string.bulk_track)
+	YomiraRoute.SettingsBrokenSourcesMigration -> stringResource(R.string.migrate_extensions)
+	is YomiraRoute.SettingsSourceMangaList -> route.sourceTitle
+	is YomiraRoute.SettingsSourceConfig -> route.sourceTitle
+	YomiraRoute.SettingsLicenses -> stringResource(R.string.licenses)
+	YomiraRoute.SettingsDeveloperTools -> stringResource(R.string.developer_testing_tools)
+	YomiraRoute.SettingsDirectories -> stringResource(R.string.local_manga_directories)
+	YomiraRoute.SettingsExtensionStores -> stringResource(R.string.extension_stores)
 	is YomiraRoute.SettingsSection -> stringResource(route.category.titleRes)
 	is YomiraRoute.SettingsChoice -> stringResource(route.choice.titleRes)
 	else -> ""
@@ -206,7 +230,7 @@ fun SettingsSheetHost(
 	onPopWithinSheet: () -> Unit,
 	onActiveSheetKeysChanged: ((Set<Any>) -> Unit)? = null,
 	onBackPressedOverride: (() -> Unit)? = null,
-	renderRoute: @Composable (route: YomiraRoute, sheetContentPadding: PaddingValues) -> Unit,
+	renderRoute: @Composable (entry: RouteEntry, sheetContentPadding: PaddingValues) -> Unit,
 	hazeState: HazeState = remember { HazeState() },
 ) {
 	val scope = rememberCoroutineScope()
@@ -354,9 +378,12 @@ fun SettingsSheetHost(
 		}
 	}
 
+	var topBarBackInterceptor by remember { mutableStateOf<(() -> Boolean)?>(null) }
 	val handleSubpageBack: () -> Unit = {
 		if (mountedStack.size > 1) {
-			if (onBackPressedOverride != null) {
+			if (topBarBackInterceptor?.invoke() == true) {
+				// Consumed by active subpage (e.g. multi-step wizard step back).
+			} else if (onBackPressedOverride != null) {
 				onBackPressedOverride()
 			} else {
 				onPopWithinSheet()
@@ -503,6 +530,9 @@ fun SettingsSheetHost(
 
 		SettingsSurfaceTheme {
 			val canvasColor = settingsCanvasColor(MaterialTheme.colorScheme)
+			val surfaceScheme = MaterialTheme.colorScheme
+			val snackbarHostState = remember { SnackbarHostState() }
+			var topBarActions by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
 			val isDarkSheet = canvasColor.luminance() < 0.5f
 			val rimColor = if (isDarkSheet) {
 				Color.White.copy(alpha = 0.16f)
@@ -541,6 +571,11 @@ fun SettingsSheetHost(
 					CompositionLocalProvider(
 						LocalAppBackdrop provides null,
 						LocalHazeState provides null,
+						LocalSettingsSheetStyle provides true,
+						LocalSettingsItemColor provides surfaceScheme.surfaceVariant,
+						LocalSettingsSnackbarHostState provides snackbarHostState,
+						LocalSettingsTopBarActionsSetter provides { topBarActions = it },
+						LocalSettingsBackInterceptorSetter provides { topBarBackInterceptor = it },
 					) {
 						CupertinoSlideNavHost(
 							stack = mountedStack,
@@ -553,7 +588,7 @@ fun SettingsSheetHost(
 							pageBackground = { canvasColor },
 						) { entry ->
 							pageStates.SaveableStateProvider("route:${entry.id}") {
-								renderRoute(entry.route, sheetContentPadding)
+								renderRoute(entry, sheetContentPadding)
 							}
 						}
 					}
@@ -572,6 +607,7 @@ fun SettingsSheetHost(
 						pace = pace,
 						onBack = handleSubpageBack,
 						onClose = { dismissSheet(0f) },
+						trailingActions = topBarActions,
 						modifier = Modifier
 							.align(Alignment.TopCenter)
 							.draggable(
@@ -590,6 +626,14 @@ fun SettingsSheetHost(
 							),
 					)
 				}
+
+				SnackbarHost(
+					hostState = snackbarHostState,
+					modifier = Modifier
+						.align(Alignment.BottomCenter)
+						.navigationBarsPadding()
+						.padding(horizontal = 16.dp, vertical = 12.dp),
+				)
 			}
 		}
 	}
@@ -605,6 +649,7 @@ private fun SettingsSheetTopBar(
 	pace: Float,
 	onBack: () -> Unit,
 	onClose: () -> Unit,
+	trailingActions: (@Composable () -> Unit)?,
 	modifier: Modifier = Modifier,
 ) {
 	val fadeHeight = SETTINGS_SHEET_BAR_TOP_INSET + SETTINGS_SHEET_BAR_HEIGHT + 16.dp
@@ -639,7 +684,7 @@ private fun SettingsSheetTopBar(
 					fadeIn(snap()) togetherWith fadeOut(snap())
 				} else {
 					fadeIn(MornyeMotion.effectsFastSpring(pace)) togetherWith
-						fadeOut(MornyeMotion.effectsFastSpring(pace))
+						fadeOut(MornyeMotion.fastLeavingSpec(pace))
 				}
 			},
 			label = "settings_sheet_topbar",
@@ -694,8 +739,16 @@ private fun SettingsSheetTopBar(
 						modifier = Modifier
 							.align(Alignment.Center)
 							.fillMaxWidth()
-							.padding(horizontal = 56.dp),
+							.padding(horizontal = 88.dp),
 					)
+					if (trailingActions != null) {
+						Row(
+							modifier = Modifier.align(Alignment.CenterEnd),
+							verticalAlignment = Alignment.CenterVertically,
+						) {
+							trailingActions()
+						}
+					}
 				}
 			}
 		}
@@ -705,5 +758,7 @@ private fun SettingsSheetTopBar(
 private fun settingsRouteTitleIfKey(route: YomiraRoute): String = when (route) {
 	is YomiraRoute.SettingsSection -> route.category.name
 	is YomiraRoute.SettingsChoice -> route.choice.name
+	is YomiraRoute.SettingsSourceMangaList -> route.sourceTitle
+	is YomiraRoute.SettingsSourceConfig -> route.sourceTitle
 	else -> ""
 }

@@ -79,7 +79,7 @@ class MigrationMatchSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
 				val state by viewModel.state.collectAsState()
 				val item = state.review.find { it.seed.id == seedId }
 				if (item?.candidates != null) {
-					MatchContent(
+					MigrationMatchContent(
 						item = item,
 						imageLoader = coil,
 						onPreview = { router.openDetails(it) },
@@ -117,7 +117,7 @@ class MigrationMatchSheet : BaseAdaptiveSheet<SheetDuplicatesBinding>() {
 }
 
 @Composable
-private fun MatchContent(
+internal fun MigrationMatchContent(
 	item: ReviewItem,
 	imageLoader: ImageLoader,
 	onPreview: (Manga) -> Unit,

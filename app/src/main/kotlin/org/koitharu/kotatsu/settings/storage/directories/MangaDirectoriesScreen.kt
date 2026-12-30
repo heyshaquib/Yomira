@@ -1,5 +1,7 @@
 package org.koitharu.kotatsu.settings.storage.directories
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,13 +55,68 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
 import org.koitharu.kotatsu.core.util.FileSize
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
+import org.koitharu.kotatsu.settings.compose.LocalSettingsContentPadding
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
+import org.koitharu.kotatsu.settings.storage.rememberStorageAccessLauncher
 import java.io.File
+
+@Composable
+fun MangaDirectoriesRoute(
+	viewModel: MangaDirectoriesViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val presenter = rememberSettingsMessagePresenter()
+	val items by viewModel.items.collectAsStateWithLifecycle()
+	val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+
+	val pickTreeLauncher = rememberLauncherForActivityResult(
+		ActivityResultContracts.OpenDocumentTree(),
+	) { uri ->
+		if (uri != null) viewModel.onCustomDirectoryPicked(uri)
+	}
+
+	val permissionLauncher = rememberStorageAccessLauncher { granted ->
+		if (granted) {
+			viewModel.updateList()
+			runCatching { pickTreeLauncher.launch(null) }.onFailure {
+				presenter.show(R.string.operation_not_supported)
+			}
+		}
+	}
+
+	LaunchedEffect(viewModel, context) {
+		viewModel.onError.collect { event ->
+			event?.consume { err ->
+				presenter.show(err.getDisplayMessage(context.resources))
+			}
+		}
+	}
+
+	MangaDirectoriesScreen(
+		items = items,
+		isLoading = isLoading,
+		bottomInset = LocalSettingsContentPadding.current.calculateBottomPadding(),
+		onRemoveClick = viewModel::onRemoveClick,
+		onAddClick = {
+			runCatching {
+				permissionLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+			}.onFailure {
+				presenter.show(R.string.operation_not_supported)
+			}
+		},
+	)
+}
 
 @Composable
 internal fun MangaDirectoriesScreen(
@@ -71,6 +128,14 @@ internal fun MangaDirectoriesScreen(
 ) {
 	val listState = rememberLazyListState()
 	val tileCorner = dimensionResource(R.dimen.tile_corner)
+	val sheetStyle = LocalSettingsSheetStyle.current
+	val sheetContentPadding = LocalSettingsContentPadding.current
+	val topPad = if (sheetStyle) sheetContentPadding.calculateTopPadding() else 8.dp
+	val effectiveBottom = if (sheetStyle) {
+		bottomInset.coerceAtLeast(sheetContentPadding.calculateBottomPadding())
+	} else {
+		bottomInset
+	}
 
 	var fabExpanded by remember { mutableStateOf(true) }
 	LaunchedEffect(listState) {
@@ -98,12 +163,19 @@ internal fun MangaDirectoriesScreen(
 		} else {
 			LazyColumn(
 				state = listState,
-				contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset + 88.dp),
+				contentPadding = PaddingValues(top = topPad, bottom = effectiveBottom + 88.dp),
 				verticalArrangement = Arrangement.spacedBy(10.dp),
 				modifier = Modifier
 					.fillMaxSize()
-					.clip(RoundedTopShape(radius = tileCorner, startInset = ListMarginStart, endInset = ListMarginEnd))
-					.nestedScroll(rememberNestedScrollInteropConnection()),
+					.then(
+						if (sheetStyle) {
+							Modifier
+						} else {
+							Modifier
+								.clip(RoundedTopShape(radius = tileCorner, startInset = ListMarginStart, endInset = ListMarginEnd))
+								.nestedScroll(rememberNestedScrollInteropConnection())
+						},
+					),
 			) {
 				items(
 					items = items,

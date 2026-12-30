@@ -46,7 +46,7 @@ fun StorageUsageRow(
 	Surface(
 		modifier = Modifier.fillMaxWidth(),
 		shape = shape,
-		color = cs.surfaceContainer,
+		color = LocalSettingsItemColor.current ?: cs.surfaceContainer,
 	) {
 		Column(
 			modifier = Modifier.padding(16.dp),

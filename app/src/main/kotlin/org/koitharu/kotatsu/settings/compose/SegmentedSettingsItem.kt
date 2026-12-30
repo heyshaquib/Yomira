@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.ThemeSwitchCoverActivity
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
+import org.koitharu.kotatsu.ui.components.PillSegmentedControl
 
 /**
  * Settings row whose value is picked from a short, fixed set of options shown as an M3 Expressive
@@ -86,6 +87,15 @@ internal fun SegmentedRow(
 	onSelected: (Int) -> Unit,
 	enabled: Boolean,
 ) {
+	if (LocalSettingsSheetStyle.current) {
+		PillSegmentedControl(
+			options = labels,
+			selectedIndex = selectedIndex,
+			onSelect = onSelected,
+			enabled = enabled,
+		)
+		return
+	}
 	val haptic = rememberHapticEffect()
 	Row(
 		modifier = Modifier.fillMaxWidth(),

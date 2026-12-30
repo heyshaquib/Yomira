@@ -1,13 +1,13 @@
 package org.koitharu.kotatsu.backup.local.ui.periodical
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.ActivityResultCallback
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,13 +23,10 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.StateFlow
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.os.OpenDocumentTreeHelper
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.tryLaunch
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
@@ -41,21 +38,19 @@ import org.koitharu.kotatsu.settings.compose.SliderSettingsItem
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import java.util.Date
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class PeriodicalBackupSettingsFragment :
-	BaseComposeSettingsFragment(R.string.periodic_backups),
-	ActivityResultCallback<Uri?> {
+class PeriodicalBackupSettingsFragment : BaseComposeSettingsFragment(R.string.periodic_backups) {
 
 	private val viewModel by viewModels<PeriodicalBackupSettingsViewModel>()
 
 	@Inject
 	lateinit var settings: AppSettings
-
-	private val outputSelectCall = OpenDocumentTreeHelper(this, this)
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -65,29 +60,44 @@ class PeriodicalBackupSettingsFragment :
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				PeriodicalBackupScreen(
-					backupsDirectory = viewModel.backupsDirectory,
-					lastBackupDate = viewModel.lastBackupDate,
-					onPickDirectory = ::pickDirectory,
+				PeriodicalBackupRoute(
+					settings = settings,
+					viewModel = viewModel,
 				)
 			}
 		}
 	}
+}
 
-	private fun pickDirectory() {
-		if (!outputSelectCall.tryLaunch(null)) {
-			Snackbar.make(requireView(), R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-		}
-	}
-
-	override fun onActivityResult(result: Uri?) {
-		if (result != null) {
-			val takeFlags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-			context?.contentResolver?.takePersistableUriPermission(result, takeFlags)
-			settings.periodicalBackupDirectory = result
+@Composable
+fun PeriodicalBackupRoute(
+	settings: AppSettings,
+	viewModel: PeriodicalBackupSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val presenter = rememberSettingsMessagePresenter()
+	val treeLauncher = rememberLauncherForActivityResult(
+		ActivityResultContracts.OpenDocumentTree(),
+	) { uri ->
+		if (uri != null) {
+			val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+			runCatching {
+				context.contentResolver.takePersistableUriPermission(uri, takeFlags)
+			}
+			settings.periodicalBackupDirectory = uri
 			viewModel.updateSummaryData()
 		}
 	}
+
+	PeriodicalBackupScreen(
+		backupsDirectory = viewModel.backupsDirectory,
+		lastBackupDate = viewModel.lastBackupDate,
+		onPickDirectory = {
+			runCatching { treeLauncher.launch(null) }.onFailure {
+				presenter.show(R.string.operation_not_supported)
+			}
+		},
+	)
 }
 
 @Composable

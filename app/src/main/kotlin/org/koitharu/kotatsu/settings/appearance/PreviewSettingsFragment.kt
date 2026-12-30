@@ -107,14 +107,14 @@ class PreviewSettingsFragment : BaseComposeSettingsFragment(R.string.details_app
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				DetailsAppearanceScreen()
+				DetailsAppearanceRoute()
 			}
 		}
 	}
 }
 
 @Composable
-private fun DetailsAppearanceScreen() {
+fun DetailsAppearanceRoute() {
 	val resources = LocalResources.current
 	var uiMode by rememberStringPref(AppSettings.KEY_DETAILS_UI, DetailsUiMode.COMPACT.name)
 	var backdrop by rememberBooleanPref(AppSettings.KEY_DETAILS_BACKDROP, true)

@@ -8,13 +8,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,13 +36,12 @@ import okhttp3.Request
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
 import org.koitharu.kotatsu.settings.compose.ListSettingsItem
@@ -49,10 +52,6 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @AndroidEntryPoint
 class ProxySettingsFragment : BaseComposeSettingsFragment(R.string.proxy) {
-
-	private var testJob: Job? = null
-	private val isTesting = MutableStateFlow(false)
-	private val isTestingFlow = isTesting.asStateFlow()
 
 	@Inject
 	@BaseHttpClient
@@ -66,48 +65,79 @@ class ProxySettingsFragment : BaseComposeSettingsFragment(R.string.proxy) {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				ProxyScreen(
-					isTesting = isTestingFlow,
-					onTestConnection = ::testConnection,
-				)
+				ProxySettingsRoute(okHttpClient = okHttpClient)
 			}
 		}
 	}
+}
 
-	private fun testConnection() {
-		if (isTesting.value) return
-		testJob?.cancel()
-		testJob = viewLifecycleScope.launch {
-			isTesting.value = true
-			try {
-				withContext(Dispatchers.Default) {
-					val request = Request.Builder()
-						.get()
-						.url("http://neverssl.com")
-						.build()
-					okHttpClient.newCall(request).await().use { response ->
-						check(response.isSuccessful) { response.message }
+private data class ProxyTestDialogState(
+	val isError: Boolean,
+	val message: String,
+)
+
+@Composable
+fun ProxySettingsRoute(
+	okHttpClient: OkHttpClient,
+) {
+	val resources = LocalResources.current
+	val scope = rememberCoroutineScope()
+	val isTesting = remember { MutableStateFlow(false) }
+	val isTestingFlow = remember { isTesting.asStateFlow() }
+	var testJob by remember { mutableStateOf<Job?>(null) }
+	var dialogState by remember { mutableStateOf<ProxyTestDialogState?>(null) }
+
+	DisposableEffect(Unit) {
+		onDispose { testJob?.cancel() }
+	}
+
+	val testConnection: () -> Unit = {
+		if (!isTesting.value) {
+			testJob?.cancel()
+			testJob = scope.launch {
+				isTesting.value = true
+				try {
+					withContext(Dispatchers.Default) {
+						val request = Request.Builder()
+							.get()
+							.url("http://neverssl.com")
+							.build()
+						okHttpClient.newCall(request).await().use { response ->
+							check(response.isSuccessful) { response.message }
+						}
 					}
+					dialogState = ProxyTestDialogState(
+						isError = false,
+						message = resources.getString(R.string.connection_ok),
+					)
+				} catch (e: CancellationException) {
+					throw e
+				} catch (e: Throwable) {
+					e.printStackTraceDebug()
+					dialogState = ProxyTestDialogState(
+						isError = true,
+						message = e.getDisplayMessage(resources),
+					)
+				} finally {
+					isTesting.value = false
 				}
-				showTestResult(null)
-			} catch (e: CancellationException) {
-				throw e
-			} catch (e: Throwable) {
-				e.printStackTraceDebug()
-				showTestResult(e)
-			} finally {
-				isTesting.value = false
 			}
 		}
 	}
 
-	private fun showTestResult(error: Throwable?) {
-		showConfirmDialog(
-			context = requireContext(),
-			icon = if (error == null) R.drawable.ic_web else R.drawable.ic_error_small,
-			title = getString(R.string.proxy),
-			message = error?.getDisplayMessage(resources) ?: getString(R.string.connection_ok),
-			onConfirm = {},
+	ProxyScreen(
+		isTesting = isTestingFlow,
+		onTestConnection = testConnection,
+	)
+
+	dialogState?.let { state ->
+		ConfirmDialog(
+			title = stringResource(R.string.proxy),
+			message = state.message,
+			confirmLabel = stringResource(android.R.string.ok),
+			icon = if (state.isError) R.drawable.ic_error_small else R.drawable.ic_web,
+			onConfirm = { dialogState = null },
+			onDismiss = { dialogState = null },
 		)
 	}
 }

@@ -6,6 +6,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -14,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -31,12 +33,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +51,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -65,11 +71,18 @@ import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.ui.list.fastscroll.ScrollbarBox
 import org.koitharu.kotatsu.core.ui.util.applySelectionActionLimit
 import org.koitharu.kotatsu.core.ui.util.RoundedTopShape
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
+import org.koitharu.kotatsu.settings.compose.LocalSettingsContentPadding
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
+import org.koitharu.kotatsu.settings.compose.ProvideSettingsBackInterceptor
+import org.koitharu.kotatsu.settings.compose.ProvideSettingsTopBarActions
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -89,18 +102,10 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val state by viewModel.state.collectAsState()
-				SourceMangaListScreen(
-					state = state,
+				SourceMangaListRoute(
 					imageLoader = imageLoader,
-					onMangaClick = { manga ->
-						if (state.selectedIds.isEmpty()) {
-							router.openDetails(manga)
-						} else {
-							viewModel.toggleSelection(manga.id)
-						}
-					},
-					onMangaLongClick = { viewModel.toggleSelection(it.id) },
+					onOpenDetails = { router.openDetails(it) },
+					viewModel = viewModel,
 				)
 			}
 		}
@@ -218,6 +223,96 @@ class SourceMangaListFragment : BaseComposeSettingsFragment(0) {
 }
 
 @Composable
+fun SourceMangaListRoute(
+	imageLoader: ImageLoader,
+	onOpenDetails: (Manga) -> Unit,
+	viewModel: SourceMangaListViewModel = rememberSettingsViewModel(),
+) {
+	val state by viewModel.state.collectAsState()
+	val sheetStyle = LocalSettingsSheetStyle.current
+	var confirmRemove by remember { mutableStateOf(false) }
+
+	if (sheetStyle) {
+		BackHandler(enabled = state.selectedIds.isNotEmpty()) {
+			viewModel.clearSelection()
+		}
+		ProvideSettingsBackInterceptor(enabled = state.selectedIds.isNotEmpty()) {
+			viewModel.clearSelection()
+			true
+		}
+		val selectedIndices = remember(state.manga, state.selectedIds) {
+			state.manga.mapIndexedNotNull { index, manga -> index.takeIf { manga.id in state.selectedIds } }
+		}
+		val canSelectRange = selectedIndices.size >= 2 &&
+			selectedIndices.last() - selectedIndices.first() + 1 > selectedIndices.size
+		val canSelectAll = state.selectedIds.size < state.manga.size
+		ProvideSettingsTopBarActions(
+			state.selectedIds,
+			canSelectRange,
+			canSelectAll,
+			actions = if (state.selectedIds.isNotEmpty()) {
+				{
+					Row(verticalAlignment = Alignment.CenterVertically) {
+						if (canSelectRange) {
+							IconButton(onClick = viewModel::selectRange) {
+								Icon(
+									painter = painterResource(R.drawable.ic_select_range),
+									contentDescription = stringResource(R.string.select_range),
+								)
+							}
+						}
+						if (canSelectAll) {
+							IconButton(onClick = viewModel::selectAll) {
+								Icon(
+									painter = painterResource(R.drawable.ic_select_group),
+									contentDescription = stringResource(android.R.string.selectAll),
+								)
+							}
+						}
+						IconButton(onClick = { confirmRemove = true }) {
+							Icon(
+								painter = painterResource(R.drawable.ic_delete),
+								contentDescription = stringResource(R.string.remove_from_favourites_and_history),
+								tint = MaterialTheme.colorScheme.error,
+							)
+						}
+					}
+				}
+			} else {
+				null
+			},
+		)
+	}
+
+	SourceMangaListScreen(
+		state = state,
+		imageLoader = imageLoader,
+		onMangaClick = { manga ->
+			if (state.selectedIds.isEmpty()) {
+				onOpenDetails(manga)
+			} else {
+				viewModel.toggleSelection(manga.id)
+			}
+		},
+		onMangaLongClick = { viewModel.toggleSelection(it.id) },
+	)
+
+	if (confirmRemove) {
+		ConfirmDialog(
+			title = stringResource(R.string.remove_from_favourites_and_history),
+			message = stringResource(R.string.remove_from_favourites_and_history_confirm),
+			confirmLabel = stringResource(R.string.remove),
+			icon = R.drawable.ic_delete,
+			destructive = true,
+			onConfirm = {
+				viewModel.removeSelected()
+			},
+			onDismiss = { confirmRemove = false },
+		)
+	}
+}
+
+@Composable
 private fun SourceMangaListScreen(
 	state: SourceMangaListState,
 	imageLoader: ImageLoader,
@@ -231,17 +326,33 @@ private fun SourceMangaListScreen(
 		return
 	}
 	val listState = rememberLazyListState()
+	val sheetStyle = LocalSettingsSheetStyle.current
+	val contentPadding = if (sheetStyle) {
+		PaddingValues(
+			top = LocalSettingsContentPadding.current.calculateTopPadding(),
+			bottom = LocalSettingsContentPadding.current.calculateBottomPadding(),
+		)
+	} else {
+		PaddingValues()
+	}
 	ScrollbarBox(
 		state = listState,
-		modifier = Modifier.navigationBarsPadding(),
+		modifier = if (sheetStyle) Modifier else Modifier.navigationBarsPadding(),
 		sectionTitleAt = { state.manga.getOrNull(it)?.title },
 	) {
 		LazyColumn(
 			state = listState,
+			contentPadding = contentPadding,
 			modifier = Modifier
 				.fillMaxSize()
 				// cut rows under the toolbar with a row's own radius, at a row's own edges
-				.clip(RoundedTopShape(radius = 12.dp, startInset = ListMarginStart, endInset = ListMarginEnd)),
+				.then(
+					if (sheetStyle) {
+						Modifier
+					} else {
+						Modifier.clip(RoundedTopShape(radius = 12.dp, startInset = ListMarginStart, endInset = ListMarginEnd))
+					},
+				),
 		) {
 			items(state.manga, key = Manga::id) { manga ->
 				SourceMangaRow(

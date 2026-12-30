@@ -399,12 +399,24 @@ class MainNavigationDelegate(
 
 	private fun observeSettings(lifecycleOwner: LifecycleOwner) {
 		settings.observe(
+			AppSettings.KEY_NAV_MAIN,
 			AppSettings.KEY_TRACKER_ENABLED,
 			AppSettings.KEY_SUGGESTIONS,
 			AppSettings.KEY_NAV_LABELS,
 			AppSettings.KEY_NAV_LEGACY,
 		)
-			.onEach {
+			.onEach { key ->
+				if (key == AppSettings.KEY_NAV_MAIN) {
+					isSyncingSelection = true
+					try {
+						navBar.menu.clear()
+						createMenu(settings.mainNavItems, navBar.menu)
+					} finally {
+						isSyncingSelection = false
+					}
+					(navBar as? FloatingBottomNavigationView)?.setComposeItems(settings.mainNavItems)
+					syncSelectedItem()
+				}
 				setItemVisibility(R.id.nav_suggestions, settings.isSuggestionsEnabled)
 				setItemVisibility(R.id.nav_feed, settings.isTrackerEnabled)
 				setNavbarIsLabeled(settings.isNavLabelsVisible)

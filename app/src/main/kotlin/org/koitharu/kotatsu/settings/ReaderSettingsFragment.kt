@@ -67,7 +67,7 @@ class ReaderSettingsFragment : BaseComposeSettingsFragment(R.string.reader_setti
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				ReaderScreen(
+				ReaderSettingsRoute(
 					onTapActions = router::openReaderTapGridSettings,
 					onOpenCategories = router::openFavoriteCategories,
 					onReaderBar = {
@@ -85,7 +85,7 @@ class ReaderSettingsFragment : BaseComposeSettingsFragment(R.string.reader_setti
 }
 
 @Composable
-private fun ReaderScreen(
+fun ReaderSettingsRoute(
 	onTapActions: () -> Unit,
 	onReaderBar: () -> Unit,
 	onOpenCategories: () -> Unit,

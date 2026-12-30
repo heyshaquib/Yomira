@@ -1,19 +1,29 @@
 package org.koitharu.kotatsu.settings.compose
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.koitharu.kotatsu.core.ui.list.scrollSection
+import org.koitharu.kotatsu.ui.components.ContinuousCornerShape
+
+internal val LocalInsideSettingsGroupCard = compositionLocalOf { false }
 
 /** Per-position corner radius — 24dp outer edges, 4dp internal seams. */
 fun groupItemShape(index: Int, total: Int): Shape = when {
@@ -35,9 +45,8 @@ class SettingsGroupScope {
 }
 
 /**
- * Visual container for a stack of settings rows. Children render via [SettingsGroupScope.item]
- * and receive their position so they can pick the right shape. 2dp gaps between items keep the
- * grouped feel without breaking the visual block.
+ * Visual container for a stack of settings rows. Inside [LocalSettingsSheetStyle] (Melodrift modal
+ * sheet), children sit inside a unified continuous-corner inset card with hairline dividers.
  */
 @Composable
 fun SettingsGroup(
@@ -47,14 +56,40 @@ fun SettingsGroup(
 ) {
 	val scope = SettingsGroupScope()
 	scope.content()
+	if (scope.items.isEmpty()) return
+	val sheetStyle = LocalSettingsSheetStyle.current
 	Column(modifier = modifier) {
 		if (title != null) {
 			SettingsGroupTitle(title, Modifier.scrollSection(title))
 		}
 		val total = scope.items.size
-		scope.items.forEachIndexed { i, render ->
-			render(GroupItemPosition(index = i, total = total))
-			if (i < total - 1) Spacer(Modifier.height(2.dp))
+		if (sheetStyle) {
+			val cardColor = MaterialTheme.colorScheme.surfaceVariant
+			val dividerColor = MaterialTheme.colorScheme.outline
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.clip(ContinuousCornerShape(24.dp))
+					.background(cardColor),
+			) {
+				CompositionLocalProvider(LocalInsideSettingsGroupCard provides true) {
+					scope.items.forEachIndexed { i, render ->
+						render(GroupItemPosition(index = i, total = total))
+						if (i < total - 1) {
+							HorizontalDivider(
+								modifier = Modifier.padding(horizontal = 16.dp),
+								thickness = 0.5.dp,
+								color = dividerColor,
+							)
+						}
+					}
+				}
+			}
+		} else {
+			scope.items.forEachIndexed { i, render ->
+				render(GroupItemPosition(index = i, total = total))
+				if (i < total - 1) Spacer(Modifier.height(2.dp))
+			}
 		}
 	}
 }
@@ -68,12 +103,24 @@ internal fun SettingsGroupTitle(
 	modifier: Modifier = Modifier,
 	topPadding: Dp = 8.dp + SettingsTitleTopGap,
 ) {
-	Text(
-		text = title,
-		style = MaterialTheme.typography.titleSmall,
-		fontWeight = FontWeight.SemiBold,
-		color = MaterialTheme.colorScheme.primary,
-		// Aligned with the title text of icon-less setting rows (12dp card padding)
-		modifier = modifier.padding(start = 12.dp, top = topPadding, bottom = 8.dp),
-	)
+	if (LocalSettingsSheetStyle.current) {
+		Text(
+			text = title,
+			style = MaterialTheme.typography.titleMedium.copy(
+				fontSize = 15.sp,
+				fontWeight = FontWeight.SemiBold,
+			),
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+			modifier = modifier.padding(start = 14.dp, top = 16.dp, bottom = 8.dp),
+		)
+	} else {
+		Text(
+			text = title,
+			style = MaterialTheme.typography.titleSmall,
+			fontWeight = FontWeight.SemiBold,
+			color = MaterialTheme.colorScheme.primary,
+			// Aligned with the title text of icon-less setting rows (12dp card padding)
+			modifier = modifier.padding(start = 12.dp, top = topPadding, bottom = 8.dp),
+		)
+	}
 }

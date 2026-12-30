@@ -9,6 +9,7 @@ import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,8 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,11 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
-import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.CategoryPalette
 import org.koitharu.kotatsu.settings.compose.ConfirmDialog
@@ -65,6 +66,8 @@ import org.koitharu.kotatsu.settings.compose.PlainInfoSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.sync.data.model.SyncContent
 import javax.inject.Inject
 
@@ -76,12 +79,6 @@ class SyncSettingsFragment : BaseComposeSettingsFragment(R.string.google_drive_s
 
 	private val viewModel by viewModels<SyncSettingsViewModel>()
 
-	private val signInLauncher = registerForActivityResult(
-		ActivityResultContracts.StartIntentSenderForResult(),
-	) { result ->
-		if (result.resultCode == Activity.RESULT_OK) viewModel.onSignInResult(result.data)
-	}
-
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -90,54 +87,76 @@ class SyncSettingsFragment : BaseComposeSettingsFragment(R.string.google_drive_s
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val state by viewModel.uiState.collectAsState()
-				val isSyncing by viewModel.isSyncing.collectAsState()
-				val isLoading by viewModel.isLoading.collectAsState()
-				SyncScreen(
-					state = state,
-					isSyncing = isSyncing,
-					isLoading = isLoading,
+				SyncSettingsRoute(
 					imageLoader = coilImageLoader,
-					onSignIn = viewModel::signIn,
-					onSignOut = viewModel::signOut,
-					onSyncNow = viewModel::syncNow,
-					onIntervalChange = viewModel::setInterval,
-					onWifiOnlyChange = viewModel::setWifiOnly,
-					onContentChange = viewModel::setEnabledContent,
-					onToggleEmailHidden = viewModel::setEmailHidden,
-					onDeleteData = viewModel::deleteAllData,
+					viewModel = viewModel,
 				)
 			}
 		}
 	}
+}
 
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		super.onViewCreated(view, savedInstanceState)
-		viewModel.events.observeEvent(viewLifecycleOwner) { event ->
-			when (event) {
-				is SyncEvent.LaunchSignIn -> signInLauncher.launch(IntentSenderRequest.Builder(event.consent).build())
+@Composable
+fun SyncSettingsRoute(
+	imageLoader: ImageLoader,
+	viewModel: SyncSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val resources = LocalResources.current
+	val presenter = rememberSettingsMessagePresenter()
+	var errorDialogMessage by remember { mutableStateOf<String?>(null) }
 
-				is SyncEvent.Message ->
-					Snackbar.make(requireView(), event.resId, Snackbar.LENGTH_SHORT).show()
+	val signInLauncher = rememberLauncherForActivityResult(
+		ActivityResultContracts.StartIntentSenderForResult(),
+	) { result ->
+		if (result.resultCode == Activity.RESULT_OK) {
+			viewModel.onSignInResult(result.data)
+		}
+	}
 
-				is SyncEvent.Error -> showErrorDialog(event.message ?: getString(R.string.sync_error))
+	LaunchedEffect(viewModel) {
+		viewModel.events.collect { event ->
+			event?.consume { ev ->
+				when (ev) {
+					is SyncEvent.LaunchSignIn -> signInLauncher.launch(IntentSenderRequest.Builder(ev.consent).build())
+					is SyncEvent.Message -> presenter.show(ev.resId)
+					is SyncEvent.Error -> errorDialogMessage = ev.message ?: resources.getString(R.string.sync_error)
+				}
 			}
 		}
 	}
 
-	private fun showErrorDialog(message: String) {
-		showConfirmDialog(
-			context = requireContext(),
-			icon = R.drawable.ic_sync_problem,
-			title = getString(R.string.sync_error),
+	val state by viewModel.uiState.collectAsState()
+	val isSyncing by viewModel.isSyncing.collectAsState()
+	val isLoading by viewModel.isLoading.collectAsState()
+
+	SyncScreen(
+		state = state,
+		isSyncing = isSyncing,
+		isLoading = isLoading,
+		imageLoader = imageLoader,
+		onSignIn = viewModel::signIn,
+		onSignOut = viewModel::signOut,
+		onSyncNow = viewModel::syncNow,
+		onIntervalChange = viewModel::setInterval,
+		onWifiOnlyChange = viewModel::setWifiOnly,
+		onContentChange = viewModel::setEnabledContent,
+		onToggleEmailHidden = viewModel::setEmailHidden,
+		onDeleteData = viewModel::deleteAllData,
+	)
+
+	errorDialogMessage?.let { message ->
+		ConfirmDialog(
+			title = stringResource(R.string.sync_error),
 			message = message,
-			secondaryLabel = "Copy",
-			onSecondary = {
-				val clipboard = requireContext()
-					.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+			confirmLabel = stringResource(android.R.string.copy),
+			dismissLabel = null,
+			icon = R.drawable.ic_sync_problem,
+			onConfirm = {
+				val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 				clipboard.setPrimaryClip(ClipData.newPlainText("sync error", message))
 			},
-			onConfirm = {},
+			onDismiss = { errorDialogMessage = null },
 		)
 	}
 }

@@ -11,6 +11,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.runtime.Composable
 import androidx.core.net.toUri
 
 /** Asks for access to the phone's files: to all of them since Android 11, the storage permission before that. */
@@ -25,8 +26,20 @@ fun ActivityResultCaller.registerForStorageAccess(
 	callback,
 )
 
+@Composable
+internal fun rememberStorageAccessLauncher(
+	onResult: (Boolean) -> Unit,
+): androidx.activity.result.ActivityResultLauncher<String> = androidx.activity.compose.rememberLauncherForActivityResult(
+	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+		RequestStorageManagerPermissionContract()
+	} else {
+		ActivityResultContracts.RequestPermission()
+	},
+	onResult,
+)
+
 @RequiresApi(Build.VERSION_CODES.R)
-private class RequestStorageManagerPermissionContract : ActivityResultContract<String, Boolean>() {
+internal class RequestStorageManagerPermissionContract : ActivityResultContract<String, Boolean>() {
 
 	override fun createIntent(context: Context, input: String): Intent {
 		val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)

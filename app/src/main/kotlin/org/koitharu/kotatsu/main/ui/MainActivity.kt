@@ -111,6 +111,7 @@ import org.koitharu.kotatsu.ui.components.LocalLiquidGlassEnabled
 import org.koitharu.kotatsu.ui.components.isGlassSupported
 import org.koitharu.kotatsu.ui.components.rememberViewBackdrop
 import org.koitharu.kotatsu.ui.navigation.YomiraInAppHost
+import org.koitharu.kotatsu.ui.navigation.YomiraRoute
 import org.koitharu.kotatsu.ui.navigation.YomiraSettingsCategory
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -666,6 +667,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	override fun openSettingsInApp(initialCategory: YomiraSettingsCategory?) {
 		overlayController.openSettings(initialCategory)
+	}
+
+	override fun openSettingsRouteInApp(vararg routes: YomiraRoute) {
+		overlayController.openSettingsRoutes(*routes)
+	}
+
+	override fun openSourceSettingsInApp(source: MangaSource, sourceTitle: String) {
+		overlayController.openSourceSettings(source, sourceTitle)
 	}
 
 	private fun openSearch(pillBounds: Rect? = null) {

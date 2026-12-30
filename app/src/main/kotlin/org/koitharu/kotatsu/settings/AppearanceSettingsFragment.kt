@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,9 +28,11 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.AppShortcutManager
+import org.koitharu.kotatsu.core.util.ext.findActivity
 import android.os.Build
 import org.koitharu.kotatsu.core.prefs.AccentColor
 import org.koitharu.kotatsu.core.prefs.AppFont
@@ -89,48 +93,6 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 	@Inject
 	lateinit var appShortcutManager: AppShortcutManager
 
-	private var pendingProtectState: Boolean? = null
-
-	private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-		when (key) {
-			AppSettings.KEY_ACCENT_COLOR,
-			AppSettings.KEY_UI_SCALE -> {
-				activityRecreationHandle.recreateAll()
-			}
-			AppSettings.KEY_APP_FONT -> {
-				YomiraFonts.appFont = settings.appFont.value
-			}
-			AppSettings.KEY_APP_LOCALE -> {
-				AppCompatDelegate.setApplicationLocales(settings.appLocales)
-			}
-		}
-	}
-
-	private fun onThemeChoiceSelected(choice: ThemeModeChoice) {
-		val targetTheme = when (choice) {
-			ThemeModeChoice.SYSTEM -> ThemeMode.SYSTEM
-			ThemeModeChoice.LIGHT -> ThemeMode.LIGHT
-			ThemeModeChoice.DARK -> ThemeMode.DARK
-		}
-		if (settings.themeMode.value == targetTheme) return
-		val targetMode = targetTheme.nightModeInt
-		val applyPrefs = { settings.setThemeMode(targetTheme) }
-		val host = activity
-		if (host == null) {
-			applyPrefs()
-			return
-		}
-		ThemeSwitchCoverActivity.switchTheme(
-			activity = host,
-			mode = targetMode,
-			needsRecreate = false,
-			onBeforeApply = applyPrefs,
-			onRecreate = {
-				activityRecreationHandle.recreateAll(immediateTarget = host, fadeIn = false)
-			},
-		)
-	}
-
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -139,9 +101,10 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				AppearanceScreen(
-					dynamicShortcutsAvailable = appShortcutManager.isDynamicShortcutsAvailable(),
-					onThemeChoiceSelected = ::onThemeChoiceSelected,
+				AppearanceSettingsRoute(
+					settings = settings,
+					activityRecreationHandle = activityRecreationHandle,
+					appShortcutManager = appShortcutManager,
 					onOpenDetailsAppearance = {
 						(activity as? SettingsActivity)?.openFragment(
 							PreviewSettingsFragment::class.java,
@@ -156,79 +119,126 @@ class AppearanceSettingsFragment : BaseComposeSettingsFragment(R.string.appearan
 							isFromRoot = false,
 						)
 					},
-					onProtectToggle = ::onProtectToggle,
+				)
+			}
+		}
+	}
+}
+
+@Composable
+fun AppearanceSettingsRoute(
+	settings: AppSettings,
+	activityRecreationHandle: ActivityRecreationHandle,
+	appShortcutManager: AppShortcutManager,
+	onOpenDetailsAppearance: () -> Unit,
+	onOpenNavConfig: () -> Unit,
+) {
+	val context = LocalContext.current
+	val hostActivity = remember(context) { context.findActivity() as? FragmentActivity }
+	var pendingProtectState by remember { mutableStateOf<Boolean?>(null) }
+
+	DisposableEffect(settings, activityRecreationHandle) {
+		val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+			when (key) {
+				AppSettings.KEY_ACCENT_COLOR,
+				AppSettings.KEY_UI_SCALE -> activityRecreationHandle.recreateAll()
+				AppSettings.KEY_APP_FONT -> YomiraFonts.appFont = settings.appFont.value
+				AppSettings.KEY_APP_LOCALE -> AppCompatDelegate.setApplicationLocales(settings.appLocales)
+			}
+		}
+		settings.subscribe(listener)
+		onDispose { settings.unsubscribe(listener) }
+	}
+
+	val isAuthenticationSupported = remember(context) {
+		{
+			BiometricManager.from(context)
+				.canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BIOMETRIC_SUCCESS
+		}
+	}
+
+	val onThemeChoiceSelected: (ThemeModeChoice) -> Unit = { choice ->
+		val targetTheme = when (choice) {
+			ThemeModeChoice.SYSTEM -> ThemeMode.SYSTEM
+			ThemeModeChoice.LIGHT -> ThemeMode.LIGHT
+			ThemeModeChoice.DARK -> ThemeMode.DARK
+		}
+		if (settings.themeMode.value != targetTheme) {
+			val targetMode = targetTheme.nightModeInt
+			val applyPrefs = { settings.setThemeMode(targetTheme) }
+			if (hostActivity == null) {
+				applyPrefs()
+			} else {
+				ThemeSwitchCoverActivity.switchTheme(
+					activity = hostActivity,
+					mode = targetMode,
+					needsRecreate = false,
+					onBeforeApply = applyPrefs,
+					onRecreate = {
+						activityRecreationHandle.recreateAll(immediateTarget = hostActivity, fadeIn = false)
+					},
 				)
 			}
 		}
 	}
 
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		super.onViewCreated(view, savedInstanceState)
-		settings.subscribe(prefListener)
-	}
-
-	override fun onDestroyView() {
-		settings.unsubscribe(prefListener)
-		if (pendingProtectState != null) {
-			pendingProtectState = null
-		}
-		super.onDestroyView()
-	}
-
-	private fun isAuthenticationSupported(): Boolean {
-		val manager = context?.let { BiometricManager.from(it) } ?: return false
-		return manager.canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BIOMETRIC_SUCCESS
-	}
-
-	/**
-	 * Entry point for the "Require unlock" switch. Turning it off clears any PIN and disables the
-	 * lock; turning it on opens the M3E method chooser (device auth vs. custom PIN).
-	 */
-	private fun onProtectToggle(enable: Boolean) {
+	val onProtectToggle: (Boolean) -> Unit = { enable ->
 		if (!enable) {
 			settings.isAppProtectionEnabled = false
 			settings.clearAppPassword()
-			return
+		} else if (hostActivity != null) {
+			showProtectMethodDialog(
+				activity = hostActivity,
+				deviceAuthSupported = isAuthenticationSupported(),
+				onSelectDevice = {
+					if (isAuthenticationSupported()) {
+						val executor = ContextCompat.getMainExecutor(hostActivity)
+						pendingProtectState = true
+						val prompt = BiometricPrompt(
+							hostActivity,
+							executor,
+							object : BiometricPrompt.AuthenticationCallback() {
+								override fun onAuthenticationSucceeded(
+									result: BiometricPrompt.AuthenticationResult,
+								) {
+									val state = pendingProtectState ?: return
+									settings.clearAppPassword()
+									settings.isAppProtectionEnabled = state
+									pendingProtectState = null
+								}
+
+								override fun onAuthenticationError(
+									errorCode: Int,
+									errString: CharSequence,
+								) {
+									pendingProtectState = null
+								}
+							},
+						)
+						val promptInfo = BiometricPrompt.PromptInfo.Builder()
+							.setTitle(hostActivity.getString(R.string.app_name))
+							.setSubtitle(hostActivity.getString(R.string.require_unlock))
+							.setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
+							.setConfirmationRequired(false)
+							.build()
+						prompt.authenticate(promptInfo)
+					}
+				},
+				onPinConfirmed = { pin ->
+					settings.setAppPassword(pin)
+					settings.isAppProtectionEnabled = true
+				},
+			)
 		}
-		showProtectMethodDialog(
-			activity = requireActivity(),
-			deviceAuthSupported = isAuthenticationSupported(),
-			onSelectDevice = { startProtectionAuthentication(true) },
-			onPinConfirmed = { pin ->
-				settings.setAppPassword(pin)
-				settings.isAppProtectionEnabled = true
-			},
-		)
 	}
 
-	private fun startProtectionAuthentication(requestedState: Boolean): Boolean {
-		if (!isAuthenticationSupported() || !isAdded) return false
-		val executor = context?.let { ContextCompat.getMainExecutor(it) } ?: return false
-		pendingProtectState = requestedState
-		val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
-			override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-				val state = pendingProtectState ?: return
-				// Device/biometric mode — make sure no stale PIN keeps this in PIN mode.
-				settings.clearAppPassword()
-				settings.isAppProtectionEnabled = state
-				pendingProtectState = null
-			}
-
-			override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-				// keep current state on failure — read-back triggers Compose re-render via
-				// the SharedPreferences listener.
-				pendingProtectState = null
-			}
-		})
-		val promptInfo = BiometricPrompt.PromptInfo.Builder()
-			.setTitle(getString(R.string.app_name))
-			.setSubtitle(getString(R.string.require_unlock))
-			.setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
-			.setConfirmationRequired(false)
-			.build()
-		prompt.authenticate(promptInfo)
-		return true
-	}
+	AppearanceScreen(
+		dynamicShortcutsAvailable = remember(appShortcutManager) { appShortcutManager.isDynamicShortcutsAvailable() },
+		onThemeChoiceSelected = onThemeChoiceSelected,
+		onOpenDetailsAppearance = onOpenDetailsAppearance,
+		onOpenNavConfig = onOpenNavConfig,
+		onProtectToggle = onProtectToggle,
+	)
 }
 
 @Composable

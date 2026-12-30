@@ -8,31 +8,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.StateFlow
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
-import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
 import org.koitharu.kotatsu.core.util.FileSize
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.getQuantityStringSafe
-import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.local.data.CacheDir
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.ConfirmDialog
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.SegmentedSettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsGroup
@@ -40,6 +41,8 @@ import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
 import org.koitharu.kotatsu.settings.compose.rememberIntPref
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 
 @AndroidEntryPoint
 class DataCleanupSettingsFragment : BaseComposeSettingsFragment(R.string.data_removal) {
@@ -54,89 +57,110 @@ class DataCleanupSettingsFragment : BaseComposeSettingsFragment(R.string.data_re
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				DataCleanupScreen(
-					searchHistoryCount = viewModel.searchHistoryCount,
-					feedItemsCount = viewModel.feedItemsCount,
-					httpCacheSize = viewModel.httpCacheSize,
-					thumbsCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]),
-					pagesCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]),
-					loadingKeys = viewModel.loadingKeys,
-					isBrowserCleanupEnabled = viewModel.isBrowserDataCleanupEnabled,
-					onAction = ::onAction,
-				)
+				DataCleanupRoute(viewModel = viewModel)
+			}
+		}
+	}
+}
+
+private enum class DataCleanupConfirmKind {
+	SEARCH_HISTORY,
+	COOKIES,
+	CHAPTERS,
+}
+
+@Composable
+fun DataCleanupRoute(
+	viewModel: DataCleanupSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val resources = LocalResources.current
+	val presenter = rememberSettingsMessagePresenter()
+	var confirmKind by remember { mutableStateOf<DataCleanupConfirmKind?>(null) }
+
+	LaunchedEffect(viewModel, resources) {
+		viewModel.onError.collect { event ->
+			event?.consume { err ->
+				presenter.show(err.getDisplayMessage(resources))
+			}
+		}
+	}
+	LaunchedEffect(viewModel) {
+		viewModel.onActionDone.collect { event ->
+			event?.consume { action ->
+				presenter.show(action)
+			}
+		}
+	}
+	LaunchedEffect(viewModel, resources, context) {
+		viewModel.onChaptersCleanedUp.collect { event ->
+			event?.consume { result ->
+				val text = if (result.first == 0 && result.second == 0L) {
+					resources.getString(R.string.no_chapters_deleted)
+				} else {
+					resources.getString(
+						R.string.chapters_deleted_pattern,
+						resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
+						FileSize.BYTES.format(context, result.second),
+					)
+				}
+				presenter.show(text)
 			}
 		}
 	}
 
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		super.onViewCreated(view, savedInstanceState)
-		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(view, this))
-		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(view))
-		viewModel.onChaptersCleanedUp.observeEvent(viewLifecycleOwner, ::onChaptersCleanedUp)
-	}
+	DataCleanupScreen(
+		searchHistoryCount = viewModel.searchHistoryCount,
+		feedItemsCount = viewModel.feedItemsCount,
+		httpCacheSize = viewModel.httpCacheSize,
+		thumbsCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.THUMBS]),
+		pagesCacheSize = checkNotNull(viewModel.cacheSizes[CacheDir.PAGES]),
+		loadingKeys = viewModel.loadingKeys,
+		isBrowserCleanupEnabled = viewModel.isBrowserDataCleanupEnabled,
+		onAction = { key ->
+			when (key) {
+				AppSettings.KEY_COOKIES_CLEAR -> confirmKind = DataCleanupConfirmKind.COOKIES
+				AppSettings.KEY_SEARCH_HISTORY_CLEAR -> confirmKind = DataCleanupConfirmKind.SEARCH_HISTORY
+				AppSettings.KEY_PAGES_CACHE_CLEAR -> viewModel.clearCache(key, CacheDir.PAGES)
+				AppSettings.KEY_THUMBS_CACHE_CLEAR -> viewModel.clearCache(key, CacheDir.THUMBS, CacheDir.FAVICONS)
+				AppSettings.KEY_HTTP_CACHE_CLEAR -> viewModel.clearHttpCache()
+				AppSettings.KEY_CHAPTERS_CLEAR -> confirmKind = DataCleanupConfirmKind.CHAPTERS
+				AppSettings.KEY_WEBVIEW_CLEAR -> viewModel.clearBrowserData()
+				AppSettings.KEY_CLEAR_MANGA_DATA -> viewModel.clearMangaData()
+				AppSettings.KEY_UPDATES_FEED_CLEAR -> viewModel.clearUpdatesFeed()
+			}
+		},
+	)
 
-	private fun onAction(key: String) {
-		when (key) {
-			AppSettings.KEY_COOKIES_CLEAR -> clearCookies()
-			AppSettings.KEY_SEARCH_HISTORY_CLEAR -> clearSearchHistory()
-			AppSettings.KEY_PAGES_CACHE_CLEAR -> viewModel.clearCache(key, CacheDir.PAGES)
-			AppSettings.KEY_THUMBS_CACHE_CLEAR -> viewModel.clearCache(key, CacheDir.THUMBS, CacheDir.FAVICONS)
-			AppSettings.KEY_HTTP_CACHE_CLEAR -> viewModel.clearHttpCache()
-			AppSettings.KEY_CHAPTERS_CLEAR -> cleanupChapters()
-			AppSettings.KEY_WEBVIEW_CLEAR -> viewModel.clearBrowserData()
-			AppSettings.KEY_CLEAR_MANGA_DATA -> viewModel.clearMangaData()
-			AppSettings.KEY_UPDATES_FEED_CLEAR -> viewModel.clearUpdatesFeed()
-		}
-	}
-
-	private fun onChaptersCleanedUp(result: Pair<Int, Long>) {
-		val c = context ?: return
-		val text = if (result.first == 0 && result.second == 0L) {
-			c.getString(R.string.no_chapters_deleted)
-		} else {
-			c.getString(
-				R.string.chapters_deleted_pattern,
-				c.resources.getQuantityStringSafe(R.plurals.chapters, result.first, result.first),
-				FileSize.BYTES.format(c, result.second),
-			)
-		}
-		Snackbar.make(requireView(), text, Snackbar.LENGTH_SHORT).show()
-	}
-
-	private fun clearSearchHistory() {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
+	when (confirmKind) {
+		DataCleanupConfirmKind.SEARCH_HISTORY -> ConfirmDialog(
+			title = stringResource(R.string.clear_search_history),
+			message = stringResource(R.string.text_clear_search_history_prompt),
+			confirmLabel = stringResource(R.string.clear),
 			icon = R.drawable.ic_history,
-			title = context.getString(R.string.clear_search_history),
-			message = context.getString(R.string.text_clear_search_history_prompt),
-			confirmLabel = context.getString(R.string.clear),
 			destructive = true,
-		) { viewModel.clearSearchHistory() }
-	}
-
-	private fun clearCookies() {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
+			onConfirm = viewModel::clearSearchHistory,
+			onDismiss = { confirmKind = null },
+		)
+		DataCleanupConfirmKind.COOKIES -> ConfirmDialog(
+			title = stringResource(R.string.clear_cookies),
+			message = stringResource(R.string.text_clear_cookies_prompt),
+			confirmLabel = stringResource(R.string.clear),
 			icon = R.drawable.ic_cookie,
-			title = context.getString(R.string.clear_cookies),
-			message = context.getString(R.string.text_clear_cookies_prompt),
-			confirmLabel = context.getString(R.string.clear),
 			destructive = true,
-		) { viewModel.clearCookies() }
-	}
-
-	private fun cleanupChapters() {
-		val context = context ?: return
-		showConfirmDialog(
-			context = context,
+			onConfirm = viewModel::clearCookies,
+			onDismiss = { confirmKind = null },
+		)
+		DataCleanupConfirmKind.CHAPTERS -> ConfirmDialog(
+			title = stringResource(R.string.delete_read_chapters),
+			message = stringResource(R.string.delete_read_chapters_prompt),
+			confirmLabel = stringResource(R.string.delete),
 			icon = R.drawable.ic_delete,
-			title = context.getString(R.string.delete_read_chapters),
-			message = context.getString(R.string.delete_read_chapters_prompt),
-			confirmLabel = context.getString(R.string.delete),
 			destructive = true,
-		) { viewModel.cleanupChapters() }
+			onConfirm = viewModel::cleanupChapters,
+			onDismiss = { confirmKind = null },
+		)
+		null -> Unit
 	}
 }
 

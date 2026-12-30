@@ -112,6 +112,7 @@ import org.koitharu.kotatsu.suggestions.ui.SuggestionsActivity
 import org.koitharu.kotatsu.tracker.ui.debug.TrackerDebugActivity
 import org.koitharu.kotatsu.tracker.ui.updates.UpdatesActivity
 import org.koitharu.kotatsu.ui.navigation.YomiraInAppHost
+import org.koitharu.kotatsu.ui.navigation.YomiraRoute
 import org.koitharu.kotatsu.ui.navigation.YomiraSettingsCategory
 import java.io.File
 
@@ -294,7 +295,17 @@ class AppRouter private constructor(
         )
     }
 
-    fun openExtensionStores() = startActivity(ExtensionStoresActivity::class.java)
+    fun openExtensionStores() {
+        inAppHostOrNull()?.let {
+            it.openSettingsRouteInApp(
+                YomiraRoute.Settings,
+                YomiraRoute.SettingsSection(YomiraSettingsCategory.EXTENSIONS),
+                YomiraRoute.SettingsExtensionStores,
+            )
+            return
+        }
+        startActivity(ExtensionStoresActivity::class.java)
+    }
 
     fun openDownloads() {
         inAppHostOrNull()?.let {
@@ -304,7 +315,17 @@ class AppRouter private constructor(
         startActivity(DownloadsActivity::class.java)
     }
 
-    fun openDirectoriesSettings() = startActivity(MangaDirectoriesActivity::class.java)
+    fun openDirectoriesSettings() {
+        inAppHostOrNull()?.let {
+            it.openSettingsRouteInApp(
+                YomiraRoute.Settings,
+                YomiraRoute.SettingsSection(YomiraSettingsCategory.DOWNLOADS),
+                YomiraRoute.SettingsDirectories,
+            )
+            return
+        }
+        startActivity(MangaDirectoriesActivity::class.java)
+    }
 
     fun openBrowser(url: String, source: MangaSource?, title: String?) {
         startActivity(browserIntent(contextOrNull() ?: return, url, source, title))
@@ -373,6 +394,14 @@ class AppRouter private constructor(
     }
 
     fun openProxySettings() {
+        inAppHostOrNull()?.let {
+            it.openSettingsRouteInApp(
+                YomiraRoute.Settings,
+                YomiraRoute.SettingsSection(YomiraSettingsCategory.STORAGE_NETWORK),
+                YomiraRoute.SettingsProxy,
+            )
+            return
+        }
         startActivity(proxySettingsIntent(contextOrNull() ?: return))
     }
 
@@ -386,17 +415,33 @@ class AppRouter private constructor(
 
     fun openExtensionsSettings() {
         inAppHostOrNull()?.let {
-            it.openSettingsInApp(YomiraSettingsCategory.SOURCES_EXTENSIONS)
+            it.openSettingsInApp(YomiraSettingsCategory.EXTENSIONS)
             return
         }
         startActivity(extensionsSettingsIntent(contextOrNull() ?: return))
     }
 
     fun openSourceSettings(source: MangaSource) {
+        inAppHostOrNull()?.let {
+            val ctx = contextOrNull()
+            it.openSourceSettingsInApp(
+                source = source,
+                sourceTitle = if (ctx != null) source.getTitle(ctx) else source.name,
+            )
+            return
+        }
         startActivity(sourceSettingsIntent(contextOrNull() ?: return, source))
     }
 
     fun openSuggestionsSettings() {
+        inAppHostOrNull()?.let {
+            it.openSettingsRouteInApp(
+                YomiraRoute.Settings,
+                YomiraRoute.SettingsSection(YomiraSettingsCategory.SERVICES),
+                YomiraRoute.SettingsSuggestions,
+            )
+            return
+        }
         startActivity(suggestionsSettingsIntent(contextOrNull() ?: return))
     }
 

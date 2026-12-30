@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.text.style.TextOverflow
 import org.koitharu.kotatsu.R
@@ -275,18 +278,27 @@ private const val MAX_VALUE_PILLS = 8
 private fun NavigationChevron(enabled: Boolean) {
 	val cs = MaterialTheme.colorScheme
 	val alpha = if (enabled) 1f else 0.38f
-	Box(
-		modifier = Modifier
-			.size(32.dp)
-			.background(cs.surfaceContainerHighest.copy(alpha = alpha), CircleShape),
-		contentAlignment = Alignment.Center,
-	) {
-		Image(
-			painter = rememberAnyDrawablePainter(R.drawable.ic_chevron_right),
+	if (LocalSettingsSheetStyle.current) {
+		Icon(
+			imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
 			contentDescription = null,
-			modifier = Modifier.size(20.dp),
-			colorFilter = ColorFilter.tint(cs.onSurfaceVariant.copy(alpha = alpha)),
+			tint = cs.onSurfaceVariant.copy(alpha = if (enabled) 0.7f else 0.3f),
+			modifier = Modifier.size(22.dp),
 		)
+	} else {
+		Box(
+			modifier = Modifier
+				.size(32.dp)
+				.background(cs.surfaceContainerHighest.copy(alpha = alpha), CircleShape),
+			contentAlignment = Alignment.Center,
+		) {
+			Image(
+				painter = rememberAnyDrawablePainter(R.drawable.ic_chevron_right),
+				contentDescription = null,
+				modifier = Modifier.size(20.dp),
+				colorFilter = ColorFilter.tint(cs.onSurfaceVariant.copy(alpha = alpha)),
+			)
+		}
 	}
 }
 

@@ -8,23 +8,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
-import com.google.android.material.snackbar.Snackbar
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.network.DoHProvider
 import org.koitharu.kotatsu.core.prefs.AppSettings
-import org.koitharu.kotatsu.core.util.ext.observeEvent
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.parsers.util.names
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.EditTextSettingsItem
@@ -36,6 +39,8 @@ import org.koitharu.kotatsu.settings.compose.SettingsGroup
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.compose.SwitchSettingsItem
 import org.koitharu.kotatsu.settings.compose.rememberBooleanPref
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.compose.rememberStringPref
 import org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.storage.StorageUsage
@@ -49,6 +54,7 @@ class StorageAndNetworkSettingsFragment : BaseComposeSettingsFragment(R.string.s
 	lateinit var settings: AppSettings
 
 	private val viewModel by viewModels<StorageAndNetworkSettingsViewModel>()
+
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
@@ -57,9 +63,8 @@ class StorageAndNetworkSettingsFragment : BaseComposeSettingsFragment(R.string.s
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val usage by viewModel.storageUsage.collectAsState(null)
-				StorageNetworkScreen(
-					usage = usage,
+				StorageNetworkSettingsRoute(
+					settings = settings,
 					onDataRemoval = {
 						(activity as? SettingsActivity)?.openFragment(
 							DataCleanupSettingsFragment::class.java,
@@ -74,37 +79,57 @@ class StorageAndNetworkSettingsFragment : BaseComposeSettingsFragment(R.string.s
 							isFromRoot = false,
 						)
 					},
-					proxySummary = buildProxySummary(),
-					onSslRestartHint = {
-						Snackbar.make(
-							requireView(),
-							R.string.settings_apply_restart_required,
-							Snackbar.LENGTH_INDEFINITE,
-						).show()
-					},
+					viewModel = viewModel,
 				)
 			}
 		}
 	}
+}
 
-	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-		super.onViewCreated(view, savedInstanceState)
-		viewModel.onError.observeEvent(viewLifecycleOwner) { err ->
-			Snackbar.make(requireView(), err.message ?: "", Snackbar.LENGTH_SHORT).show()
-		}
-	}
+@Composable
+fun StorageNetworkSettingsRoute(
+	settings: AppSettings,
+	onDataRemoval: () -> Unit,
+	onOpenProxy: () -> Unit,
+	viewModel: StorageAndNetworkSettingsViewModel = rememberSettingsViewModel(),
+) {
+	val resources = LocalResources.current
+	val presenter = rememberSettingsMessagePresenter()
+	val usage by viewModel.storageUsage.collectAsState(null)
 
-
-	private fun buildProxySummary(): String {
+	fun computeProxySummary(): String {
 		val type = settings.proxyType
 		val address = settings.proxyAddress
 		val port = settings.proxyPort
 		return when {
-			type == Proxy.Type.DIRECT -> getString(R.string.disabled)
-			address.isNullOrEmpty() || port == 0 -> getString(R.string.invalid_proxy_configuration)
+			type == Proxy.Type.DIRECT -> resources.getString(R.string.disabled)
+			address.isNullOrEmpty() || port == 0 -> resources.getString(R.string.invalid_proxy_configuration)
 			else -> "$address:$port"
 		}
 	}
+
+	var proxySummary by remember { mutableStateOf(computeProxySummary()) }
+	LifecycleResumeEffect(settings, resources) {
+		proxySummary = computeProxySummary()
+		onPauseOrDispose { }
+	}
+	LaunchedEffect(viewModel, resources) {
+		viewModel.onError.collect { event ->
+			event?.consume { err ->
+				presenter.show(err.getDisplayMessage(resources))
+			}
+		}
+	}
+
+	StorageNetworkScreen(
+		usage = usage,
+		onDataRemoval = onDataRemoval,
+		onOpenProxy = onOpenProxy,
+		proxySummary = proxySummary,
+		onSslRestartHint = {
+			presenter.show(R.string.settings_apply_restart_required)
+		},
+	)
 }
 
 @Composable

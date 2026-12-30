@@ -62,6 +62,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
@@ -102,13 +103,21 @@ import org.koitharu.kotatsu.settings.SettingsActivity
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import androidx.activity.addCallback
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -120,11 +129,18 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.core.model.chaptersCount
 import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
-import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.settings.compose.LocalSettingsContentPadding
+import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
+import org.koitharu.kotatsu.settings.compose.ProvideSettingsBackInterceptor
+import org.koitharu.kotatsu.settings.compose.ProvideSettingsTopBarActions
 import org.koitharu.kotatsu.settings.compose.SettingsSwitch
+import org.koitharu.kotatsu.settings.compose.rememberSettingsMessagePresenter
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 import org.koitharu.kotatsu.settings.reader.DragHandle
 import org.koitharu.kotatsu.settings.reader.rememberReorderSlide
 import kotlin.math.roundToInt
@@ -147,17 +163,8 @@ class BrokenSourcesMigrationFragment :
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val state by viewModel.state.collectAsState()
-				val progress by AutoFixService.progress.collectAsStateWithLifecycle()
-				BrokenSourcesMigrationScreen(
-					state = state,
-					progress = progress,
+				BrokenSourcesMigrationRoute(
 					imageLoader = imageLoader,
-					onToggle = viewModel::toggle,
-					onToggleRecommended = {
-						viewModel.toggleAll(state.scopedSources.filter { it.isUnavailable }.map { it.key })
-					},
-					onNovelScopeChange = viewModel::setNovelScope,
 					onOpenSource = { source ->
 						(requireActivity() as SettingsActivity).openFragment(
 							SourceMangaListFragment::class.java,
@@ -165,39 +172,11 @@ class BrokenSourcesMigrationFragment :
 							isFromRoot = false,
 						)
 					},
-					onToggleTarget = viewModel::toggleTarget,
-					onToggleAllTargets = viewModel::toggleAllTargets,
-					onMoveTarget = viewModel::moveTarget,
-					onManualReviewChange = viewModel::setManualReview,
-					onPickReplacement = ::showReplacementPicker,
-					onPreviewReplacement = { router.openDetails(it) },
-					onSkipReplacement = { viewModel.chooseReplacement(it.seed.id, null) },
-					onCancel = AutoFixService::cancel,
-					onConfirm = ::onConfirm,
+					useBottomSheetFragmentPicker = true,
+					onShowFragmentReplacementPicker = ::showReplacementPicker,
+					viewModel = viewModel,
 				)
 			}
-		}
-	}
-
-	private fun onConfirm() {
-		val state = viewModel.state.value
-		when (state.step) {
-			MigrationStep.SOURCES -> viewModel.openTargets()
-			MigrationStep.TARGETS -> if (state.isManualReview) {
-				viewModel.startReview()
-			} else if (AutoFixService.startForSources(
-					requireContext(),
-					viewModel.selectedSourceKeys(),
-					viewModel.checkedTargets(),
-				)
-			) {
-				Toast.makeText(requireContext(), R.string.broken_sources_migration_started, Toast.LENGTH_LONG).show()
-				viewModel.clearSelection()
-			} else {
-				Toast.makeText(requireContext(), R.string.error_occurred, Toast.LENGTH_SHORT).show()
-			}
-
-			MigrationStep.REVIEW -> viewModel.migrateReviewed()
 		}
 	}
 
@@ -229,13 +208,6 @@ class BrokenSourcesMigrationFragment :
 		viewLifecycleOwner.lifecycleScope.launch {
 			viewModel.state.collect { backCallback.isEnabled = it.step != MigrationStep.SOURCES }
 		}
-		viewModel.onReviewMigrated.observeEvent(viewLifecycleOwner) { count ->
-			Toast.makeText(
-				requireContext(),
-				resources.getQuantityString(R.plurals.manga_migrated, count, count),
-				Toast.LENGTH_LONG,
-			).show()
-		}
 		addToolbarMenuProvider(object : MenuProvider {
 			override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
 				menu.add(Menu.NONE, MENU_INFO, Menu.NONE, R.string.migration_information).apply {
@@ -254,6 +226,123 @@ class BrokenSourcesMigrationFragment :
 
 	private companion object {
 		const val MENU_INFO = 0x4D4947
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BrokenSourcesMigrationRoute(
+	imageLoader: ImageLoader,
+	onOpenSource: (LibrarySourceOption) -> Unit,
+	useBottomSheetFragmentPicker: Boolean = false,
+	onShowFragmentReplacementPicker: ((ReviewItem) -> Unit)? = null,
+	viewModel: BrokenSourcesMigrationViewModel = rememberSettingsViewModel(),
+) {
+	val context = LocalContext.current
+	val resources = LocalResources.current
+	val view = LocalView.current
+	val router = remember(view) { AppRouter.from(view) }
+	val presenter = rememberSettingsMessagePresenter()
+	val state by viewModel.state.collectAsState()
+	val progress by AutoFixService.progress.collectAsStateWithLifecycle()
+	var pickReplacementSeedId by remember { mutableStateOf<Long?>(null) }
+
+	val sheetStyle = LocalSettingsSheetStyle.current
+	if (sheetStyle) {
+		BackHandler(enabled = state.step != MigrationStep.SOURCES) {
+			viewModel.back()
+		}
+		ProvideSettingsBackInterceptor(enabled = state.step != MigrationStep.SOURCES) {
+			viewModel.back()
+			true
+		}
+		ProvideSettingsTopBarActions(viewModel) {
+			IconButton(onClick = viewModel::toggleInfo) {
+				Icon(
+					painter = painterResource(R.drawable.ic_info),
+					contentDescription = stringResource(R.string.migration_information),
+				)
+			}
+		}
+	}
+
+	LaunchedEffect(viewModel, resources) {
+		viewModel.onReviewMigrated.collect { event ->
+			event?.consume { count ->
+				presenter.show(resources.getQuantityString(R.plurals.manga_migrated, count, count))
+			}
+		}
+	}
+
+	val onConfirm: () -> Unit = {
+		when (state.step) {
+			MigrationStep.SOURCES -> viewModel.openTargets()
+			MigrationStep.TARGETS -> if (state.isManualReview) {
+				viewModel.startReview()
+			} else if (AutoFixService.startForSources(
+					context,
+					viewModel.selectedSourceKeys(),
+					viewModel.checkedTargets(),
+				)
+			) {
+				presenter.show(R.string.broken_sources_migration_started)
+				viewModel.clearSelection()
+			} else {
+				presenter.show(R.string.error_occurred)
+			}
+
+			MigrationStep.REVIEW -> viewModel.migrateReviewed()
+		}
+	}
+
+	BrokenSourcesMigrationScreen(
+		state = state,
+		progress = progress,
+		imageLoader = imageLoader,
+		onToggle = viewModel::toggle,
+		onToggleRecommended = {
+			viewModel.toggleAll(state.scopedSources.filter { it.isUnavailable }.map { it.key })
+		},
+		onNovelScopeChange = viewModel::setNovelScope,
+		onOpenSource = onOpenSource,
+		onToggleTarget = viewModel::toggleTarget,
+		onToggleAllTargets = viewModel::toggleAllTargets,
+		onMoveTarget = viewModel::moveTarget,
+		onManualReviewChange = viewModel::setManualReview,
+		onPickReplacement = { item ->
+			if (!item.candidates.isNullOrEmpty()) {
+				if (useBottomSheetFragmentPicker && onShowFragmentReplacementPicker != null) {
+					onShowFragmentReplacementPicker(item)
+				} else {
+					pickReplacementSeedId = item.seed.id
+				}
+			}
+		},
+		onPreviewReplacement = { router?.openDetails(it) },
+		onSkipReplacement = { viewModel.chooseReplacement(it.seed.id, null) },
+		onCancel = AutoFixService::cancel,
+		onConfirm = onConfirm,
+	)
+
+	val seedId = pickReplacementSeedId
+	val matchItem = if (seedId != null) state.review.find { it.seed.id == seedId } else null
+	if (matchItem?.candidates != null) {
+		ModalBottomSheet(
+			onDismissRequest = { pickReplacementSeedId = null },
+			sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+			containerColor = MaterialTheme.colorScheme.surfaceVariant,
+		) {
+			MigrationMatchContent(
+				item = matchItem,
+				imageLoader = imageLoader,
+				onPreview = { router?.openDetails(it) },
+				onChoose = { manga ->
+					viewModel.chooseReplacement(matchItem.seed.id, manga)
+					pickReplacementSeedId = null
+				},
+				onClose = { pickReplacementSeedId = null },
+			)
+		}
 	}
 }
 
@@ -280,10 +369,14 @@ private fun BrokenSourcesMigrationScreen(
 	val isBusy = progress != null && state.step != MigrationStep.REVIEW
 	val unavailableSources = state.scopedSources.filter(LibrarySourceOption::isUnavailable)
 	val mihonSources = state.scopedSources.filterNot(LibrarySourceOption::isUnavailable)
+	val sheetStyle = LocalSettingsSheetStyle.current
 
 	Column(
 		modifier = Modifier.fillMaxSize(),
 	) {
+		if (sheetStyle) {
+			Spacer(Modifier.height(LocalSettingsContentPadding.current.calculateTopPadding()))
+		}
 		AnimatedVisibility(visible = state.isInfoVisible) {
 			Column {
 				Column(
@@ -440,9 +533,9 @@ private fun BrokenSourcesMigrationScreen(
 
 		val chosenCount = state.review.count { it.choice != null }
 		Surface(
-			tonalElevation = 3.dp,
-			shadowElevation = 6.dp,
-			color = MaterialTheme.colorScheme.surfaceContainer,
+			tonalElevation = if (sheetStyle) 0.dp else 3.dp,
+			shadowElevation = if (sheetStyle) 0.dp else 6.dp,
+			color = LocalSettingsItemColor.current ?: MaterialTheme.colorScheme.surfaceContainer,
 		) {
 			Column(modifier = Modifier.navigationBarsPadding()) {
 				HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

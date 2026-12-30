@@ -78,13 +78,22 @@ fun SettingsScaffold(
 		}
 	}
 
+	val contentPadding = LocalSettingsContentPadding.current
+	val sheetStyle = LocalSettingsSheetStyle.current
+	val topPad = contentPadding.calculateTopPadding()
 	val sections = remember { ScrollSections() }
-	val pinnedHeader = rememberPinnedHeaderState(scrollState, sections, ContentTop, SettingsTitleTopGap)
+	val pinnedHeader = rememberPinnedHeaderState(scrollState, sections, topPad, SettingsTitleTopGap)
 
 	Box(
 		modifier = modifier
 			.fillMaxSize()
-			.nestedScroll(rememberNestedScrollInteropConnection())
+			.then(
+				if (activity != null) {
+					Modifier.nestedScroll(rememberNestedScrollInteropConnection())
+				} else {
+					Modifier
+				},
+			)
 			.onGloballyPositioned {
 				viewportTop.floatValue = it.positionInWindow().y
 				viewportHeight.intValue = it.size.height
@@ -97,20 +106,26 @@ fun SettingsScaffold(
 			Column(
 				modifier = Modifier
 					.fillMaxSize()
-					// Rounded top so content scrolling under the app bar is cut with the same
-					// radius as the setting cards instead of a flat line.
-					.clipBelowPinnedHeader(pinnedHeader, radius = 24.dp, ListMarginStart, ListMarginEnd)
+					.then(
+						if (sheetStyle) {
+							Modifier
+						} else {
+							Modifier.clipBelowPinnedHeader(pinnedHeader, radius = 24.dp, ListMarginStart, ListMarginEnd)
+						},
+					)
 					.verticalScroll(scrollState)
 					.then(sections.content)
-					.padding(start = ListMarginStart, end = ListMarginEnd, top = ContentTop, bottom = ContentBottom),
+					.padding(contentPadding),
 			) {
 				scope.items.forEach { item ->
 					Box(Modifier.fillMaxWidth()) { item() }
 				}
 			}
 		}
-		PinnedHeader(pinnedHeader, Modifier.padding(start = ListMarginStart, end = ListMarginEnd)) { index ->
-			sections.sorted.getOrNull(index)?.let { SettingsGroupTitle(it.title, Modifier.fillMaxWidth(), topPadding = 8.dp) }
+		if (!sheetStyle) {
+			PinnedHeader(pinnedHeader, Modifier.padding(start = ListMarginStart, end = ListMarginEnd)) { index ->
+				sections.sorted.getOrNull(index)?.let { SettingsGroupTitle(it.title, Modifier.fillMaxWidth(), topPadding = 8.dp) }
+			}
 		}
 	}
 }

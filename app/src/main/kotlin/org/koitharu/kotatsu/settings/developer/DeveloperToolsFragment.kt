@@ -59,14 +59,18 @@ import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
 import org.koitharu.kotatsu.core.model.MangaSource
-import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginEnd
-import org.koitharu.kotatsu.core.ui.list.fastscroll.ListMarginStart
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
+import org.koitharu.kotatsu.settings.compose.LocalSettingsContentPadding
+import org.koitharu.kotatsu.settings.compose.LocalSettingsItemColor
+import org.koitharu.kotatsu.settings.compose.LocalSettingsSheetStyle
 import org.koitharu.kotatsu.settings.compose.YomiraTheme
 import org.koitharu.kotatsu.settings.compose.groupItemShape
+import org.koitharu.kotatsu.settings.compose.rememberSettingsViewModel
 
 @AndroidEntryPoint
 class DeveloperToolsFragment : BaseComposeSettingsFragment(R.string.developer_testing_tools) {
@@ -82,20 +86,31 @@ class DeveloperToolsFragment : BaseComposeSettingsFragment(R.string.developer_te
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			YomiraTheme {
-				val state by viewModel.uiState.collectAsState()
-				DeveloperToolsScreen(
-					state = state,
-					onRun = viewModel::runAll,
-					onCancel = viewModel::cancel,
-					onRunOne = viewModel::runOne,
-					onCancelOne = viewModel::cancelOne,
+				DeveloperToolsRoute(
 					onOpenExtension = { sourceId ->
 						router.openList(MangaSource(sourceId), null, null)
 					},
+					viewModel = viewModel,
 				)
 			}
 		}
 	}
+}
+
+@Composable
+fun DeveloperToolsRoute(
+	onOpenExtension: (String) -> Unit,
+	viewModel: DeveloperToolsViewModel = rememberSettingsViewModel(),
+) {
+	val state by viewModel.uiState.collectAsState()
+	DeveloperToolsScreen(
+		state = state,
+		onRun = viewModel::runAll,
+		onCancel = viewModel::cancel,
+		onRunOne = viewModel::runOne,
+		onCancelOne = viewModel::cancelOne,
+		onOpenExtension = onOpenExtension,
+	)
 }
 
 @Composable
@@ -112,17 +127,30 @@ private fun DeveloperToolsScreen(
 	val blocked = results.count { it.status == DeveloperExtensionStatus.BLOCKED }
 	val errors = results.count { it.status == DeveloperExtensionStatus.ERROR }
 	val tested = passed + blocked + errors
+	val sheetStyle = LocalSettingsSheetStyle.current
+	val layoutDirection = LocalLayoutDirection.current
+	val basePadding = LocalSettingsContentPadding.current
+	val listPadding = remember(basePadding, layoutDirection, sheetStyle) {
+		PaddingValues(
+			start = basePadding.calculateLeftPadding(layoutDirection),
+			end = basePadding.calculateRightPadding(layoutDirection),
+			top = basePadding.calculateTopPadding().coerceAtLeast(12.dp),
+			bottom = basePadding.calculateBottomPadding().coerceAtLeast(16.dp),
+		)
+	}
 
 	Surface(
 		modifier = Modifier.fillMaxSize(),
-		color = MaterialTheme.colorScheme.surface,
+		color = if (sheetStyle) Color.Transparent else MaterialTheme.colorScheme.surface,
 		contentColor = MaterialTheme.colorScheme.onSurface,
 	) {
 		LazyColumn(
 			modifier = Modifier
 				.fillMaxSize()
-				.nestedScroll(rememberNestedScrollInteropConnection()),
-			contentPadding = PaddingValues(start = ListMarginStart, end = ListMarginEnd, top = 16.dp, bottom = 16.dp),
+				.then(
+					if (sheetStyle) Modifier else Modifier.nestedScroll(rememberNestedScrollInteropConnection()),
+				),
+			contentPadding = listPadding,
 			verticalArrangement = Arrangement.Top,
 		) {
 		item {
@@ -263,7 +291,7 @@ private fun ExtensionResultItem(
 	val hasDetails = result.stages.isNotEmpty()
 	Surface(
 		shape = shape,
-		color = MaterialTheme.colorScheme.surfaceContainer,
+		color = LocalSettingsItemColor.current ?: MaterialTheme.colorScheme.surfaceContainer,
 		modifier = modifier
 			.fillMaxWidth()
 			.animateContentSize()
